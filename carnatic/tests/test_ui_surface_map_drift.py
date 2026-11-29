@@ -101,6 +101,9 @@ CLAIMS: dict[str, list[str]] = {
         "function _wdpRenderCompRows", "function _openRecPanel",
         "window._closeWheelRecPanel", "window._positionRecPanel", "_wdpRecComp",
         "function _panChainIntoView",
+        # §4 — population fill (sketch A)
+        "function _buildMelaPopulation", "function _melaPopulationFraction",
+        "mela-population-fill",
         # §4 — light-up + sync
         "function _lightUpMelas", "window.lightUpSpine",
         "window.clearWheelLightUp", "function syncRagaWheelToFilter",

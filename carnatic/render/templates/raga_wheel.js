@@ -408,6 +408,65 @@ function _ytShortTitle(label) {
   return label.length > 28 ? label.slice(0, 27) + '\u2026' : label;
 }
 
+// Option A population lens: aggregate each mela and its janyas once per draw.
+// Recordings include structured performances and non-lecdem media tracks;
+// lecdems are deduplicated when both a raga and one of its compositions point
+// to the same media item. All counts roll up to the parent melakarta.
+function _buildMelaPopulation(melaByNum, janyasByMela, compositions,
+    ragaToPerf, elements, lecdemsAboutRaga, lecdemsAboutComposition) {
+  const compRagaById = {};
+  compositions.forEach(c => { if (c.id) compRagaById[c.id] = c.raga_id || null; });
+
+  const recordingsByRaga = {};
+  Object.entries(ragaToPerf || {}).forEach(([ragaId, perfs]) => {
+    recordingsByRaga[ragaId] = (perfs || []).length;
+  });
+  (elements || []).forEach(el => {
+    if (!el.data || el.data.source !== undefined) return;
+    (el.data.tracks || []).forEach(tr => {
+      if (tr.kind === 'lecdem') return;
+      const ragaId = tr.raga_id || compRagaById[tr.composition_id];
+      if (!ragaId) return;
+      recordingsByRaga[ragaId] = (recordingsByRaga[ragaId] || 0) + 1;
+    });
+  });
+
+  const populationByMela = {};
+  Object.keys(melaByNum || {}).forEach(n => {
+    const mela = melaByNum[n];
+    if (!mela) return;
+    const janyas = janyasByMela[mela.id] || [];
+    const ragaIds = [mela.id].concat(janyas.map(j => j.id));
+    const ragaIdSet = new Set(ragaIds);
+    const compIds = compositions.filter(c => ragaIdSet.has(c.raga_id)).map(c => c.id);
+    const lecdemKeys = new Set();
+    const collectLecdem = ref => {
+      const key = ref.media_key || ref.video_id || (ref.lecturer_id + '::' + (ref.label || ''));
+      if (key) lecdemKeys.add(key);
+    };
+    ragaIds.forEach(ragaId => ((lecdemsAboutRaga || {})[ragaId] || []).forEach(collectLecdem));
+    compIds.forEach(compId => ((lecdemsAboutComposition || {})[compId] || []).forEach(collectLecdem));
+    const recordings = ragaIds.reduce((sum, ragaId) => sum + (recordingsByRaga[ragaId] || 0), 0);
+    const stats = {
+      janyas: janyas.length,
+      compositions: compIds.length,
+      recordings,
+      lecdems: lecdemKeys.size,
+    };
+    stats.total = stats.janyas + stats.compositions + stats.recordings + stats.lecdems;
+    populationByMela[mela.id] = stats;
+  });
+  return populationByMela;
+}
+
+// Logarithmic scale from sketch A: zero stays empty, every populated slot has
+// a visible 12% stub, and the largest mela fills its slot exactly.
+function _melaPopulationFraction(total, maxTotal) {
+  if (!Number.isFinite(total) || total <= 0) return 0;
+  if (!Number.isFinite(maxTotal) || maxTotal <= total) return 1;
+  return Math.min(1, Math.max(0.12, Math.log2(total + 1) / Math.log2(maxTotal + 1)));
+}
+
 let _tooltipGroup = null;
 function showWheelTooltip(svg, x, y, lines) {
   hideWheelTooltip();
@@ -1808,8 +1867,16 @@ window.drawRagaWheel = function() {
     });
   });
 
+  const populationByMela = _buildMelaPopulation(
+    melaByNum, janyasByMela, compositions, ragaToPerf, elements,
+    typeof lecdemsAboutRaga !== 'undefined' ? lecdemsAboutRaga : {},
+    typeof lecdemsAboutComposition !== 'undefined' ? lecdemsAboutComposition : {}
+  );
+  const maxMelaPopulation = Object.values(populationByMela)
+    .reduce((max, stats) => Math.max(max, stats.total), 0);
+
   // Option B: cache data for the detail panel and clear any stale panel from previous draw
-  _wdpData = { janyasByMela, compsByRaga, melaByNum };
+  _wdpData = { janyasByMela, compsByRaga, melaByNum, populationByMela };
   window._wdpDataReady = true;   // IIFE-private cache, exposed for switchView's fallback draw
   _closeWheelDetailPanel();
 
@@ -2580,6 +2647,23 @@ window.drawRagaWheel = function() {
     });
     g.appendChild(slotPath);
 
+    // Population sketch A: a quiet cream level inside the existing mela slot.
+    // Keep it off the selection/light-up data-mela selector and above a hairline
+    // gap so the cream never merges visually with the adjacent N3 da-ni cell.
+    const population = raga ? populationByMela[raga.id] : null;
+    if (population && population.total > 0) {
+      const populationGap = Math.max(0.4, minDim * 0.0008);
+      const populationInner = R_DANI + populationGap;
+      const populationOuter = populationInner + (R_MELA - populationInner) *
+        _melaPopulationFraction(population.total, maxMelaPopulation);
+      g.appendChild(svgEl('path', {
+        class: 'mela-population-fill',
+        d: sectorPath(cx, cy, populationInner, populationOuter, startDeg, endDeg),
+        fill: THEME.fg, opacity: 0.82, 'pointer-events': 'none',
+        'data-population': population.total,
+      }));
+    }
+
     // Mela number inside the slot — ADR-126: THEME.fg (cream on neutral bgDeep)
     if (raga) {
       const numFontSize = Math.max(7, minDim * 0.012);
@@ -2589,6 +2673,8 @@ window.drawRagaWheel = function() {
       const numLbl = svgEl('text', {
         x: numPos.x, y: numPos.y, 'text-anchor': 'middle', 'dominant-baseline': 'middle',
         fill: THEME.fg, 'font-size': numFontSize + 'px', 'font-weight': 'bold',
+        stroke: THEME.bgDeep, 'stroke-width': numFontSize * 0.25,
+        'paint-order': 'stroke', 'stroke-linejoin': 'round',
         'pointer-events': 'none', opacity: isLive ? 1 : 0.5,
         transform: `rotate(${numRotDeg}, ${numPos.x}, ${numPos.y})`
       });
@@ -2603,22 +2689,29 @@ window.drawRagaWheel = function() {
     });
     g.appendChild(hitPath);
 
-    if (isLive) {
-      g.style.cursor = 'pointer';
+    if (raga) {
       g.addEventListener('mouseenter', () => {
         const lines = [raga.name,
           'Mela ' + n + ' \u00b7 Cakra ' + cakra + ' (' + (CAKRA_NAMES[cakra] || '') + ')'];
+        if (population) {
+          lines.push(population.total + ' library items');
+          lines.push(population.janyas + ' janya raga' + (population.janyas === 1 ? '' : 's'));
+          lines.push(population.compositions + ' composition' + (population.compositions === 1 ? '' : 's'));
+          lines.push(population.recordings + ' recording' + (population.recordings === 1 ? '' : 's'));
+          lines.push(population.lecdems + ' lecdem' + (population.lecdems === 1 ? '' : 's'));
+        }
         if (raga.notes) {
           const am = raga.notes.match(/arohana[:\s]+([^;]+)/i);
           if (am) lines.push('\u2191 ' + am[1].trim());
           const vm = raga.notes.match(/avarohana[:\s]+([^;]+)/i);
           if (vm) lines.push('\u2193 ' + vm[1].trim());
         }
-        const jc = (janyasByMela[raga.id] || []).length;
-        if (jc) lines.push(jc + ' janya raga' + (jc > 1 ? 's' : ''));
         showWheelTooltip(svg, pos.x, pos.y, lines);
       });
       g.addEventListener('mouseleave', hideWheelTooltip);
+    }
+    if (isLive) {
+      g.style.cursor = 'pointer';
       g.addEventListener('click', (e) => {
         e.stopPropagation();
         if (_expandedMela === raga.id) {

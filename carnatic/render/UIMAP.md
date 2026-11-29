@@ -282,7 +282,10 @@ centred on the chip's row); `#wheel-rec-panel` (**recordings leaf card**,
 ADR-193 — the selected composition's recordings, placed outside the composition
 card and centred on the selected pair row, opened by clicking a pair row); all
 three child cards are **desktop-only** — on ≤768px a raga tap draws the
-bani-flow panel instead; tooltip group. The WDP header's close × is **retired**:
+bani-flow panel instead; tooltip group. Permanent mela-slot annotation:
+`.mela-population-fill` (population sketch A), a logarithmic cream level whose
+hover tooltip gives the exact total plus janya / composition / recording /
+lecdem breakdown. The WDP header's close × is **retired**:
 clicking outside the wheel closes the chain, and the header instead carries the
 mela-ring navigation hub (`.wdp-nav` — up / opposite / down). The header's top
 grid row carries the selected melakarta's **arohana strip** (`.wdp-swaras`,
@@ -297,7 +300,12 @@ whole app** (`switchView`, `_updateViewportToolbar`, `vpFit`, `vpRelayout`,
 
 **Entry points:**
 - `window.drawRagaWheel()` — full redraw; computes `_wdpData =
-  {janyasByMela, compsByRaga, melaByNum}`.
+  {janyasByMela, compsByRaga, melaByNum, populationByMela}`.
+- **Population fill (sketch A):** `_buildMelaPopulation(...)` rolls each mela's
+  janyas, canonical compositions, structured + media-track recordings, and
+  deduplicated lecdems into its parent mela; `_melaPopulationFraction(total,
+  maxTotal)` applies the logarithmic scale and 12% non-zero floor. The existing
+  mela hover shows the total and all four exact counts.
 - **Geometry core:** `polar(cx,cy,r,deg)`, `polarRad`, `sectorPath(cx,cy,r1,
   r2,start,end)` (annular sector), `solveRingLayout(opts)` — reuse these; never
   hand-roll wheel math.
@@ -372,7 +380,10 @@ row 1) + `.wdp-swara` cells — layout in `base.html`, swara hue set inline from
 
 **CSS hooks:** SVG colors from `THEME` (e.g. `THEME.bgPanel` via
 `getCakraColor`) and chip tokens via `_readChipTokens()` /
-`_readChipSpacingK()` — never hardcode hex in wheel code. The wheel is drawn
+`_readChipSpacingK()` — never hardcode hex in wheel code. The permanent
+`.mela-population-fill` uses `THEME.fg` at 0.82 opacity, a parametric hairline
+inset from the da-ni ring, and `pointer-events:none` so the existing mela hit
+target owns hover/click. The wheel is drawn
 into the same inset view window (ADR-176); `mobile.js` `_refitViews()` calls
 `window.refitRagaWheel()` after a panel re-insets the SVG. ADR-193: the
 recordings leaf tree carries `class="trail-list"`, and `#wheel-rec-panel` is
