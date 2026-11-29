@@ -2920,6 +2920,12 @@
     white-space: nowrap;
   }
   #mp-copy-toast.visible { opacity: 1; }
+  #mp-copy-toast.has-action { pointer-events: auto; }
+  .mp-toast-action {
+    margin-left: 10px; padding: 0 4px; background: none; border: 0;
+    color: var(--accent); font: inherit; font-weight: 600;
+    text-decoration: underline; cursor: pointer;
+  }
   @media (max-width: 768px) {
     #mp-copy-toast {
       bottom: calc(72px + env(safe-area-inset-bottom, 0px));

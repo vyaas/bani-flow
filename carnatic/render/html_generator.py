@@ -356,6 +356,7 @@ def render_html(
     raga_wheel   = _load("raga_wheel.js")
     bani_flow    = _load("bani_flow.js")
     search       = _load("search.js")
+    radio        = _load("radio.js")          # ADR-206: radio mode (after search.js: TrackIndex)
     entry_forms  = _load("entry_forms.js")
     patch_cart   = _load("patch_cart.js")     # ADR-171: patch review surface
     roles_js     = _load("roles.js")
@@ -438,6 +439,7 @@ def render_html(
         raga_wheel,
         bani_flow,
         search,
+        radio,         # ← ADR-206: needs TrackIndex (search.js), MediaQueue, melasForFacet
         roles_js,      # ← before entry_forms: defines window.PERFORMER_ROLES (ADR-071)
         edit_form_spec,  # ← ADR-143 §4: defines window.editFormSpec for the chip Edit form
         entry_forms,   # ← needs graphData + wireDrag/nextSpawnPosition/topZ

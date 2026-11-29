@@ -116,7 +116,7 @@ CLAIMS: dict[str, list[str]] = {
         "function mountPlayer", "function openPlayer", "function closePlayer",
         "function resolveMedia",
         # §5 — queue model + UI
-        "const MediaQueue", "window.startMediaQueue", "window.registerQueueItem",
+        "const MediaQueue", "shuffle(rand)", "removeWhere(pred)", "window.startMediaQueue", "window.registerQueueItem",
         "function collectQueueItems", "function buildQueuePanel",
         "function _renderQueuePanel", "function _refreshQueuePanels",
         # §5 — ADR-175 persistent Playlist Bar
@@ -168,7 +168,13 @@ CLAIMS: dict[str, list[str]] = {
     "search.js": [
         # §5 — ADR-184 grand track search (index over performances + youtube[])
         "function _getIndex", "function _entryFromPerf", "function _entryFromTrack",
+        "window.TrackIndex",
         "getElementById('track-search-input')",
+    ],
+    "radio.js": [
+        # §5 — ADR-206 radio mode (queue half)
+        "window.Radio", "Radio.sample", "Radio.tuneIn", "Radio.pool",
+        "Radio.station", "Radio.onQueueChange",
     ],
     "panel_components.js": [
         # §6.5 — shared panel/chip constructors (ADR-128)

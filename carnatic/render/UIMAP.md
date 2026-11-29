@@ -747,6 +747,17 @@ overlay), 018 (concert queue end boundary), 019 (trail end-seconds).
 
 ---
 
+**ADR-206 (radio mode, queue half):** `radio.js`'s `window.Radio` appends seeded
+draws to the queue — `Radio.tuneIn` → `Radio.sample` (the D6 hierarchy walk over
+`TrackIndex` entries) → `MediaQueue.addItems(items, {radio:true})`, each item
+tagged `meta.radio` (station id) and `meta.radioDraw` (undo handle). The queue
+gains `MediaQueue.shuffle()` (current item moves to the front and keeps playing),
+`MediaQueue.removeWhere(pred)` (the Undo path) and `MediaQueue.radioOk` (true
+while the queue is exactly one station's output; every edit drops it, like
+`playlistId`). `_refreshQueuePanels` calls `Radio.onQueueChange()` — the only
+coupling from `media_player.js` to `radio.js` (Keep tuned runs there).
+`showCopyLinkToast(msg, {action})` renders an inline **Undo** button.
+
 ## 6. Cross-cutting
 
 ### 6.1 Script load order (contract — enforced by `html_generator.py`)
@@ -764,7 +775,8 @@ media_player.js
 timeline_view.js
 raga_wheel.js     needs openPlayer/closePlayer from media_player.js
 bani_flow.js
-search.js
+search.js         exposes window.TrackIndex (ADR-206)
+radio.js          ADR-206: window.Radio — needs TrackIndex, MediaQueue, melasForFacet
 roles.js → edit_form_spec.js → entry_forms.js  (needs graphData + wireDrag/topZ)
 patch_cart.js → chip_dblclick.js → empty_tutorials.js → mobile.js
 permalink.js    LAST — restores state using every global above
