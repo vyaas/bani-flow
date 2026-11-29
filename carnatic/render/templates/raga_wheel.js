@@ -808,6 +808,66 @@ function _animateWheelToMela(melaNum, durationMs) {
   _animRafId = requestAnimationFrame(step);
 }
 
+// ── Melakarta navigation hub (gamepad-style) ────────────────────────────────
+// The raga panel's × is retired: clicking outside the wheel already closes the
+// chain, so the header's corner becomes a navigation hub instead. The wheel is
+// a ring of 72 melakartas; the three walk moves are:
+//   ▲ up        — the neighbour one slot *up the screen* (see _buildWdpNav)
+//   ▼ down      — the neighbour one slot *down the screen*
+//   ⇄ opposite  — the diametrically opposite slot (n±36), which shares the same
+//                 ri-ga and da-ni swaras and differs only in madhyama (M-pair)
+// Each button re-fires the mela's own click handler, so highlight, spine
+// light-up and the bani filter all stay in step with a pointer tap.
+function _melaPrev(n) { return n === 1 ? 72 : n - 1; }
+function _melaNext(n) { return n === 72 ? 1 : n + 1; }
+function _melaOpposite(n) { return n <= 36 ? n + 36 : n - 36; }
+
+function _navigateToMela(n) {
+  const raga = _wdpData && _wdpData.melaByNum[n];
+  if (!raga) return false;
+  const melaG = document.querySelector('#wheel-viewport .mela-node[data-mela="' + n + '"]');
+  if (!melaG) return false;
+  melaG.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+  return true;
+}
+
+function _wdpNavBtn(kind, glyph, targetNum, direction) {
+  const target = _wdpData && _wdpData.melaByNum[targetNum];
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'wdp-nav-btn wdp-nav-' + kind;
+  btn.dataset.nav = kind;
+  const label = target
+    ? direction + ': M' + targetNum + ' ' + target.name
+    : 'M' + targetNum + ' has no raga yet';
+  btn.disabled = !target;
+  btn.title = label;
+  btn.setAttribute('aria-label', label);
+  btn.textContent = glyph;
+  if (target) {
+    btn.addEventListener('click', (e) => { e.stopPropagation(); _navigateToMela(targetNum); });
+  }
+  return btn;
+}
+
+function _buildWdpNav(melaNum) {
+  const nav = document.createElement('div');
+  nav.className = 'wdp-nav';
+  nav.setAttribute('role', 'group');
+  nav.setAttribute('aria-label', 'Navigate the melakarta ring');
+  // The ring runs clockwise from the top: melas 1–36 fill the right half (so
+  // n+1 walks *down* the screen) and 37–72 fill the left half (n+1 walks *up*).
+  // The keys are therefore screen-relative, not ring-relative, so ▲ always
+  // lifts the selection and ▼ always drops it on either half.
+  const leftHalf = melaNum > 36;
+  const upTarget   = leftHalf ? _melaNext(melaNum) : _melaPrev(melaNum);
+  const downTarget = leftHalf ? _melaPrev(melaNum) : _melaNext(melaNum);
+  nav.appendChild(_wdpNavBtn('up',       '\u25b2', upTarget,                'Up'));
+  nav.appendChild(_wdpNavBtn('opposite', '\u21c4', _melaOpposite(melaNum), 'Opposite'));
+  nav.appendChild(_wdpNavBtn('down',     '\u25bc', downTarget,              'Down'));
+  return nav;
+}
+
 function _openWheelDetailPanel(raga) {
   if (!_wdpData || !raga) return;
   const { janyasByMela } = _wdpData;
@@ -816,7 +876,7 @@ function _openWheelDetailPanel(raga) {
   panel.innerHTML = '';
   _closeWheelCompPanel();  // a new mela replaces any stale composition child
 
-  // Header: mela name + cakra label + close button
+  // Header: mela name + cakra label + melakarta navigation hub
   const cakra = raga.melakarta ? Math.ceil(raga.melakarta / 6) : null;
   const header = document.createElement('div');
   header.className = 'wdp-header';
@@ -832,25 +892,19 @@ function _openWheelDetailPanel(raga) {
     _wdpSelectJanya(raga, nameChip);
   });
   titleEl.appendChild(nameChip);
-  if (cakra) {
-    const sub = document.createElement('span');
-    sub.className = 'wdp-subtitle';
-    sub.textContent = 'Mela ' + raga.melakarta + ' \u00b7 ' + (CAKRA_NAMES[cakra] || 'Cakra ' + cakra);
-    titleEl.appendChild(sub);
-  } else {
-    const sub = document.createElement('span');
-    sub.className = 'wdp-subtitle';
-    sub.textContent = 'Janya raga';
-    titleEl.appendChild(sub);
-  }
   header.appendChild(titleEl);
-  const closeBtn = document.createElement('button');
-  closeBtn.type = 'button';
-  closeBtn.className = 'wdp-close';
-  closeBtn.setAttribute('aria-label', 'Close raga panel');
-  closeBtn.textContent = '\u00d7';
-  closeBtn.addEventListener('click', (e) => { e.stopPropagation(); _closeWheelDetailPanel(); });
-  header.appendChild(closeBtn);
+  // Subtitle is a direct header child (not nested in .wdp-title) so the WDP's
+  // 3-row grid can drop it into the bottom row, keeping the chip flush with the
+  // hub's middle key (see #wheel-detail-panel .wdp-header).
+  const sub = document.createElement('span');
+  sub.className = 'wdp-subtitle';
+  sub.textContent = cakra
+    ? 'Mela ' + raga.melakarta + ' \u00b7 ' + (CAKRA_NAMES[cakra] || 'Cakra ' + cakra)
+    : 'Janya raga';
+  header.appendChild(sub);
+  // The × is retired here — the header now carries the melakarta navigation
+  // hub (up / opposite / down); clicking outside the wheel closes the chain.
+  if (raga.melakarta) header.appendChild(_buildWdpNav(raga.melakarta));
   panel.appendChild(header);
 
   // Scrollable body — all content below the sticky header lives here so that

@@ -282,8 +282,10 @@ centred on the chip's row); `#wheel-rec-panel` (**recordings leaf card**,
 ADR-193 — the selected composition's recordings, placed outside the composition
 card and centred on the selected pair row, opened by clicking a pair row); all
 three child cards are **desktop-only** — on ≤768px a raga tap draws the
-bani-flow panel instead; tooltip group. Permanent centre annotation: the
-12-sector sruti pie (ADR-131 R3).
+bani-flow panel instead; tooltip group. The WDP header's close × is **retired**:
+clicking outside the wheel closes the chain, and the header instead carries the
+mela-ring navigation hub (`.wdp-nav` — up / opposite / down). Permanent
+centre annotation: the 12-sector sruti pie (ADR-131 R3).
 
 **Owns:** `raga_wheel.js` (~2890 ln) — **also owns view switching for the
 whole app** (`switchView`, `_updateViewportToolbar`, `vpFit`, `vpRelayout`,
@@ -298,6 +300,17 @@ whole app** (`switchView`, `_updateViewportToolbar`, `vpFit`, `vpRelayout`,
 - **Labels:** `_labelWithBg(layer, text, cx, cy, fontSize, extraAttrs,
   clickHandler)` — all text goes in `_labelLayer` (top-most `<g>`);
   `_bringLabelsToFront(vp)` after draws.
+- **Mela-ring navigation hub:** `_buildWdpNav(melaNum)` renders the gamepad
+  cluster in the raga panel header (replacing the retired ×): `▲` up, `▼` down,
+  `⇄` `_melaOpposite` (n±36 — same ri-ga/da-ni, other madhyama). The up/down
+  keys are **screen-relative**, not ring-relative: the ring runs clockwise from
+  the top, so melas 1–36 (right half) walk `_melaPrev` on ▲ and `_melaNext` on
+  ▼, while 37–72 (left half) invert that — ▲ always lifts, ▼ always drops. Each
+  key calls `_navigateToMela(n)`, which re-fires that mela's own
+  `.mela-node[data-mela]` click so highlight, spine light-up and the bani filter
+  stay in step with a pointer tap; a target with no raga disables the key. The
+  raga panel header is a 3-row grid (`#wheel-detail-panel .wdp-header`) so the
+  chip sits flush with the middle (opposite) key.
 - **Expansion chain:** `_expandMela(vp, svg, raga, melaAngle, …)` →
   `_expandComps(vp, svg, janya, …)` → `_expandMusicians(vp, svg, comp, …)`;
   `_collapseAll(vp, melaByNum)`.
@@ -341,6 +354,11 @@ whole app** (`switchView`, `_updateViewportToolbar`, `vpFit`, `vpRelayout`,
 `_expandedMela/_expandedJanya/_expandedComp`; `_litMelaId`;
 pan/zoom transform state (`_dragging`, `_gestureMode`, `_pinchStartScale`) —
 mutated only via `_applyTransform()` (`window._wheelApplyTransform`).
+
+**Navigation hub DOM/CSS:** `.wdp-nav` + `.wdp-nav-btn`
+(`.wdp-nav-up` / `.wdp-nav-opposite` / `.wdp-nav-down`), built by
+`_buildWdpNav`; the `.wdp-close` class survives for the composition and
+recordings child cards only.
 
 **CSS hooks:** SVG colors from `THEME` (e.g. `THEME.bgPanel` via
 `getCakraColor`) and chip tokens via `_readChipTokens()` /

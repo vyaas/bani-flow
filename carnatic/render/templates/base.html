@@ -1526,6 +1526,52 @@
   .wdp-subtitle { font-size: 0.68rem; font-weight: normal; color: var(--fg-sub); padding-left: 2px; }
   .wdp-close { background: none; border: none; cursor: pointer; color: var(--fg-dim); font-size: 1.1rem; line-height: 1; padding: 0 2px; flex-shrink: 0; }
   .wdp-close:hover { color: var(--fg); }
+
+  /* ── Melakarta navigation hub (the raga panel's retired ×) ─────────────────────
+     A compact gamepad-style rocker in the panel header: ▲ up, ⇄ opposite, ▼
+     down around the 72-slot ring. Neutral chrome so the wheel's cakra colours
+     stay the only saturated thing on the surface; the opposite key carries the
+     accent because it is the one non-adjacent move. */
+  .wdp-nav {
+    display: flex; flex-direction: column; align-items: stretch;
+    flex-shrink: 0; align-self: center;
+    border: 1px solid var(--border-strong); border-radius: 6px;
+    overflow: hidden; background: var(--bg-input);
+  }
+  /* The raga panel's header is a 3-row grid: the chip sits in the middle row so
+     it is flush with the hub's "opposite" key, and the subtitle hangs in the
+     bottom row beside the "down" key. Scoped to the raga panel — the child
+     cards keep the simple flex header. */
+  #wheel-detail-panel .wdp-header {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-rows: 1fr 1fr 1fr;
+    align-items: center;
+    gap: 3px 6px;
+  }
+  #wheel-detail-panel .wdp-title { grid-column: 1; grid-row: 2; min-width: 0; }
+  #wheel-detail-panel .wdp-subtitle { grid-column: 1; grid-row: 3; }
+  /* The hub fills the 3-row span so the keys are as tall as the chip row and no
+     space is left dangling under the subtitle. */
+  #wheel-detail-panel .wdp-nav { grid-column: 2; grid-row: 1 / span 3; align-self: stretch; }
+  #wheel-detail-panel .wdp-nav-btn { flex: 1 1 0; height: auto; }
+  .wdp-nav-btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 26px; height: 21px; padding: 0;
+    background: transparent; border: none;
+    border-bottom: 1px solid var(--border-strong);
+    color: var(--fg-dim);
+    font-size: 0.6rem; line-height: 1;
+    cursor: pointer;
+    transition: background 0.1s, color 0.1s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .wdp-nav-btn:last-child { border-bottom: none; }
+  .wdp-nav-btn:hover:not(:disabled) { background: var(--bg-active); color: var(--fg); }
+  .wdp-nav-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .wdp-nav-btn:disabled { opacity: 0.28; cursor: default; }
+  .wdp-nav-opposite { color: var(--accent); font-size: 0.72rem; }
+  .wdp-nav-opposite:hover:not(:disabled) { background: var(--chip-raga-bg); }
   .wdp-section-label { font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.07em; color: var(--fg-sub); margin-top: 2px; }
   .wdp-empty { font-size: 0.78rem; color: var(--fg-sub); padding: 4px 0; }
   .wdp-chips { display: flex; flex-direction: column; gap: 2px; }

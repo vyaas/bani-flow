@@ -87,6 +87,9 @@ CLAIMS: dict[str, list[str]] = {
         # §4 — expansion chain + WDP
         "function _expandMela", "function _expandComps", "function _expandMusicians",
         "function _collapseAll", "function _openWheelDetailPanel",
+        # §4 — mela-ring navigation hub (replaces the WDP ×)
+        "function _buildWdpNav", "function _navigateToMela",
+        "function _melaPrev", "function _melaNext", "function _melaOpposite",
         "window._closeWheelDetailPanel", "function _openCompPanel",
         "window._closeWheelCompPanel", "window._positionCompPanel",
         "function _wdpSelectJanya", "_wdpCompRaga",
