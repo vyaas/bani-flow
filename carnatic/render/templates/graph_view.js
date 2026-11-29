@@ -1593,21 +1593,12 @@ cy.on('tap', evt => {
     return;
   }
   _focusedGraphNode = null;
-  _currentPanelNodeId = null;   // clear focus so applyZoomLabels re-dims everything
   cy.elements().removeClass('faded highlighted');
-  document.getElementById('node-name').textContent          = '—'; // clear chip
-  document.getElementById('node-wiki-link').style.display   = 'none';
-  document.getElementById('musician-panel').classList.add('panel-empty');
-  document.getElementById('rec-filter').value               = '';
-  document.getElementById('node-info').style.display        = 'block';
-  var _lgBgTap = document.getElementById('lineage-popup-btn');
-  if (_lgBgTap) { _lgBgTap.style.display = 'none'; _lgBgTap.onclick = null; }
+  // The musician panel is sticky: dismissing the canvas must not clear its
+  // subject, hide its recordings, or restore the ADR-086 empty-panel tutorial.
   var _lgPopBgTap = document.getElementById('lineage-popup');
   if (_lgPopBgTap) _lgPopBgTap.style.display = 'none';
-  document.getElementById('recordings-panel').style.display = 'none';
-  document.getElementById('edge-info').style.display        = 'none';
-  // ADR-086: subject cleared → restore empty-panel tutorial
-  if (typeof window.showPanelTutorial === 'function') window.showPanelTutorial('musician');
+  document.getElementById('edge-info').style.display = 'none';
   // Note: era/instrument dropdown filters are intentionally NOT cleared on background tap —
   // they are a persistent selection the user must clear explicitly via the Clear button.
   applyZoomLabels();
