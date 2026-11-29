@@ -274,6 +274,17 @@ const cy = cytoscape({
     // (element+class specificity beats class-only, so these always win)
     { selector: 'edge.faded',      style: { 'opacity': 0 } },
     { selector: 'edge.chip-faded', style: { 'opacity': 0 } },
+    // ADR-206 D4.5 / D9.3: radio on the canvas. Lead artists in the station's pool
+    // wear the bani-match rim, everyone else recedes, edges inside the followed
+    // reach take the accent, and the node sounding now carries a pulsing halo.
+    // Declared after the fade rules so the edge rule wins on equal specificity.
+    { selector: 'node.radio-pool', style: { 'border-color': THEME.nodeBaniMatch, 'border-width': '3.5px' } },
+    { selector: 'node.radio-out',  style: { 'opacity': THEME.opacityFaded } },
+    { selector: 'edge.radio-reach', style: {
+        'line-color': THEME.accent, 'target-arrow-color': THEME.accent, 'opacity': 1.0 } },
+    { selector: 'node.radio-playing', style: {
+        'underlay-color': THEME.accentSub, 'underlay-padding': 9,
+        'underlay-opacity': 0.5, 'underlay-shape': 'ellipse' } },
     // ADR-055: dim nodes that have no playable content (recordings or compositions)
     { selector: 'node[is_listenable = 0]', style: {
         'opacity': 0.25,
@@ -579,6 +590,7 @@ function toggleFilterItem(item) {
   _updateFilterBtnLabels();
   applyChipFilters();
   applyZoomLabels();
+  if (window.Radio) Radio._changed();   // ADR-206 D4.2: Era / Instrument are live station filters
 }
 
 function _updateFilterBtnLabels() {
@@ -660,6 +672,7 @@ function clearGroupFilter(group) {
   _updateFilterBtnLabels();
   applyChipFilters();
   applyZoomLabels();
+  if (window.Radio) Radio._changed();
 }
 
 function clearAllChipFilters() {
@@ -671,6 +684,7 @@ function clearAllChipFilters() {
   _updateFilterBtnLabels();
   _setLineageEmptyMsg(false);
   applyZoomLabels();
+  if (window.Radio) Radio._changed();
 }
 
 // ADR-134 D4: toggle the lineage-empty overlay on the cy canvas.
@@ -751,7 +765,7 @@ function _syncOverlayChipPositions() {
     const chip = _cyChipMap.get(n.id());
     if (!chip) return;
     // Faded state mirrors cy's `.faded` class (set by selectNode etc).
-    chip.classList.toggle('chip-faded', n.hasClass('faded'));
+    chip.classList.toggle('chip-faded', n.hasClass('faded') || n.hasClass('radio-out'));
     if (chip.classList.contains('chip-hidden')) return;
     const p = n.renderedPosition();
     const h = n.renderedHeight();
@@ -800,6 +814,7 @@ function applyZoomLabels() {
     const isAnchor   = isTrinity || n.id() === 'vina_dhanammal';
     const isFocused  = n.id() === focusedId;
     const isNeighbor = neighborIds.has(n.id());
+    const isPlaying  = n.hasClass('radio-playing');   // ADR-206 D9.3: forced label
 
     // Default (no filters): show Trinity + Vina Dhanammal, the focused node, and
     // its direct neighbors.
@@ -814,13 +829,13 @@ function applyZoomLabels() {
     const show = defaultView
       ? (isAnchor || isFocused || isNeighbor)
       : (selected || isFocused || isNeighbor);
-    chip.classList.toggle('chip-hidden', !show);
+    chip.classList.toggle('chip-hidden', !(show || isPlaying));
 
     // Default view only: dim every node that is not an anchor (Trinity or Vina Dhanammal),
     // not focused, and not a direct neighbor of the focused node.
     // In filter mode, applyChipFilters() owns chip-faded — don't clobber it.
     if (defaultView) {
-      n.toggleClass('chip-faded', !isAnchor && !isFocused && !isNeighbor);
+      n.toggleClass('chip-faded', !isAnchor && !isFocused && !isNeighbor && !isPlaying);
     }
   });
 
@@ -1416,6 +1431,7 @@ function focusNode(node) {
 
 cy.on('tap', 'node', evt => {
   const node = evt.target;
+  if (window.Radio) Radio.onGraphNode(node.id());   // ADR-206 D4.1: a node tap tunes the station
 
   if (isMobileViewport()) {
     // Mobile: two-tap UX preserved (ADR-044 nudge still shown).
@@ -1587,6 +1603,47 @@ cy.on('tap', 'edge', evt => {
   });
 }());
 
+// ── ADR-206 D4.5 / D9.3: radio on the canvas ────────────────────────────────
+// A function of state (Radio's station + the current queue item); radio.js
+// re-runs both on every station, filter, view or queue change.
+window.renderRadioGraph = function () {
+  const v = (currentView === 'graph' && window.Radio) ? Radio.graphView() : null;
+  cy.batch(() => {
+    cy.elements().removeClass('radio-pool radio-out radio-reach');
+    if (!v) return;
+    cy.nodes().forEach(n => {
+      if (v.leads.has(n.id())) n.addClass('radio-pool');
+      else if (n.id() !== v.node) n.addClass('radio-out');
+    });
+    cy.edges().forEach(e => {
+      if (v.reach.has(e.data('source')) && v.reach.has(e.data('target'))) e.addClass('radio-reach');
+    });
+  });
+  scheduleCyChipSync();
+};
+
+function _pulseHalo(n, up) {
+  if (!n.hasClass('radio-playing')) return;
+  n.animate({ style: { 'underlay-opacity': up ? 0.55 : 0.15 } },
+            { duration: 900, complete: () => _pulseHalo(n, !up) });
+}
+
+window.updateRadioHalo = function () {
+  const id = window.Radio ? Radio.playingNode() : null;
+  cy.nodes('.radio-playing').forEach(n => {
+    if (n.id() === id) return;
+    n.stop(true);
+    n.removeClass('radio-playing');
+    n.removeStyle('underlay-opacity');
+  });
+  const n = id ? cy.getElementById(id) : null;
+  if (n && n.length && !n.hasClass('radio-playing')) {
+    n.addClass('radio-playing');
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) _pulseHalo(n, false);
+  }
+  applyZoomLabels();
+};
+
 // ── background tap ────────────────────────────────────────────────────────────
 cy.on('tap', evt => {
   if (evt.target !== cy) return;
@@ -1599,6 +1656,7 @@ cy.on('tap', evt => {
   }
   _focusedGraphNode = null;
   _canvasFocusNodeId = null;  // restore Trinity + Vina Dhanammal as the lit anchors
+  if (window.Radio) Radio.onGraphBackground();   // ADR-206 D4.3: back to the default station
   cy.elements().removeClass('faded highlighted');
   // The musician panel is sticky: dismissing the canvas must not clear its
   // subject, hide its recordings, or restore the ADR-086 empty-panel tutorial.

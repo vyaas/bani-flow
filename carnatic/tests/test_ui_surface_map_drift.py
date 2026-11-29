@@ -74,6 +74,8 @@ CLAIMS: dict[str, list[str]] = {
         "function buildFilterDropdowns", "function applyChipFilters",
         "function scheduleCyChipSync", "function applyZoomLabels",
         "function openMetaInspector",
+        # §3 — ADR-206 radio on the canvas
+        "window.renderRadioGraph", "window.updateRadioHalo",
     ],
     "timeline_view.js": [
         # §3
@@ -177,6 +179,11 @@ CLAIMS: dict[str, list[str]] = {
         # §5 — ADR-206 radio mode (queue half)
         "window.Radio", "Radio.sample", "Radio.tuneIn", "Radio.pool",
         "Radio.station", "Radio.onQueueChange",
+        # §3 — ADR-206 graph stations
+        "Radio.onGraphNode", "Radio.onGraphBackground", "Radio.setReach",
+        "Radio.reaches", "Radio.graphView",
+        # §4 — ADR-206 wheel stations
+        "Radio.onWheelFacet", "Radio.onWheelBackground",
     ],
     "panel_components.js": [
         # §6.5 — shared panel/chip constructors (ADR-128)

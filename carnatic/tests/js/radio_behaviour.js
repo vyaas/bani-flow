@@ -170,7 +170,7 @@ function host(entries, extra) {
     var window = globalThis;
     window.localStorage = { getItem: () => null, setItem() {} };
     window.TrackIndex = { entries: () => __entries };
-    var currentView = 'raga';
+    var currentView = typeof __view === 'string' ? __view : 'raga';
     var playerRegistry = new Map();
     function openOrFocusPlayer(media) {
       const mk = mediaKey(media);
@@ -186,9 +186,16 @@ function host(entries, extra) {
     window.MediaQueue = MediaQueue;
     ${SLICE_FACET}
     var ragas = __ragas, compositions = __comps, CAKRA_NAMES = __cakra;
+    var elements = __elements;
+    var cy = { getElementById: () => ({ length: 0 }) };
+    var activeFilters = { era: new Set(), instrument: new Set() };
+    function shishyasOf(id) {
+      return elements.filter(e => e.data.source === id)
+        .map(e => elements.find(x => x.data.source === undefined && x.data.id === e.data.target).data);
+    }
     ${tpl('radio.js')}
   `, Object.assign(sandbox, { __entries: entries, __toasts: calls.toasts,
-    __ragas: RAGAS_W, __comps: COMPS_W, __cakra: {}, THEME: { accent: '#a', fgMuted: '#m', swara: {} } }, extra || {}));
+    __ragas: RAGAS_W, __comps: COMPS_W, __cakra: {}, __elements: [], __view: 'raga', THEME: { accent: '#a', fgMuted: '#m', swara: {} } }, extra || {}));
   return { ctx: sandbox, Radio: sandbox.Radio, Q: sandbox.MediaQueue, toasts: calls.toasts };
 }
 const ids = a => Array.from(a, e => e.facets.key);
@@ -438,6 +445,114 @@ scenario('needle-state-follows-the-current-item', () => {
   assert.deepEqual(Object.assign({}, Radio.needleState()), { mela: 28, playing: true });
   Q.start([{ media: 'youtube:NEEDLE000002', label: 'y', meta: { ragaId: null } }], 0);
   assert.equal(Radio.needleState(), null, 'no raga: no needle');
+});
+
+
+// A small parampara: guru → s1 → s2, guru → s3; a composer; entries by each.
+const MUSICIANS = [
+  ['guru', 'vocal', 'golden'], ['s1', 'violin', 'golden'], ['s2', 'vocal', 'modern'],
+  ['s3', 'veena', 'modern'], ['tyagaraja', 'vocal', 'trinity', true], ['vina_dhanammal', 'veena', 'golden'],
+  ['dh1', 'vocal', 'golden'], ['solo', 'vocal', 'modern'],
+];
+const EDGES = [['guru', 's1'], ['s1', 's2'], ['guru', 's3'], ['vina_dhanammal', 'dh1']];
+function graphHost() {
+  const elements = MUSICIANS.map(([id, instrument, era, comp]) => ({
+    data: { id, label: id, instrument, era, is_composer: !!comp, composer_id: comp ? id : null },
+  })).concat(EDGES.map(([source, target]) => ({ data: { source, target } })));
+  const mk = (n, lead, performers, composerId) => ({
+    item: { media: 'youtube:G' + String(n).padStart(10, '0'), startSeconds: 0, label: 'g' + n,
+            meta: { nodeId: lead, ragaId: null, compositionId: composerId ? 'cx' + n : null } },
+    facets: { lead, performers, ragaId: null, melaNum: 0, compositionId: composerId ? 'cx' + n : null,
+              composerId: composerId || null, concertKey: 'rec:' + n, key: 'youtube:G' + String(n).padStart(10, '0') + '@0' },
+  });
+  const entries = [
+    mk(1, 'guru', ['guru']), mk(2, 's1', ['s1', 'guru']), mk(3, 's2', ['s2']),
+    mk(4, 's3', ['s3']), mk(5, 'solo', ['solo']), mk(6, 'dh1', ['dh1']),
+    mk(7, 'vina_dhanammal', ['vina_dhanammal']), mk(8, 'solo', ['solo'], 'tyagaraja'),
+    mk(9, 's2', ['s2', 'solo'], 'tyagaraja'), mk(10, 'solo', ['solo'], 'someone_else'),
+  ];
+  const h = host(entries, { __elements: elements, __view: 'graph' });
+  h.Radio.toggle(true);
+  return h;
+}
+const keysOf = pool => Array.from(pool, e => e.item.label).sort();
+
+scenario('graph-default-is-trio-compositions-plus-dhanammal-bani', () => {
+  const { Radio } = graphHost();
+  assert.equal(Radio.station().label, 'Trinity and Veenai Dhanammal');
+  // tracks 8, 9 (trio compositions, any performer) + 6, 7 (Dhanammal and her direct shishya)
+  assert.deepEqual(keysOf(Radio.pool()), ['g6', 'g7', 'g8', 'g9']);
+});
+
+scenario('bani-reach-is-direct-shishyas', () => {
+  const { Radio } = graphHost();
+  Radio.onGraphNode('guru');
+  assert.equal(Radio.graph.reach, 'bani', 'a teacher defaults to their bani');
+  // guru + direct shishyas s1, s3 — not s2 (a shishya of s1)
+  assert.deepEqual(keysOf(Radio.pool()), ['g1', 'g2', 'g4']);
+  assert.equal(Radio.station().label, "guru's bani");
+});
+
+scenario('lineage-reach-is-transitive', () => {
+  const { Radio } = graphHost();
+  Radio.onGraphNode('guru');
+  Radio.setReach('lineage');
+  assert.deepEqual(keysOf(Radio.pool()), ['g1', 'g2', 'g3', 'g4', 'g9']);
+  const menu = Array.from(Radio.reaches('guru'), r => r.id);
+  assert.deepEqual(menu, ['recordings', 'bani', 'lineage']);
+  Radio.onGraphNode('s2');
+  assert.equal(Radio.graph.reach, 'recordings', 'a leaf with no shishyas defaults to their recordings');
+  assert.deepEqual(Array.from(Radio.reaches('s2'), r => r.id), ['recordings']);
+});
+
+scenario('composer-defaults-to-their-compositions', () => {
+  const { Radio } = graphHost();
+  Radio.onGraphNode('tyagaraja');
+  assert.equal(Radio.graph.reach, 'compositions');
+  assert.deepEqual(keysOf(Radio.pool()), ['g8', 'g9']);
+});
+
+scenario('instrument-filter-matches-lead-only', () => {
+  const { Radio, ctx } = graphHost();
+  Radio.onGraphNode('guru');
+  Radio.setReach('lineage');
+  ctx.activeFilters.instrument.add('violin');
+  // g2 is led by s1 (violin) and also features guru; g9's lead s2 sings
+  assert.deepEqual(keysOf(Radio.pool()), ['g2']);
+  ctx.activeFilters.instrument.clear();
+  ctx.activeFilters.instrument.add('vocal');
+  assert.ok(!keysOf(Radio.pool()).includes('g2'), 'a vocal filter must not admit a violin-led track');
+  assert.ok(keysOf(Radio.pool()).includes('g1'));
+  ctx.activeFilters.era.add('modern');
+  assert.deepEqual(keysOf(Radio.pool()), ['g3', 'g9'], 'era and instrument AND together');
+});
+
+scenario('graph-background-returns-to-default-station', () => {
+  const { Radio } = graphHost();
+  Radio.onGraphNode('guru');
+  Radio.onGraphBackground();
+  assert.equal(Radio.graph.node, null);
+  assert.equal(Radio.station().label, 'Trinity and Veenai Dhanammal');
+});
+
+scenario('each-view-keeps-its-own-station', () => {
+  const { Radio, ctx } = graphHost();
+  Radio.onGraphNode('guru');
+  ctx.currentView = 'raga';
+  Radio.onWheelFacet('madhyama', 1);
+  assert.equal(Radio.station().view, 'wheel');
+  assert.deepEqual(facetKinds(Radio), ['madhyama']);
+  ctx.currentView = 'graph';
+  assert.equal(Radio.station().node, 'guru', 'the graph station survived the wheel click');
+});
+
+scenario('graph-tune-in-tags-the-station-and-keeps-tuned-from-it', () => {
+  const { Radio, Q } = graphHost();
+  Radio.onGraphNode('guru');
+  Radio.tuneIn({ seed: 1, size: 25 });
+  assert.equal(Q.items.length, 3);
+  assert.ok(Q.items.every(it => it.meta.radio === 'g:guru:bani::'));
+  assert.equal(Radio.lastStation.node, 'guru');
 });
 
 module.exports = { scenario, scenarios, tpl, vm, assert, root };

@@ -163,21 +163,169 @@
     });
   }
 
-  // Graph pools arrive with the graph station (ADR-206 P4).
-  function graphPool() { return []; }
+  // ── D4: graph stations — a person, their reach, and the canvas filters ─────
+  const TRIO = ['tyagaraja', 'muthuswami_dikshitar', 'shyama_shastri'];
+  const DEFAULT_ANCHOR = 'vina_dhanammal';
+  const REACH_NOUN = { recordings: 'recordings', bani: 'bani', lineage: 'lineage',
+                       compositions: 'compositions' };
 
-  function stationLabel(view, facets) {
+  // Musician data by id: the canvas node first, then the raw elements (transit
+  // musicians are not on the canvas but still lead tracks).
+  function musicianData(id) {
+    if (!id) return null;
+    if (typeof cy !== 'undefined' && cy && cy.getElementById) {
+      const n = cy.getElementById(id);
+      if (n && n.length) return n.data();
+    }
+    if (typeof elements !== 'undefined') {
+      const el = elements.find(e => e.data && e.data.source === undefined && e.data.id === id);
+      if (el) return el.data;
+    }
+    return null;
+  }
+  function directShishyas(id) {
+    return (typeof shishyasOf === 'function' ? shishyasOf(id) : []).map(d => d.id);
+  }
+  function lineageOf(id) {            // the person plus everyone downstream
+    const seen = new Set([id]);
+    const stack = [id];
+    while (stack.length) {
+      directShishyas(stack.pop()).forEach(x => { if (!seen.has(x)) { seen.add(x); stack.push(x); } });
+    }
+    return seen;
+  }
+  // The musician ids a reach follows (D4.1); null for `compositions`.
+  function reachSet(id, reach) {
+    if (reach === 'recordings') return new Set([id]);
+    if (reach === 'bani') return new Set([id].concat(directShishyas(id)));
+    if (reach === 'lineage') return lineageOf(id);
+    return null;
+  }
+  function composerOf(id) {
+    const d = musicianData(id);
+    return d && d.is_composer ? (d.composer_id || d.id) : null;
+  }
+  function defaultReach(id) {
+    if (composerOf(id)) return 'compositions';
+    return directShishyas(id).length ? 'bani' : 'recordings';
+  }
+
+  function entryMatches(e, id, reach) {
+    const f = e.facets;
+    if (reach === 'compositions') return !!f.composerId && f.composerId === composerOf(id);
+    const set = reachSet(id, reach);
+    return f.performers.some(p => set.has(p));
+  }
+  // The canvas Era / Instrument dropdowns, read live.
+  function filterNames() {
+    const af = (typeof activeFilters !== 'undefined') ? activeFilters : null;
+    return {
+      era:   af ? Array.from(af.era).sort() : [],
+      instr: af ? Array.from(af.instrument).sort() : [],
+    };
+  }
+  // D4.2: Era and Instrument are the LEAD performer's.
+  function passesFilters(e, era, instr) {
+    if (!era.length && !instr.length) return true;
+    const d = musicianData(e.facets.lead);
+    if (!d) return false;
+    if (era.length && era.indexOf(d.era) < 0) return false;
+    if (instr.length && instr.indexOf(d.instrument) < 0) return false;
+    return true;
+  }
+  function graphPool(st) {
+    const entries = window.TrackIndex ? window.TrackIndex.entries() : [];
+    const era = st.era || [], instr = st.instr || [];
+    return entries.filter(e => {
+      if (st.node) {
+        if (!entryMatches(e, st.node, st.reach)) return false;
+      } else if (TRIO.indexOf(e.facets.composerId) < 0 &&
+                 !entryMatches(e, DEFAULT_ANCHOR, 'bani')) {
+        return false;                                   // D4.3: the default station
+      }
+      return passesFilters(e, era, instr);
+    });
+  }
+
+  // D4.1: the reaches that apply to a node, each with its live count (the strip's
+  // reach menu). `lineage` only appears when it is larger than the direct bani.
+  Radio.reaches = function (id) {
+    const out = [];
+    const count = r => graphPool({ node: id, reach: r, era: [], instr: [] }).length;
+    out.push({ id: 'recordings', label: 'Their own recordings', count: count('recordings') });
+    const bani = reachSet(id, 'bani');
+    if (bani.size > 1) {
+      out.push({ id: 'bani', count: count('bani'),
+                 label: 'Their bani: them and ' + (bani.size - 1) + ' direct shishya'
+                        + (bani.size === 2 ? '' : 's') });
+    }
+    const lin = lineageOf(id);
+    if (lin.size > bani.size) {
+      out.push({ id: 'lineage', count: count('lineage'),
+                 label: 'Whole lineage: ' + (lin.size - 1) + ' musicians downstream' });
+    }
+    if (composerOf(id)) {
+      out.unshift({ id: 'compositions', label: 'Their compositions, by any performer',
+                    count: count('compositions') });
+    }
+    return out;
+  };
+
+  // The ids the canvas should mark: lead artists in the pool, the people the
+  // reach follows (for edge emphasis) and the node sounding now (D4.5, D9.3).
+  Radio.graphView = function () {
+    if (!Radio.on) return null;
+    const st = Radio.station();
+    const leads = new Set();
+    graphPool(st).forEach(e => { if (e.facets.lead) leads.add(e.facets.lead); });
+    let reach = null;
+    if (st.node) reach = reachSet(st.node, st.reach);
+    else reach = reachSet(DEFAULT_ANCHOR, 'bani');
+    const cur = (typeof MediaQueue !== 'undefined' && MediaQueue.active && MediaQueue.index >= 0)
+      ? MediaQueue.items[MediaQueue.index] : null;
+    return { node: st.node, leads, reach: reach || new Set(),
+             playing: (cur && cur.meta && cur.meta.nodeId) || null };
+  };
+  // The node the halo marks, radio on or off.
+  Radio.playingNode = function () {
+    const cur = (typeof MediaQueue !== 'undefined' && MediaQueue.active && MediaQueue.index >= 0)
+      ? MediaQueue.items[MediaQueue.index] : null;
+    return (cur && cur.meta && cur.meta.nodeId) || null;
+  };
+
+  Radio.onGraphNode = function (id) {
+    if (!Radio.on || !id) return;
+    Radio.graph.node = id;
+    Radio.graph.reach = defaultReach(id);
+    Radio._changed();
+  };
+  Radio.setReach = function (reach) {
+    if (!Radio.graph.node || !REACH_NOUN[reach]) return;
+    Radio.graph.reach = reach;
+    Radio._changed();
+  };
+  // D4.3: a canvas background tap returns to the default station.
+  Radio.onGraphBackground = function () {
+    if (!Radio.on || !Radio.graph.node) return;
+    Radio.graph.node = null; Radio.graph.reach = null;
+    Radio._changed();
+  };
+
+  function stationLabel(view, facets, st) {
     if (view === 'wheel') {
       return (facets && facets.length) ? facets.map(f => f.label).join(' \u2229 ') : 'Whole wheel';
     }
-    return 'Trinity and Veenai Dhanammal';
+    if (!st.node) return 'Trinity and Veenai Dhanammal';
+    const d = musicianData(st.node);
+    return ((d && d.label) || st.node.replace(/_/g, ' ')) + "'s " + REACH_NOUN[st.reach];
   }
-  function stationId(view, facets) {
+  function stationId(view, facets, st) {
     if (view === 'wheel') {
       return 'w:' + ((facets && facets.length)
         ? facets.map(f => f.kind + (f.compId || f.ragaId || f.val)).join('.') : 'all');
     }
-    return 'g:default';
+    return 'g:' + (st.node ? st.node + ':' + st.reach : 'default')
+      + ':' + st.era.join(',') + ':' + st.instr.join(',');
   }
 
   // The live station of the view you're in: a plain, serialisable snapshot.
@@ -187,8 +335,12 @@
       const facets = Radio.wheel.facets.slice();
       return { view, id: stationId(view, facets), label: stationLabel(view, facets), facets };
     }
-    return { view, id: stationId(view, null), label: stationLabel(view, null), facets: [],
-             node: Radio.graph.node, reach: Radio.graph.reach };
+    const f = filterNames();
+    const st = { view, facets: [], node: Radio.graph.node, reach: Radio.graph.reach,
+                 era: f.era, instr: f.instr };
+    st.id = stationId(view, null, st);
+    st.label = stationLabel(view, null, st);
+    return st;
   };
 
   Radio.pool = function (station) {
@@ -295,7 +447,10 @@
   // Everything that depends on the station redraws through here.
   Radio._changed = function () {
     if (typeof window.renderRadioDial === 'function') window.renderRadioDial();
+    if (typeof window.renderRadioGraph === 'function') window.renderRadioGraph();
   };
+  // switchView: each view keeps its own station; re-mark the canvas for this one.
+  Radio.onViewChange = function () { Radio._changed(); };
 
   // A wheel redraw (view refit, player dock) resets the light-up; put the
   // station's selection back so the wheel keeps showing what radio will play.
@@ -417,6 +572,7 @@
   let _topping = false;
   Radio.onQueueChange = function () {
     if (typeof window.updateRadioNeedle === 'function') window.updateRadioNeedle();
+    if (typeof window.updateRadioHalo === 'function') window.updateRadioHalo();
     if (_topping || !Radio.keepTuned || !Radio.lastStation) return;
     if (typeof MediaQueue === 'undefined' || !MediaQueue.active) return;
     const remaining = MediaQueue.items.length - MediaQueue.index - 1;
