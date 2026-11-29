@@ -50,6 +50,8 @@ CLAIMS: dict[str, list[str]] = {
         'id="pb-copy"', 'id="pb-share"', 'id="pb-watch"', 'id="pb-volume"',
         # §5 media player — ADR-186 film-strip video toggle
         'id="pb-video-toggle"',
+        # §5 — ADR-206 radio chrome (strip in the bay, mobile tab + sheet)
+        'id="radio-strip"', 'id="radio-toggle"', 'id="radio-sheet"', 'id="tab-radio"',
     ],
     "bani_flow.js": [
         # §1
@@ -74,6 +76,8 @@ CLAIMS: dict[str, list[str]] = {
         "function buildFilterDropdowns", "function applyChipFilters",
         "function scheduleCyChipSync", "function applyZoomLabels",
         "function openMetaInspector",
+        # §3 — ADR-206 radio on the canvas
+        "window.updateRadioHalo",
     ],
     "timeline_view.js": [
         # §3
@@ -83,6 +87,8 @@ CLAIMS: dict[str, list[str]] = {
         # §4 — view switching lives here (not in graph_view.js)
         "function switchView", "function showRagaWheel", "function hideRagaWheel",
         "function vpToggleTimeline",
+        # §4 — ADR-206 radio: shared mela-set helper, dial scale, needle
+        "window.melasForFacet", "window.renderRadioDial", "window.updateRadioNeedle",
         # §4 — geometry core
         "function polar", "function sectorPath", "function solveRingLayout",
         "function _labelWithBg",
@@ -116,7 +122,7 @@ CLAIMS: dict[str, list[str]] = {
         "function mountPlayer", "function openPlayer", "function closePlayer",
         "function resolveMedia",
         # §5 — queue model + UI
-        "const MediaQueue", "window.startMediaQueue", "window.registerQueueItem",
+        "const MediaQueue", "shuffle(rand)", "removeWhere(pred)", "snapshot()", "function _renderQueueCmd", "mp-queue-cmd", "window.startMediaQueue", "window.registerQueueItem",
         "function collectQueueItems", "function buildQueuePanel",
         "function _renderQueuePanel", "function _refreshQueuePanels",
         # §5 — ADR-175 persistent Playlist Bar
@@ -168,7 +174,22 @@ CLAIMS: dict[str, list[str]] = {
     "search.js": [
         # §5 — ADR-184 grand track search (index over performances + youtube[])
         "function _getIndex", "function _entryFromPerf", "function _entryFromTrack",
+        "window.TrackIndex",
         "getElementById('track-search-input')",
+    ],
+    "radio.js": [
+        # §5 — ADR-206 radio mode (queue half)
+        "window.Radio", "Radio.sample", "Radio.tuneIn", "Radio.pool",
+        "Radio.station", "Radio.onQueueChange",
+        # §3 — ADR-206 graph stations
+        "Radio.onGraphNode", "Radio.onGraphBackground", "Radio.setReach",
+        "Radio.reaches",
+        # §5 — ADR-206 chrome + editor commands
+        "Radio.provenance", "Radio.retune", "Radio.foldSheet",
+        # §5 — ADR-206 sharing
+        "Radio.shareState", "Radio.restore",
+        # §4 — ADR-206 wheel stations
+        "Radio.onWheelFacet", "Radio.onWheelBackground",
     ],
     "panel_components.js": [
         # §6.5 — shared panel/chip constructors (ADR-128)

@@ -360,6 +360,14 @@ inline, so the only surviving chevron is the Playlist Bar's
 and, if a single chevron component is still wanted, fold `.mp-queue-collapse`
 into it (ADR-128 D10). Deferred to a dedicated surface pass.
 
+#### Radio mode — ADR-206 implemented; four design questions still open (raised 2026-11-29, wheel/graph-view)
+Built on `adr/206-radio-mode` (P1–P7); see the ADR's implementation notes. Still
+open, as written at the end of the ADR: (1) should the Bani Flow panel list the
+station pool when the subject is a swara facet (today it shows an empty trail);
+(3) should panel musician chips, not only canvas nodes, retune a graph station;
+(4) should repeated Tune-ins ever trim played history (the queue only grows);
+(5) is a "weight by library" (uniform) sampling knob worth exposing.
+
 #### Theme system — palette switching beyond meta badges (raised 2026-10-20, surface)
 ADR-182 carved the enumeration/help/recording-version badge surface out into
 `--chip-meta-bg` / `--chip-meta-fg` / `--chip-meta-border` tokens so a future

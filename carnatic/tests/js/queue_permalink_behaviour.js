@@ -47,6 +47,11 @@ const SLICE_ENCODE = grab(mpSrc, 'const QUEUE_PERMALINK_CAP', 'function nextSpaw
 const SLICE_QUEUE = grab(mpSrc, 'const MediaQueue = {', '// ── ADR-165: row registry', 'media_player.js');
 const SLICE_PL_ITEMS = grab(mpSrc, 'function _playlistToQueueItems', 'function buildPlaylistRow', 'media_player.js');
 const SLICE_READER = grab(plSrc, 'function _bytesFromB64url', '  // Expose for unit testing.', 'permalink.js');
+// ADR-206 D11: the radio station recipe (`r`) — the real radio.js + the wheel's
+// shared mela-set helper, fed a synthetic TrackIndex.
+const radioSrc = fs.readFileSync(path.join(TEMPLATES, 'radio.js'), 'utf8');
+const wheelSrc = fs.readFileSync(path.join(TEMPLATES, 'raga_wheel.js'), 'utf8');
+const SLICE_FACET = grab(wheelSrc, 'window.melasForFacet = function', '// ── ADR-124: Light-up core functions', 'raga_wheel.js');
 
 // ── Sandbox ──────────────────────────────────────────────────────────────────
 // Only what the units touch. A new undeclared dependency fails here, which is
@@ -82,6 +87,20 @@ function triggerBaniSearch() {}
 function _openMusicianPanelForTransit() {}
 function selectNode() {}
 
+// ── ADR-206 host stubs (radio.js needs a catalogue, ragas and a bare DOM) ──
+var currentView = 'raga';
+var ragas = [], compositions = [];
+var THEME = { accent: '#a', fgMuted: '#m', swara: {} };
+var showCopyLinkToast = function () {};
+var document = {
+  getElementById: () => null, querySelector: () => null, addEventListener() {},
+  body: { classList: { toggle() {} } }, documentElement: { style: { setProperty() {} } },
+};
+window.matchMedia = () => ({ matches: false, addEventListener() {} });
+window.localStorage = { getItem: () => null, setItem() {} };
+var __catalogue = [];
+window.TrackIndex = { entries: () => __catalogue };
+
 // ── Unit under test: real provider registry (IIFE assigns window.mediaKey…) ──
 ${providersSrc}
 
@@ -91,6 +110,8 @@ ${SLICE_ENCODE}
 ${SLICE_QUEUE}
 ${SLICE_PL_ITEMS}
 ${SLICE_READER}
+${SLICE_FACET}
+${radioSrc}
 
 globalThis.__T = {
   MediaQueue, encodePermalink, decodePermalinkHash, restoreStateFromHash,
@@ -155,8 +176,114 @@ function sFragment(state) {
   return '#s=' + b64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
+// A synthetic library for radio: 90 tracks over 6 melas, varied comps/leads/concerts.
+function radioLibrary() {
+  const out = [];
+  for (let n = 0; n < 90; n++) {
+    const mela = [5, 12, 22, 28, 29, 65][n % 6];
+    const comp = 'c' + mela + '_' + (n % 5), lead = 'lead' + (n % 7);
+    const vid = 'youtube:RAD' + String(n).padStart(8, '0');
+    out.push({
+      item: { media: vid, startSeconds: 0, label: 't' + n, artistName: '', tracks: [],
+              meta: { nodeId: lead, ragaId: 'r' + mela, compositionId: comp, recId: null } },
+      facets: { lead, performers: [lead], ragaId: 'r' + mela, melaNum: mela, compositionId: comp,
+                composerId: n % 3 === 0 ? 'tyagaraja' : null, concertKey: 'rec:' + (n % 30), key: vid + '@0' },
+    });
+  }
+  return out;
+}
+
 // ── Scenarios ────────────────────────────────────────────────────────────────
 const scenarios = {
+
+  async 'radio-station-roundtrips-as-r-block'() {
+    resetHost();
+    sandbox.__catalogue = radioLibrary();
+    sandbox.Radio.toggle(true);
+    sandbox.Radio.wheel.facets = [];
+    sandbox.Radio.onWheelFacet('madhyama', 1);           // melas 1-36: 5, 12, 22, 28, 29
+    sandbox.Radio.tuneIn({ seed: 7, size: 25 });
+    sandbox.Radio.keepTuned = true;
+    MediaQueue.index = 20;                               // 4 remaining: one keep-tuned round
+    sandbox.Radio.onQueueChange();
+    const before = MediaQueue.items.map(it => it.label);
+    assert.strictEqual(before.length, 45, 'initial 25 + one keep-tuned round of 20');
+    MediaQueue.index = 33;
+
+    const res = await T.encodePermalink(mkInstance('youtube:RAD00000000', 0));
+    const st = await T.decodePermalinkHash(res.fragment);
+    assert.ok(st.r, 'a pristine station shares as an r block');
+    assert.ok(!('q' in st), 'r replaces q — never both');
+    assert.deepStrictEqual(Object.assign({}, st.r), { v: 'w', f: [['madhyama', 1]], s: 7, n: 25, k: 1, i: 33 });
+    assert.match(res.notice, /rebuilds this station/);
+    assert.ok(res.fragment.length < 200, 'a 45-track queue travels in a few dozen characters');
+
+    MediaQueue.clear();
+    sandbox.Radio.lastStation = null;
+    sandbox.location = { hash: res.fragment };
+    await T.restoreStateFromHash();
+    assert.ok(MediaQueue.active, 'queue rebuilt from the recipe');
+    assert.deepStrictEqual(MediaQueue.items.map(it => it.label), before, 'same seeded draws, same order');
+    assert.strictEqual(MediaQueue.index, 33, 'cursor restored');
+    assert.strictEqual(MediaQueue.radioOk, true, 'the rebuilt queue is still a pristine station');
+    assert.strictEqual(sandbox.Radio.lastStation.round, 1, 'keep-tuned round count survives');
+  },
+
+  async 'radio-graph-station-roundtrips'() {
+    resetHost();
+    sandbox.__catalogue = radioLibrary();
+    sandbox.currentView = 'graph';
+    sandbox.Radio.toggle(true);
+    sandbox.Radio.graph.node = null;
+    sandbox.Radio.tuneIn({ seed: 3, size: 20 });         // default station: the trio's compositions
+    const before = MediaQueue.items.map(it => it.label);
+    assert.strictEqual(before.length, 20);
+    MediaQueue.index = 4;
+    const res = await T.encodePermalink(mkInstance('youtube:RAD00000000', 0));
+    const st = await T.decodePermalinkHash(res.fragment);
+    assert.deepStrictEqual(Object.assign({}, st.r, { era: [], instr: [] }),
+      { v: 'g', node: null, reach: null, era: [], instr: [], s: 3, n: 20, k: 0, i: 4 });
+
+    MediaQueue.clear();
+    sandbox.Radio.lastStation = null;
+    sandbox.location = { hash: res.fragment };
+    await T.restoreStateFromHash();
+    sandbox.currentView = 'raga';
+    assert.deepStrictEqual(MediaQueue.items.map(it => it.label), before, 'the graph recipe replays identically');
+    assert.strictEqual(MediaQueue.index, 4);
+  },
+
+  async 'radio-edit-falls-back-to-q'() {
+    resetHost();
+    sandbox.__catalogue = radioLibrary();
+    sandbox.Radio.toggle(true);
+    sandbox.Radio.wheel.facets = [];
+    sandbox.Radio.tuneIn({ seed: 9, size: 25 });
+    let st = await T.decodePermalinkHash((await T.encodePermalink(mkInstance('youtube:RAD00000000', 0))).fragment);
+    assert.ok(st.r && !st.q, 'pristine: r');
+
+    MediaQueue.move(0, 1);                               // a manual edit
+    st = await T.decodePermalinkHash((await T.encodePermalink(mkInstance('youtube:RAD00000000', 0))).fragment);
+    assert.ok(!st.r, 'an edit drops the recipe');
+    assert.strictEqual(st.q.items.length, T.QUEUE_PERMALINK_CAP, 'the capped inline q applies unchanged');
+  },
+
+  async 'radio-second-tune-in-and-shuffle-fall-back-to-q'() {
+    resetHost();
+    sandbox.__catalogue = radioLibrary();
+    sandbox.Radio.toggle(true);
+    sandbox.Radio.wheel.facets = [];
+    sandbox.Radio.tuneIn({ seed: 1, size: 25 });
+    sandbox.Radio.tuneIn({ seed: 2, size: 25 });         // appends: not one station's output
+    let st = await T.decodePermalinkHash((await T.encodePermalink(mkInstance('youtube:RAD00000000', 0))).fragment);
+    assert.ok(!st.r && st.q, 'a second tune-in cannot be described by one (seed, size)');
+
+    MediaQueue.clear();
+    sandbox.Radio.tuneIn({ seed: 1, size: 25 });
+    MediaQueue.shuffle(() => 0.5);
+    st = await T.decodePermalinkHash((await T.encodePermalink(mkInstance('youtube:RAD00000000', 0))).fragment);
+    assert.ok(!st.r && st.q, 'shuffling drops the recipe');
+  },
 
   async 'persistent-roundtrip'() {
     resetHost();

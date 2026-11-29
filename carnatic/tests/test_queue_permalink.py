@@ -50,6 +50,11 @@ SCENARIOS = [
     "q-rides-legacy-s-transport-too",
     # Single-item shares are untouched by the feature.
     "single-item-share-emits-no-q",
+    # ADR-206 D11: a pristine radio station shares as a seeded `r` recipe.
+    "radio-station-roundtrips-as-r-block",
+    "radio-graph-station-roundtrips",
+    "radio-edit-falls-back-to-q",
+    "radio-second-tune-in-and-shuffle-fall-back-to-q",
 ]
 
 

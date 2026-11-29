@@ -99,6 +99,8 @@ function switchView(name) {
     // The cache is IIFE-private, so readiness is published as a window flag.
     if (!window._wdpDataReady) drawRagaWheel();
   }
+  // ADR-206: each view keeps its own station; redraw the strip for this one.
+  if (window.Radio) Radio.onViewChange();
 }
 
 // ── vpToggleTimeline: toggle between timeline and trinity layouts ─────────────
@@ -1186,6 +1188,11 @@ function _wdpSelectJanya(janya, chipEl, suppressFilter, activeCompId) {
     window._wheelSyncInProgress = true;
     if (typeof applyBaniFilter === 'function') applyBaniFilter('raga', janya.id);
     window._wheelSyncInProgress = false;
+    // ADR-206 D3: the raga chip refines the station (the mela chip is the mela).
+    if (window.Radio && !wasSelected) {
+      if (janya.is_melakarta) Radio.onWheelFacet('mela', janya.melakarta);
+      else Radio.onWheelFacet('raga', janya.id);
+    }
     // On mobile the composition card is suppressed (ADR-192), so the bani-flow
     // drawer IS the composition surface — draw it out over the still-open raga panel.
     if (window.matchMedia('(max-width: 768px)').matches && typeof window.setPanelState === 'function') {
@@ -1257,6 +1264,12 @@ function _wdpToggleCompItem(item, ragaId, rowEl) {
     return;
   }
   _openRecPanel(item, ragaId, rowEl);
+  // ADR-206 D3: a composition row narrows the station to that composition; a
+  // composition-less performance row narrows it to its raga.
+  if (window.Radio) {
+    if (!item._isPerf) Radio.onWheelFacet('comp', item.id);
+    else Radio.onWheelFacet('raga', item.raga_id || ragaId);
+  }
 }
 
 // ADR-193: the recordings leaf — lists every performance indexed for the
@@ -1371,6 +1384,33 @@ function _melaToTuple(M) {
     cakra: madhyama === 1 ? cakraIdx + 1 : cakraIdx + 7, // 1..12 on the wheel
   };
 }
+
+// ── ADR-206 D3.6: shared mela-set helper ────────────────────────────────────
+// The mela numbers (1..72) a wheel facet selects. One definition for the ring
+// click handlers, applyBaniFilter's swara branches and radio stations.
+//   madhyama 1|2  → melas 1–36 | 37–72        cakra 1–12 → its 6 melas
+//   riga 0–5      → the 12 melas sharing that ri-ga pair
+//   dani 0–5      → the 12 melas sharing that da-ni pair
+//   mela 1–72     → itself
+window.melasForFacet = function melasForFacet(kind, val) {
+  const v = parseInt(val, 10);
+  const out = [];
+  if (kind === 'mela') {
+    if (v >= 1 && v <= 72) out.push(v);
+    return out;
+  }
+  for (let M = 1; M <= 72; M++) {
+    const n = M <= 36 ? M : M - 36;                    // 1..36 within hemisphere
+    let hit = false;
+    if (kind === 'madhyama')      hit = (M <= 36 ? 1 : 2) === v;
+    else if (kind === 'cakra')    hit = (M <= 36 ? Math.floor((n - 1) / 6) + 1
+                                                 : Math.floor((n - 1) / 6) + 7) === v;
+    else if (kind === 'riga')     hit = Math.floor((n - 1) / 6) === v;
+    else if (kind === 'dani')     hit = (n - 1) % 6 === v;
+    if (hit) out.push(M);
+  }
+  return out;
+};
 
 // ── ADR-124: Light-up core functions ─────────────────────────────────────────
 function _lightUpSpineForMela(M) {
@@ -1906,6 +1946,7 @@ window.drawRagaWheel = function() {
     }
     _closeWheelDetailPanel();
     _clearWheelLightUp();
+    if (window.Radio) Radio.onWheelBackground();   // ADR-206 D3.1
   });
   svg.appendChild(bg);
 
@@ -2048,6 +2089,8 @@ window.drawRagaWheel = function() {
   // ADR-126: M₁ = THEME.swara.M1 (yellow #d79921, warm), M₂ = THEME.swara.M2 (aqua #689d6a, cool).
   // ADR-131 R3: inner radius is now R_SRUTI (not 0) — the sruti pie occupies the very centre.
   const R_SRUTI = R_MADHYAMA * 0.55;
+  RagaWheel._geometry.rHub = R_SRUTI;   // ADR-206: the needle starts at the hub's edge
+  RagaWheel._geometry.rDani = R_DANI;   // ADR-206: inner edge of the mela slots
   [[0, 180, 1, 0.80, 'śuddha madhyama (M₁) — melas 1–36',   THEME.swara.M1],
    [180, 360, 2, 0.40, 'prati madhyama (M₂) — melas 37–72', THEME.swara.M2]].forEach(([startD, endD, madhyama, baseOpacity, titleText, madColor]) => {
     const madPath = svgEl('path', {
@@ -2063,10 +2106,9 @@ window.drawRagaWheel = function() {
     madPath.addEventListener('click', (e) => {
       e.stopPropagation();
       _closeWheelDetailPanel();
-      const melaIds = [];
-      for (let M = 1; M <= 72; M++) { if ((M <= 36 ? 1 : 2) === madhyama) melaIds.push(M); }
-      _lightUpMelas(melaIds);
+      _lightUpMelas(window.melasForFacet('madhyama', madhyama));
       if (typeof applyBaniFilter === 'function') applyBaniFilter('madhyama', String(madhyama));
+      if (window.Radio) Radio.onWheelFacet('madhyama', madhyama);
       _litMelaId = null;
     });
     vp.appendChild(madPath);
@@ -2460,15 +2502,9 @@ window.drawRagaWheel = function() {
     cakraPath.addEventListener('click', (e) => {
       e.stopPropagation();
       _closeWheelDetailPanel();
-      const melaIds = [];
-      for (let M = 1; M <= 72; M++) {
-        const n = M <= 36 ? M : M - 36;
-        const c = Math.floor((n - 1) / 6) + 1; // 1..6 within hemisphere
-        const actualC = M <= 36 ? c : c + 6;
-        if (actualC === cakra) melaIds.push(M);
-      }
-      _lightUpMelas(melaIds);
+      _lightUpMelas(window.melasForFacet('cakra', cakra));
       if (typeof applyBaniFilter === 'function') applyBaniFilter('cakra', String(cakra));
+      if (window.Radio) Radio.onWheelFacet('cakra', cakra);
       _litMelaId = null;
     });
     vp.appendChild(cakraPath);
@@ -2524,14 +2560,10 @@ window.drawRagaWheel = function() {
     rigaHit.addEventListener('click', (e) => {
       e.stopPropagation();
       _closeWheelDetailPanel();
-      const melaIds = [];
-      for (let M = 1; M <= 72; M++) {
-        const n2 = M <= 36 ? M : M - 36;
-        if (Math.floor((n2 - 1) / 6) === rigaIdx) melaIds.push(M);
-      }
       const outerSwaraColor = THEME.swara['G' + ga];
-      _lightUpMelas(melaIds, outerSwaraColor);
+      _lightUpMelas(window.melasForFacet('riga', rigaIdx), outerSwaraColor);
       if (typeof applyBaniFilter === 'function') applyBaniFilter('riga', String(rigaIdx));
+      if (window.Radio) Radio.onWheelFacet('riga', rigaIdx);
       _litMelaId = null;
     });
     rigaG.appendChild(rigaHit);
@@ -2558,14 +2590,13 @@ window.drawRagaWheel = function() {
     const daniIdx = (n - 1) % 6;
     const da = _PAIRS[daniIdx][0], ni = _PAIRS[daniIdx][1];
     const daniMid = (R_RIGA + R_DANI) / 2;
-    const companionM = n <= 36 ? n + 36 : n - 36;
     // Group carries data-ring for light-up selectors
     const daniG = svgEl('g', {
       'data-ring': 'dani', 'data-mela': n, 'data-orig-opacity': 0.50, opacity: 0.50,
       'pointer-events': 'none',
     });
     const daniTitle = svgEl('title', {});
-    daniTitle.textContent = `${_DANI_LABELS[daniIdx]} (D${da}N${ni}) — melas ${n} & ${companionM}`;
+    daniTitle.textContent = `${_DANI_LABELS[daniIdx]} (D${da}N${ni}) — 12 melas (both hemispheres)`;
     daniG.appendChild(daniTitle);
     // Inner half: D swara colour
     daniG.appendChild(svgEl('path', {
@@ -2588,10 +2619,10 @@ window.drawRagaWheel = function() {
     daniHit.addEventListener('click', (e) => {
       e.stopPropagation();
       _closeWheelDetailPanel();
-      const companionM2 = n <= 36 ? n + 36 : n - 36;
       const outerSwaraColor = THEME.swara['N' + ni];
-      _lightUpMelas([n, companionM2], outerSwaraColor);
+      _lightUpMelas(window.melasForFacet('dani', daniIdx), outerSwaraColor);
       if (typeof applyBaniFilter === 'function') applyBaniFilter('dani', String(daniIdx));
+      if (window.Radio) Radio.onWheelFacet('dani', daniIdx);
       _litMelaId = null;
     });
     daniG.appendChild(daniHit);
@@ -2757,6 +2788,9 @@ window.drawRagaWheel = function() {
             applyBaniFilter('raga', raga.id);
           }
           window._wheelSyncInProgress = false;
+          // ADR-206 D3: a user tap on a mela slot (also the nav hub's re-click)
+          // tunes the station; programmatic expands are ignored inside Radio.
+          if (window.Radio) Radio.onWheelFacet('mela', n);
         }
       });
       g.addEventListener('dblclick', (e) => {
@@ -2814,7 +2848,102 @@ window.drawRagaWheel = function() {
       if (wrapG) wrapG.style.filter = 'grayscale(1)';
     }
   });
+  // ADR-206 D9: the dial scale and the needle sit under the labels.
+  window.renderRadioDial();
+  window.updateRadioNeedle(true);
+  if (window.Radio) Radio.relightWheel();
   vp.appendChild(_labelLayer);
+};
+
+// ── ADR-206 D9: the wheel as a tuning dial ───────────────────────────────────
+// Both layers are a function of state (radio station, current queue item), not
+// of the draw: every drawRagaWheel / refit re-runs them, and radio.js re-runs
+// them on every station or queue change. They live in the viewport (so they pan
+// and zoom with the wheel), above the mela ring and below _labelLayer.
+let _needleAngle = null;   // cumulative degrees, so the needle takes the short way round
+
+function _radioLayer(id) {
+  const vp = document.getElementById('wheel-viewport');
+  if (!vp) return null;
+  let g = vp.querySelector('#' + id);
+  if (g) return g;
+  g = svgEl('g', { id, 'pointer-events': 'none' });
+  if (_labelLayer && _labelLayer.parentNode === vp) vp.insertBefore(g, _labelLayer);
+  else vp.appendChild(g);
+  return g;
+}
+
+// Dial scale (radio on): a 2px accent arc just outside the mela ring for every
+// mela in the station, and a radial tick per mela whose length is
+// log(1 + tracks in pool) / log(1 + max). A mela with nothing in the pool is
+// drawn in the border colour.
+window.renderRadioDial = function() {
+  const old = document.querySelector('#wheel-viewport #radio-dial');
+  if (old) old.remove();
+  const geo = RagaWheel._geometry;
+  const data = window.Radio ? Radio.dialData() : null;
+  if (!data || !geo.rMela) return;
+  const g = _radioLayer('radio-dial');
+  if (!g) return;
+  const unit = geo.rMela * 0.0075;
+  const r0 = geo.rMela + unit * 0.5, r1 = r0 + unit * 2;
+  const maxTick = geo.rMela * 0.06;
+  data.melas.forEach(m => {
+    const count = data.counts[m] || 0;
+    const color = count ? THEME.accent : THEME.border;
+    const a0 = (m - 1) * 5 + 0.4, a1 = m * 5 - 0.4;
+    g.appendChild(svgEl('path', { d: sectorPath(geo.cx, geo.cy, r0, r1, a0, a1), fill: color }));
+    if (!count) return;
+    const len = data.max ? Math.log(1 + count) / Math.log(1 + data.max) * maxTick : 0;
+    const a = polar(geo.cx, geo.cy, r1, a0 + 1), b = polar(geo.cx, geo.cy, r1 + len, a0 + 1);
+    g.appendChild(svgEl('line', { x1: a.x, y1: a.y, x2: b.x, y2: b.y,
+      stroke: color, 'stroke-width': unit * 0.6, 'stroke-linecap': 'round' }));
+  });
+};
+
+// Needle: points at the mela of the current queue item, radio on or off — it
+// answers "what am I hearing?" spatially. Dims while paused/stopped; hidden when
+// the queue is empty or the item has no mela. `immediate` skips the glide.
+window.updateRadioNeedle = function(immediate) {
+  const geo = RagaWheel._geometry;
+  const state = window.Radio ? Radio.needleState() : null;
+  let g = document.querySelector('#wheel-viewport #radio-needle');
+  if (!geo.rMela || !geo.rHub) return;
+  if (!state) { if (g) g.style.display = 'none'; return; }
+  let fresh = false;
+  if (!g) {
+    fresh = true;
+    g = _radioLayer('radio-needle');
+    if (!g) return;
+    const unit = geo.rMela * 0.0075;
+    const tip = geo.rMela + unit * 5;
+    const arm = svgEl('g', { class: 'radio-needle-arm' });
+    const top = polar(geo.cx, geo.cy, geo.rHub, 0), end = polar(geo.cx, geo.cy, tip, 0);
+    arm.appendChild(svgEl('line', { x1: top.x, y1: top.y, x2: end.x, y2: end.y,
+      stroke: THEME.accentSub, 'stroke-width': unit * 0.5 }));
+    const w = unit * 1.6;
+    arm.appendChild(svgEl('path', {
+      d: `M${end.x},${end.y} L${end.x - w},${end.y + w * 2.2} L${end.x + w},${end.y + w * 2.2} Z`,
+      fill: THEME.accentSub }));
+    g.appendChild(svgEl('path', { class: 'radio-current-slot', fill: 'none',
+      stroke: THEME.accentSub, 'stroke-width': unit * 1.2 }));
+    g.appendChild(arm);
+    _needleAngle = null;
+  }
+  g.style.display = '';
+  g.style.opacity = state.playing ? '1' : '0.45';
+  const slot = g.querySelector('.radio-current-slot');
+  slot.setAttribute('d', sectorPath(geo.cx, geo.cy, geo.rDani, geo.rMela,
+    (state.mela - 1) * 5, state.mela * 5));
+  const target = (state.mela - 1) * 5 + 2.5;
+  if (_needleAngle === null) _needleAngle = target;
+  else _needleAngle += ((target - _needleAngle + 540) % 360) - 180;
+  const arm = g.querySelector('.radio-needle-arm');
+  const still = immediate || fresh ||
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  arm.style.transformOrigin = geo.cx + 'px ' + geo.cy + 'px';
+  arm.style.transition = still ? 'none' : 'transform 0.9s ease';
+  arm.style.transform = 'rotate(' + _needleAngle + 'deg)';
 };
 
 // vp = viewport <g> for pan/zoom; svg = root SVG for tooltip sizing

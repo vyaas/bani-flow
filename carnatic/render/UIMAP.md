@@ -234,6 +234,21 @@ cytoscape view.
   (ADR-074); zoom-scaled labels `applyZoomLabels()`.
 - Meta inspector: `openMetaInspector(type, dataObj)`.
 
+**ADR-206 radio (graph half):** with radio on, a canvas node tap also calls
+`Radio.onGraphNode(id)` — the station becomes that person with a default *reach*
+(`recordings` / `bani` = them + direct `shishyasOf` / `lineage` = transitive /
+`compositions` for a composer); `Radio.reaches(id)` lists the applicable reaches
+with live counts and `Radio.setReach(r)` switches. With no node the station is the
+Trinity's compositions plus Veenai Dhanammal's bani. Era / Instrument
+(`activeFilters`) AND in and match the **lead** performer; `toggleFilterItem`,
+`clearGroupFilter` and `clearAllChipFilters` call `Radio._changed()`; a background
+tap calls `Radio.onGraphBackground()` (the station never touches
+`activeBaniFilter`). **Radio mode never restyles the canvas** — no rims, fading or
+accent edges for the station (the strip alone shows it). The one canvas mark is
+the playing halo, `window.updateRadioHalo()` (`radio-playing`: pulsing `accentSub`
+underlay on the current item's lead node, a forced label, static under reduced
+motion), driven by the queue, radio on or off.
+
 **State globals:** `cy`; `currentLayout` ('trinity'|'timeline', declared in
 timeline_view.js, read by raga_wheel.js's `switchView`);
 `_connectedNodeIds` / `_visiblyConnectedIds`; `_canvasFocusNodeId` (canvas-only
@@ -363,6 +378,22 @@ whole app** (`switchView`, `_updateViewportToolbar`, `vpFit`, `vpRelayout`,
   synthesized mela click, so the mela handler's mobile panel-dismissal
   (`setPanelState('IDLE')`) is skipped for programmatic sync/refit clicks —
   otherwise a refit would withdraw the panel that just opened.
+- **ADR-206 radio (wheel half):** `window.melasForFacet(kind, val)` is the one
+  mela-set helper (madhyama / cakra / riga / dani / mela) shared by the ring
+  handlers, `applyBaniFilter`'s swara branches and radio; a da-ni cell lights the
+  **12** melas it selects. Each user click (ring, mela slot, WDP mela/raga chip,
+  composition row, background) calls `Radio.onWheelFacet(kind, val)` /
+  `Radio.onWheelBackground()` — a no-op with radio off or under
+  `_wheelPreviewNoPanel` (programmatic expands never edit the station). Radio
+  facets narrow if the intersection is non-empty, else restart (`Radio.applyFacet`);
+  with radio on the light-up shows the station's mela set. Layers in the viewport
+  between the mela ring and `_labelLayer`: `window.renderRadioDial()`
+  (`#radio-dial` — accent arc + log-scaled tick per station mela) and
+  `window.updateRadioNeedle(immediate)` (`#radio-needle` — hairline from the hub
+  to the current queue item's mela, `.radio-current-slot` outline; shown radio on
+  *or* off, dims to 45% when not playing, no glide under reduced motion). Both are
+  rebuilt by every `drawRagaWheel`; `RagaWheel._geometry` carries `rHub` / `rDani`
+  for them.
 - **View switching:** `switchView('graph'|'raga')`, `showRagaWheel(skipDraw)`,
   `hideRagaWheel()`, `wheelFit()`.
 
@@ -747,6 +778,51 @@ overlay), 018 (concert queue end boundary), 019 (trail end-seconds).
 
 ---
 
+**ADR-206 (radio mode, chrome):** desktop — `#radio-strip` (a child of
+`#canvas-wrap`, absolute along the bay's bottom edge, so ADR-176 non-overlap
+holds by construction) holds the pill `#radio-toggle` (`.mp-toggle-btn`,
+`aria-pressed`); turning radio on expands it into the **station strip**
+(`.radio-body`: `.radio-chips` ribbon · `.radio-count` (`aria-live`) ·
+`.radio-size` · `.radio-keep` · `.radio-tune`, **Tune in** / **Queue all N**).
+Chips: wheel facets (`×` → `Radio.removeFacet`), or the graph node chip (`▾`
+opens the `.radio-reach-menu` listbox from `Radio.reaches`, `×` → default
+station) plus era / instrument chips (`×` toggles the canvas dropdown item).
+`body.radio-on` lifts `#bundle-download-btn` and `#mp-copy-toast` by
+`--radio-strip-h` (published from the strip's measured height). Mobile (≤768px)
+— the bay control is hidden; `#tab-radio` is the centre of `#mobile-tab-bar`
+(Bani Flow · Radio · Musician): first tap = radio on + `#radio-sheet` (z 215,
+between scrim 199 and drawers 220; the same `.radio-body`, stacked, re-mounted by
+`mountBody`), the handle folds it, a tap on a folded sheet reopens it, a tap on an
+open one turns radio off; `setPanelState` folds it via `Radio.foldSheet()`. The
+Playlist Editor gains `.mp-queue-cmd` (`_renderQueueCmd`): provenance chips from
+`Radio.provenance()` (else "Built by hand"), **Shuffle** (`MediaQueue.shuffle()`
+→ undo) and, for a radio queue, **Re-tune** (`Radio.retune()`: redraws only the
+upcoming items tagged with the last station; `MediaQueue.snapshot()` /
+`restore()` back the Undo toast).
+
+**ADR-206 (radio mode, sharing):** `encodePermalink` emits an optional `r` block on
+v:2 **instead of** `q` when `Radio.shareState()` returns a recipe — i.e.
+`MediaQueue.radioOk` (the queue is exactly one station's output: the first
+tune-in started it from empty, only Keep-tuned rounds since, no edit / second
+tune-in / shuffle / re-tune) *and* replaying the seeded draws reproduces the queue
+key-for-key. `r = {v:'w', f:[[kind,val]…], s, n, k, i}` (wheel) or `{v:'g', node,
+reach, era, instr, s, n, k, i}` (graph). `permalink.js` calls `Radio.restore(r)`,
+which rebuilds the pool from the current library, replays the initial draw plus
+`k` rounds and starts the queue at `i` (a changed library may change the queue —
+the share toast says "rebuilds this station"). An ineligible queue falls back to
+the capped `q` block unchanged.
+
+**ADR-206 (radio mode, queue half):** `radio.js`'s `window.Radio` appends seeded
+draws to the queue — `Radio.tuneIn` → `Radio.sample` (the D6 hierarchy walk over
+`TrackIndex` entries) → `MediaQueue.addItems(items, {radio:true})`, each item
+tagged `meta.radio` (station id) and `meta.radioDraw` (undo handle). The queue
+gains `MediaQueue.shuffle()` (current item moves to the front and keeps playing),
+`MediaQueue.removeWhere(pred)` (the Undo path) and `MediaQueue.radioOk` (true
+while the queue is exactly one station's output; every edit drops it, like
+`playlistId`). `_refreshQueuePanels` calls `Radio.onQueueChange()` — the only
+coupling from `media_player.js` to `radio.js` (Keep tuned runs there).
+`showCopyLinkToast(msg, {action})` renders an inline **Undo** button.
+
 ## 6. Cross-cutting
 
 ### 6.1 Script load order (contract — enforced by `html_generator.py`)
@@ -764,7 +840,8 @@ media_player.js
 timeline_view.js
 raga_wheel.js     needs openPlayer/closePlayer from media_player.js
 bani_flow.js
-search.js
+search.js         exposes window.TrackIndex (ADR-206)
+radio.js          ADR-206: window.Radio — needs TrackIndex, MediaQueue, melasForFacet
 roles.js → edit_form_spec.js → entry_forms.js  (needs graphData + wireDrag/topZ)
 patch_cart.js → chip_dblclick.js → empty_tutorials.js → mobile.js
 permalink.js    LAST — restores state using every global above
@@ -783,7 +860,12 @@ permalink.js    LAST — restores state using every global above
    §1, §2, §4 ── registerQueueItem / openOrFocusPlayer ─► §5 Player+Queue
    permalink.js ── restores ──► §1 filter, §2 panel, §4 WDP, §5 player
    mobile.js setPanelState ── shows/hides ──► §1, §2 drawers
+   §3 tap / §4 click ── Radio.onGraphNode / onWheelFacet ──► radio.js station
+   radio.js ── Radio.tuneIn → MediaQueue.addItems(meta.radio) ──► §5 queue
+   §5 _refreshQueuePanels ── Radio.onQueueChange ──► needle (§4), halo (§3), keep tuned
 ```
+radio.js never owns a second catalogue (`TrackIndex`, search.js) or a second queue
+(`MediaQueue`); the views reach it only through guarded `window.Radio && …` hooks.
 
 ### 6.3 Theme & look-and-feel (single sources)
 
@@ -911,6 +993,20 @@ Use `buildSection({headerChip, count, playable:true})` from
 `panel_components.js` — `playable:true` yields the ▶/+ play-acts pair and
 `count` is the empty-state signal (it is not rendered, ADR-199); register rows
 with `registerQueueItem` so they enqueue like everything else.
+
+### R5 — "Add a radio facet" (ADR-206)
+
+1. Mela set: add the kind to `window.melasForFacet` (`raga_wheel.js`) — the one
+   helper the ring handlers, `applyBaniFilter` and radio share.
+2. Facet: add a branch to `makeFacet` and a slot in `SLOT` (`radio.js`) — kinds
+   that refine each other share a slot (`mrc`); a disjoint intersection restarts.
+3. Hook: call `window.Radio && Radio.onWheelFacet(kind, val)` from the click
+   handler (user clicks only — never from code that runs under
+   `_wheelPreviewNoPanel`).
+4. Pool restriction (like `ragaId` / `compId`): extend `wheelPool`; the share
+   recipe (`r.f`) then round-trips for free.
+5. Gate: `bani-render` → `pytest carnatic/tests/` (`test_radio.py`,
+   `test_queue_permalink.py`, `test_ui_surface_map_drift.py`).
 
 ### R4 — "Change the look and feel"
 

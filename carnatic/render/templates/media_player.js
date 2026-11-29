@@ -123,13 +123,28 @@ function formatTala(tala) {
 // Show a brief non-obtrusive notice when the user copies a link to clipboard.
 // ADR-151: optional msg param lets the share button show a different label.
 let _copyToastTimer = null;
-function showCopyLinkToast(msg) {
+// ADR-206: opts { action: {label, onClick}, ms } adds an inline button (Undo)
+// and lengthens the dwell so the button can be reached.
+function showCopyLinkToast(msg, opts) {
   const el = document.getElementById('mp-copy-toast');
   if (!el) return;
   el.textContent = msg || 'Link copied';
+  const action = opts && opts.action;
+  el.classList.toggle('has-action', !!action);
+  if (action) {
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'mp-toast-action';
+    btn.textContent = action.label;
+    btn.addEventListener('click', function() {
+      el.classList.remove('visible');
+      action.onClick();
+    });
+    el.appendChild(btn);
+  }
   el.classList.add('visible');
   clearTimeout(_copyToastTimer);
-  _copyToastTimer = setTimeout(function() { el.classList.remove('visible'); }, 1500);
+  _copyToastTimer = setTimeout(function() { el.classList.remove('visible'); },
+                               (opts && opts.ms) || (action ? 6000 : 1500));
 }
 
 // ── ADR-151/170: encode current UI state as a URL fragment for sharing ───────
@@ -208,7 +223,14 @@ async function encodePermalink(instance) {
     // position offset stays in the top-level `t`; q carries only the sequence
     // + cursor. Persistent playlists share by id; ephemeral queues inline.
     let notice = null;
-    if (window.MediaQueue && MediaQueue.active && MediaQueue.items.length) {
+    // ADR-206 D11: a queue that is exactly one radio station's output travels as
+    // a seeded `r` recipe INSTEAD of `q` (a 100-track draw cannot inline).
+    const radioShare = (window.MediaQueue && MediaQueue.active && window.Radio)
+      ? Radio.shareState() : null;
+    if (radioShare) {
+      state.r = radioShare;
+      notice = 'rebuilds this station';
+    } else if (window.MediaQueue && MediaQueue.active && MediaQueue.items.length) {
       if (MediaQueue.playlistId) {
         state.q = { pl: MediaQueue.playlistId, i: MediaQueue.index };
       } else {
@@ -1890,6 +1912,10 @@ const MediaQueue = {
   // (`q.pl`) instead of inlining items. Any queue edit (add/remove/move) drops
   // the id — the mutated queue no longer IS the playlist, so it inlines.
   playlistId: null,
+  // ADR-206 D11: true while the queue is exactly one radio station's output
+  // (started by a radio tune-in, grown only by radio rounds). Any edit drops it,
+  // mirroring `playlistId`, so only a pristine station is shared as `r`.
+  radioOk: false,
   _pendingSeek: null, // one-shot startSeconds override for the next _open (permalink restore)
   // ADR-176 follow-up: the chapter currently sounding, when the current item's
   // source video has run past the item's own start into a later concert track.
@@ -1913,6 +1939,7 @@ const MediaQueue = {
   start(items, startIndex, opts) {
     const newItems = (Array.isArray(items) ? items : []).map(it => this._normalize(it)).filter(Boolean);
     this.playlistId = (opts && opts.playlistId) || null;
+    this.radioOk = !!(opts && opts.radio);
     this._pendingSeek = (opts && opts.seekSeconds > 0) ? opts.seekSeconds : null;
     // If the queue is already playing this exact playlist, switch tracks in-place
     // rather than tearing down and re-creating the player window.
@@ -2063,6 +2090,7 @@ const MediaQueue = {
   removeAt(i) {
     if (i < 0 || i >= this.items.length) return;
     this.playlistId = null;   // ADR-164: edited queue no longer mirrors the playlist
+    this.radioOk = false;
     if (i === this.index) {
       // Removing the current item: drop it and play whatever now sits here
       // (the next item), or stop cleanly if it was the last (never stall).
@@ -2095,6 +2123,7 @@ const MediaQueue = {
   move(from, to) {
     if (from < 0 || from >= this.items.length || to < 0 || to >= this.items.length || from === to) return;
     this.playlistId = null;   // ADR-164: reordered queue no longer mirrors the playlist
+    this.radioOk = false;
     const [it] = this.items.splice(from, 1);
     this.items.splice(to, 0, it);
     // Keep `index` pointing at the still-current item after the reorder.
@@ -2113,18 +2142,75 @@ const MediaQueue = {
     if (!it) return;
     if (!this.active) { this.start([it], 0); return; }
     this.playlistId = null;   // ADR-164: edited queue no longer mirrors the playlist
+    this.radioOk = false;
     this.items.push(it);
     _refreshQueuePanels();
   },
 
   // ADR-165 §4: append an entire harvest to the queue with a single panel refresh.
-  addItems(items) {
+  // opts.radio (ADR-206): the append is a radio draw — it starts a pristine
+  // station when the queue is idle and leaves an existing station pristine.
+  addItems(items, opts) {
     const valid = (items || []).map(it => this._normalize(it)).filter(Boolean);
     if (!valid.length) return;
-    if (!this.active) { this.start(valid, 0); return; }
+    if (!this.active) { this.start(valid, 0, opts && opts.radio ? { radio: true } : undefined); return; }
     this.playlistId = null;   // ADR-164: edited queue no longer mirrors the playlist
+    if (!(opts && opts.radio)) this.radioOk = false;
     this.items.push(...valid);
     _refreshQueuePanels();
+  },
+
+  // ADR-206 D10: a restorable picture of the list (not of playback). Undo for
+  // shuffle / re-tune puts the order back around whichever item is current.
+  snapshot() {
+    return { items: this.items.slice(), index: this.index,
+             playlistId: this.playlistId, radioOk: this.radioOk };
+  },
+  restore(snap) {
+    const cur = this.active ? this.items[this.index] : null;
+    this.items = snap.items.slice();
+    const i = cur ? this.items.indexOf(cur) : -1;
+    this.index = i >= 0 ? i : Math.min(snap.index, this.items.length - 1);
+    this.playlistId = snap.playlistId;
+    this.radioOk = snap.radioOk;
+    _refreshQueuePanels();
+  },
+
+  // ADR-206 D10: shuffle the queue. The current item moves to the front and
+  // keeps playing; the rest are shuffled (Fisher–Yates; `rand` is injectable).
+  // Returns an undo function (or null when there was nothing to shuffle).
+  shuffle(rand) {
+    if (this.items.length < 2) return null;
+    const snap = this.snapshot();
+    const rnd = typeof rand === 'function' ? rand : Math.random;
+    const cur = (this.active && this.index >= 0) ? this.items[this.index] : null;
+    const rest = this.items.filter(it => it !== cur);
+    for (let i = rest.length - 1; i > 0; i--) {
+      const j = Math.floor(rnd() * (i + 1));
+      const t = rest[i]; rest[i] = rest[j]; rest[j] = t;
+    }
+    this.items = cur ? [cur].concat(rest) : rest;
+    if (cur) this.index = 0;
+    this.playlistId = null;
+    this.radioOk = false;
+    _refreshQueuePanels();
+    return () => this.restore(snap);
+  },
+
+  // ADR-206 D7/D10: drop every item matching `pred(item, i)` in one pass. The
+  // current item is removed last (through removeAt, so playback moves on or
+  // stops cleanly); all others leave with a single refresh.
+  removeWhere(pred) {
+    const curIdx = this.active ? this.index : -1;
+    const cur = curIdx >= 0 ? this.items[curIdx] : null;
+    const dropCur = !!cur && !!pred(cur, curIdx);
+    const kept = this.items.filter((it, i) => it === cur || !pred(it, i));
+    if (kept.length === this.items.length) return;
+    this.items = kept;
+    if (cur) this.index = this.items.indexOf(cur);
+    this.playlistId = null;
+    this.radioOk = false;
+    if (dropCur) this.removeAt(this.index); else _refreshQueuePanels();
   },
 
   // ── ADR-175: Playlist (Current Playlist) public entry points ──────────────
@@ -2145,6 +2231,7 @@ const MediaQueue = {
       return;
     }
     this.playlistId = null;   // ADR-164: edited queue no longer mirrors the playlist
+    this.radioOk = false;
     this.items.push(it);
     this._switchTo(this.items.length - 1);
   },
@@ -2162,7 +2249,7 @@ const MediaQueue = {
     this.start(items, 0, { playlistId: pl.id });
   },
 
-  clear() { this.items = []; this.index = -1; this.active = false; this.currentKey = null; this.panelOpen = false; this.playlistId = null; this._pendingSeek = null; this.activeChapter = null; },
+  clear() { this.items = []; this.index = -1; this.active = false; this.currentKey = null; this.panelOpen = false; this.playlistId = null; this.radioOk = false; this._pendingSeek = null; this.activeChapter = null; },
 };
 window.MediaQueue = MediaQueue;
 window.Playlist = MediaQueue;   // ADR-175: the Current Playlist (alias — one model)
@@ -2437,9 +2524,53 @@ function _qDropIndex(from, hoverIndex, rect, clientY) {
   return to;
 }
 
+// ADR-206 D10: the editor's one-line command row — where the queue came from
+// (radio provenance chips, else "Built by hand") plus Shuffle and, for a radio
+// queue, Re-tune. Plain buttons: they hold no state, so no toggle primitive.
+function _renderQueueCmd(panel) {
+  let row = panel.querySelector('.mp-queue-cmd');
+  if (!row) {
+    row = document.createElement('div');
+    row.className = 'mp-queue-cmd';
+    const head = panel.querySelector('.pe-head');
+    if (head && head.nextSibling) panel.insertBefore(row, head.nextSibling);
+    else panel.insertBefore(row, panel.firstChild);
+  }
+  row.innerHTML = '';
+  const prov = window.Radio ? Radio.provenance() : null;
+  const from = document.createElement('span');
+  from.className = 'mp-queue-cmd-from';
+  from.appendChild(document.createTextNode(prov ? 'Radio:' : 'Built by hand'));
+  if (prov) prov.chips.forEach(c => {
+    const chip = document.createElement('span');
+    chip.className = 'radio-chip radio-chip-static';
+    if (c.color) chip.style.setProperty('--radio-chip-c', c.color);
+    chip.textContent = c.label;
+    from.appendChild(chip);
+  });
+  row.appendChild(from);
+  const mk = (cls, glyph, label, title, onClick) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'mp-queue-cmd-btn ' + cls;
+    b.textContent = glyph + ' ' + label; b.title = title;
+    b.addEventListener('click', onClick);
+    row.appendChild(b);
+    return b;
+  };
+  const shuffle = mk('mp-queue-shuffle', '\u2924', 'Shuffle',
+    'Shuffle the queue (the playing track stays first)', () => {
+      const undo = MediaQueue.shuffle();
+      if (undo) showCopyLinkToast('Shuffled', { action: { label: 'Undo', onClick: undo } });
+    });
+  shuffle.disabled = MediaQueue.items.length < 2;
+  if (prov) mk('mp-queue-retune', '\u21bb', 'Re-tune',
+    'Replace the upcoming radio tracks with a fresh draw', () => Radio.retune());
+}
+
 function _renderQueuePanel(panel) {
   const ul = panel.querySelector('.mp-queue-items');
   if (!ul) return;
+  _renderQueueCmd(panel);
   ul.innerHTML = '';
   const total = MediaQueue.items.length;
   const peCount = panel.querySelector('.pe-count');
@@ -2720,6 +2851,8 @@ function _refreshQueuePanels() {
   _renderPlaylistBar();
   // ADR-184: keep the video's now-playing overlay truthful.
   _syncNowPlayingOverlays();
+  // ADR-206 D9.4: the one coupling to radio.js (needle, halo, keep-tuned).
+  if (window.Radio) window.Radio.onQueueChange();
   // Keep the current player docked under the always-on Playlist Bar.
   const _cur = MediaQueue.currentKey ? playerRegistry.get(MediaQueue.currentKey) : null;
   if (_cur && _cur.el && !_cur._isMobileSingleton && _cur.el.style.display !== 'none') {

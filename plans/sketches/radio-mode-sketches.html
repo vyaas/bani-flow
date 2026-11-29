@@ -1,0 +1,989 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Radio, sketched: tune the wheel and the parampara into a queue</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --page:#282828; --plate:#1d2021; --raise:#32302f; --ink:#ebdbb2; --ink-2:#d5c4a1; --ink-3:#a89984; --ink-4:#7c6f64;
+    --rule:#504945; --rule-2:#3c3836; --frame:#665c54;
+    --accent:#d79921; --accent-hi:#fabd2f; --aqua:#689d6a; --aqua-hi:#8ec07c; --match:#83a598;
+    --green:#98971a; --green-hi:#b8bb26; --orange:#d65d0e; --orange-hi:#fe8019; --red:#cc241d;
+    --serif:'Source Serif 4','Iowan Old Style','Palatino Linotype',Georgia,serif;
+    --ui:'Inter','Segoe UI',system-ui,sans-serif;
+  }
+  * { box-sizing:border-box; }
+  html { background:var(--page); color:var(--ink); }
+  body { margin:0; font:400 1.0625rem/1.62 var(--serif); font-optical-sizing:auto; }
+  main { max-width:1280px; margin:0 auto; padding:4rem 1.5rem 6rem; }
+  .prose { max-width:42rem; }
+  h1 { font-weight:700; font-size:clamp(2.6rem,6vw,4.2rem); line-height:1.02; letter-spacing:-.015em; margin:0 0 1.1rem; }
+  h2 { font-weight:600; font-size:1.6rem; line-height:1.2; margin:4rem 0 .5rem; }
+  h3 { font-weight:600; font-size:1.08rem; margin:1.6rem 0 .25rem; }
+  p { margin:.4rem 0 1rem; }
+  .thesis { font-size:1.28rem; line-height:1.5; color:var(--ink); }
+  .quiet { color:var(--ink-3); }
+  b, strong { font-weight:600; }
+  button { font:inherit; color:inherit; }
+  :focus-visible { outline:2px solid var(--accent-hi); outline-offset:2px; }
+
+  /* ── decision deck ───────────────────────────────────────────── */
+  .deck { margin:2.6rem 0 1.4rem; display:grid; grid-template-columns:minmax(12rem,15rem) 1fr; gap:.55rem 1.4rem; align-items:center;
+          font-family:var(--ui); font-size:.84rem; }
+  .deck .q { color:var(--ink-2); font-family:var(--serif); font-size:1rem; }
+  .seg { justify-self:start; display:inline-flex; flex-wrap:wrap; gap:0; border:1px solid var(--rule); border-radius:7px; overflow:hidden; background:var(--plate); }
+  .seg button { background:transparent; border:0; border-right:1px solid var(--rule); padding:.42rem .8rem; cursor:pointer; color:var(--ink-3); }
+  .seg button:last-child { border-right:0; }
+  .seg button:hover { color:var(--ink); background:var(--raise); }
+  .seg button[aria-pressed="true"] { color:var(--plate); background:var(--accent); font-weight:600; }
+  .seg button .tag { font-weight:700; margin-right:.35em; }
+
+  /* ── stage ───────────────────────────────────────────────────── */
+  .stage-wrap { position:relative; }
+  #stage { display:flex; justify-content:center; }
+  .caption { font-family:var(--ui); font-size:.8rem; color:var(--ink-3); margin:.7rem 0 0; text-align:center; }
+
+  .app { position:relative; width:100%; height:740px; background:#282828; border:1px solid var(--rule); border-radius:12px;
+         overflow:hidden; font-family:var(--ui); font-size:12px; color:var(--ink); user-select:none; }
+  .app.phone { width:390px; height:820px; border-radius:30px; border:6px solid #3c3836; }
+
+  .lp, .rp { position:absolute; top:58px; bottom:0; width:232px; background:var(--plate); padding:12px 12px; overflow:hidden; }
+  .lp { left:0; border-right:1px solid var(--rule-2); }
+  .rp { right:0; border-left:1px solid var(--rule-2); }
+  .ghost-head { display:flex; gap:6px; align-items:center; margin-bottom:8px; }
+  .ghost-filter { height:22px; border-radius:4px; background:#504945; opacity:.55; margin:8px 0 14px; }
+  .ghost-row { height:18px; border-radius:4px; margin:7px 0; background:linear-gradient(90deg,#3c3836 0,#3c3836 60%,transparent 60%); opacity:.7; }
+  .ghost-row.s { background:linear-gradient(90deg,#3c3836 0,#3c3836 38%,transparent 38%); }
+  .ghost-sec { width:96px; height:20px; border:1px solid #504945; border-radius:4px; margin:16px 0 6px; }
+  .panel-note { color:var(--ink-4); font-size:11px; line-height:1.45; margin:6px 0 10px; }
+
+  .chrome-l { position:absolute; top:10px; left:12px; display:flex; gap:4px; align-items:center; z-index:30; }
+  .chrome-r { position:absolute; top:10px; right:12px; display:flex; gap:6px; align-items:center; z-index:30; }
+  .vbtn { border:1px solid transparent; background:transparent; color:var(--ink-3); border-radius:6px; padding:5px 10px; cursor:pointer; font-size:12.5px; }
+  .vbtn.on { color:var(--accent-hi); font-weight:700; background:rgba(215,153,33,.09); }
+  .vbtn:hover { color:var(--ink); border-color:var(--frame); }
+  .navbtn { width:30px; height:30px; border:1px solid var(--rule); border-radius:6px; background:transparent; color:var(--ink-4); }
+  .infobtn { width:26px; height:26px; border-radius:50%; border:1.5px solid var(--ink-3); color:var(--ink-3); background:transparent; font-size:13px; }
+  .search { position:absolute; top:12px; height:32px; border:1px solid var(--rule); border-radius:8px; background:#32302f;
+            display:flex; align-items:center; padding:0 10px; color:var(--ink-4); gap:8px; z-index:20; }
+
+  /* radio toggle (shared atom) */
+  .rtoggle { display:inline-flex; align-items:center; gap:7px; border:1px solid var(--rule); background:var(--plate); color:var(--ink-3);
+             border-radius:999px; padding:5px 12px 5px 9px; cursor:pointer; font-size:12.5px; font-weight:600; white-space:nowrap; }
+  .rtoggle:hover { color:var(--ink); border-color:var(--frame); }
+  .rtoggle[aria-pressed="true"] { color:var(--accent-hi); border-color:var(--accent); background:rgba(215,153,33,.10); }
+  .rglyph { width:16px; height:16px; flex:0 0 auto; }
+  .rtoggle[aria-pressed="true"] .rglyph .wave { animation:pulse 2.4s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { opacity:.35 } 50% { opacity:1 } }
+
+  /* playlist bar */
+  .pbar { position:absolute; height:36px; display:flex; align-items:center; justify-content:center; gap:4px; z-index:25;
+          background:var(--plate); border:1px solid var(--rule); border-radius:8px; padding:0 8px; }
+  .pbar .pb { min-width:26px; height:26px; border:0; background:transparent; color:var(--ink-2); border-radius:4px; cursor:pointer; font-size:13px; }
+  .pbar .pb:hover { background:var(--accent); color:var(--plate); }
+  .pbar .pb.count { font-variant-numeric:tabular-nums; padding:0 8px; border:1px solid var(--rule); color:var(--ink); }
+  .pbar .sep { width:1px; height:18px; background:var(--rule); margin:0 6px; }
+  .pbar .vol { width:70px; accent-color:var(--accent); }
+  .pbar .empty-note { color:var(--ink-4); margin-left:8px; }
+  .pbar.c-mode { justify-content:flex-start; }
+  .pbar.c-mode .spacer { flex:1; }
+
+  /* view bay */
+  .bay { position:absolute; border:1.5px solid var(--frame); border-radius:9px; background:var(--plate); overflow:hidden; }
+  .bay > svg { position:absolute; inset:0; width:100%; height:100%; display:block; }
+  .lc { position:absolute; top:8px; left:50%; transform:translateX(-50%); display:flex; gap:6px; z-index:12; }
+  .lc .vp { border:1px solid var(--rule); background:var(--plate); color:var(--ink-2); border-radius:999px; padding:3px 11px; font-size:11.5px; cursor:pointer; white-space:nowrap; }
+  .lc .vp.active { border-color:var(--accent); color:var(--accent-hi); }
+  .lc .dd { position:relative; }
+  .lc .ddlist { position:absolute; top:28px; left:0; min-width:150px; background:var(--plate); border:1px solid var(--frame); border-radius:7px; padding:4px; z-index:40; box-shadow:0 8px 24px rgba(0,0,0,.45); }
+  .lc .ddlist label { display:flex; gap:7px; align-items:center; padding:4px 6px; border-radius:4px; cursor:pointer; color:var(--ink-2); }
+  .lc .ddlist label:hover { background:var(--raise); }
+  .dot { width:9px; height:9px; border-radius:50%; display:inline-block; }
+
+  /* station strip */
+  .strip { position:absolute; z-index:22; display:flex; align-items:center; gap:8px; background:rgba(29,32,33,.96);
+           border:1px solid var(--accent); border-radius:10px; padding:6px 8px; box-shadow:0 10px 28px rgba(0,0,0,.5); }
+  .strip.stack { flex-direction:column; align-items:stretch; gap:8px; padding:10px; }
+  .strip .chips { display:flex; gap:5px; overflow-x:auto; scrollbar-width:none; flex:1 1 auto; min-width:0; align-items:center; }
+  .strip .chips::-webkit-scrollbar { display:none; }
+  .strip .meta { display:flex; align-items:center; gap:8px; flex:0 0 auto; }
+  .strip.stack .meta { justify-content:space-between; flex-wrap:wrap; }
+  .strip .count { color:var(--ink-2); font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .strip .count.zero { color:var(--orange-hi); }
+  .strip select { background:var(--plate); color:var(--ink-2); border:1px solid var(--rule); border-radius:5px; padding:3px 4px; font:inherit; }
+  .strip .kt { display:inline-flex; align-items:center; gap:4px; color:var(--ink-3); white-space:nowrap; cursor:pointer; }
+  .strip .kt input { accent-color:var(--accent); }
+  .tune { background:var(--accent); color:var(--plate); border:0; border-radius:6px; padding:5px 12px; font-weight:700; cursor:pointer; white-space:nowrap; }
+  .tune:hover { background:var(--accent-hi); }
+  .tune:disabled { background:var(--rule); color:var(--ink-4); cursor:not-allowed; }
+  .hint { color:var(--ink-4); font-size:11px; white-space:nowrap; }
+  .strip.stack .hint { white-space:normal; }
+
+  /* chips (mirroring the app's chip atoms) */
+  .chip { display:inline-flex; align-items:center; gap:4px; border:1px solid; border-radius:4px; padding:1px 6px; white-space:nowrap; font-size:11.5px; font-weight:600; line-height:18px; background:transparent; }
+  .chip .x { border:0; background:transparent; color:inherit; opacity:.6; cursor:pointer; padding:0 0 0 2px; font-size:12px; line-height:1; }
+  .chip .x:hover { opacity:1; }
+  .k-raga { color:var(--match); border-color:#5b7f80; }
+  .k-comp { color:var(--accent-hi); border-color:var(--accent); }
+  .k-mus  { color:var(--green-hi); border-color:var(--green); }
+  .k-composer { color:var(--orange-hi); border-color:var(--orange); border-style:dashed; }
+  .k-neutral { color:var(--ink-2); border-color:var(--rule); font-weight:500; }
+  .k-swara { color:var(--ink); }
+  .chip.menu { cursor:pointer; }
+  .chip .caret { font-size:9px; opacity:.8; }
+  .modemenu { position:absolute; z-index:50; background:var(--plate); border:1px solid var(--frame); border-radius:8px; padding:5px; min-width:250px; box-shadow:0 10px 28px rgba(0,0,0,.55); }
+  .modemenu button { display:flex; width:100%; justify-content:space-between; gap:12px; background:transparent; border:0; text-align:left; padding:6px 8px; border-radius:5px; cursor:pointer; color:var(--ink-2); }
+  .modemenu button:hover { background:var(--raise); }
+  .modemenu button[aria-pressed="true"] { color:var(--accent-hi); }
+  .modemenu .n { color:var(--ink-4); font-variant-numeric:tabular-nums; }
+
+  /* WDP mock (raga card) */
+  .wdp { position:absolute; top:12px; left:12px; width:214px; max-height:62%; overflow:auto; z-index:14; background:var(--plate);
+         border:1px solid var(--frame); border-radius:8px; padding:8px; box-shadow:0 8px 22px rgba(0,0,0,.4); }
+  .wdp .swr { display:flex; gap:3px; margin-bottom:6px; }
+  .wdp .sw { flex:1; text-align:center; border:1px solid; border-radius:3px; font-size:10px; font-weight:700; padding:1px 0; }
+  .wdp .sub { color:var(--ink-3); font-size:11px; margin:5px 0 6px; }
+  .wdp .jrow { display:flex; justify-content:space-between; align-items:center; border:1px solid var(--rule); border-radius:4px; padding:2px 7px; margin:3px 0; cursor:pointer; color:var(--match); }
+  .wdp .jrow:hover { border-color:var(--match); }
+  .wdp .jrow.sel { background:#83a59833; border-color:var(--match); }
+  .wdp .jrow .n { color:var(--ink-4); font-size:10.5px; }
+
+  /* docked video placeholder */
+  .video { position:absolute; top:10px; right:10px; width:250px; height:141px; background:#0e0f0f; border:1px solid var(--rule); border-radius:6px; z-index:13; overflow:hidden; }
+  .video .frame { position:absolute; inset:0; display:grid; place-items:center; color:#3c3836; font-size:28px; }
+  .video .placard { position:absolute; left:6px; right:6px; bottom:6px; display:flex; gap:4px; overflow:hidden; padding:4px; background:rgba(29,32,33,.78); border-radius:4px; }
+  .video .ctl { position:absolute; top:4px; right:6px; color:var(--ink-3); font-size:11px; }
+
+  /* editor modal */
+  .scrim { position:absolute; inset:0; background:rgba(0,0,0,.55); z-index:60; display:grid; place-items:center; }
+  .editor { width:min(600px,92%); max-height:82%; display:flex; flex-direction:column; background:var(--plate); border:1px solid var(--frame); border-radius:10px; box-shadow:0 20px 50px rgba(0,0,0,.6); }
+  .editor .hd { display:flex; justify-content:space-between; align-items:center; padding:10px 12px 6px; font-weight:700; font-size:13px; }
+  .editor .hd button { background:transparent; border:0; color:var(--ink-3); font-size:15px; cursor:pointer; }
+  .editor .cmd { display:flex; align-items:center; gap:8px; padding:6px 12px 10px; border-bottom:1px solid var(--rule-2); flex-wrap:wrap; }
+  .editor .cmd .chips { display:flex; gap:5px; flex:1 1 auto; min-width:0; overflow-x:auto; scrollbar-width:none; align-items:center; }
+  .editor .cmd .lbl { color:var(--ink-3); white-space:nowrap; }
+  .ebtn { border:1px solid var(--rule); background:transparent; color:var(--ink-2); border-radius:6px; padding:4px 10px; cursor:pointer; white-space:nowrap; }
+  .ebtn:hover { border-color:var(--accent); color:var(--accent-hi); }
+  .editor ol { list-style:none; margin:0; padding:4px 6px 8px; overflow:auto; }
+  .qrow { display:flex; align-items:center; gap:6px; padding:4px 6px; border-radius:5px; min-height:30px; }
+  .qrow:hover { background:#282828; }
+  .qrow.cur { background:rgba(104,157,106,.14); outline:1px solid rgba(104,157,106,.5); }
+  .qrow .grip { color:var(--ink-4); cursor:grab; }
+  .qrow .rc { display:flex; gap:5px; flex:1; min-width:0; overflow-x:auto; scrollbar-width:none; }
+  .qrow .acts { display:flex; gap:2px; }
+  .qrow .acts button { width:24px; height:24px; border:0; background:transparent; color:var(--ink-3); border-radius:4px; cursor:pointer; }
+  .qrow .acts button:hover { background:var(--accent); color:var(--plate); }
+  .qrow.cur .acts .play { color:var(--aqua-hi); }
+
+  /* phone */
+  .tabbar { position:absolute; left:0; right:0; bottom:0; height:58px; border-top:1px solid var(--rule-2); background:var(--plate); display:flex; z-index:40; }
+  .tab { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; border:0; background:transparent; color:var(--ink-3); font-size:10.5px; cursor:pointer; }
+  .tab .ic { font-size:16px; line-height:1; }
+  .tab.on { color:var(--accent-hi); }
+  .sheet { position:absolute; left:0; right:0; bottom:58px; z-index:35; background:var(--plate); border-top:1px solid var(--accent); border-radius:14px 14px 0 0; padding:6px 12px 12px; box-shadow:0 -12px 30px rgba(0,0,0,.5); }
+  .sheet .handle { width:40px; height:4px; background:var(--rule); border-radius:2px; margin:2px auto 8px; cursor:pointer; }
+  .sheet .strip { position:static; box-shadow:none; border:0; padding:0; background:transparent; }
+
+  .toast { position:absolute; left:50%; bottom:22px; transform:translateX(-50%); z-index:80; background:var(--ink); color:var(--plate); border-radius:7px; padding:7px 12px; font-weight:600; display:flex; gap:12px; align-items:center; box-shadow:0 8px 24px rgba(0,0,0,.5); max-width:90%; }
+  .toast button { background:transparent; border:1px solid var(--plate); color:var(--plate); border-radius:5px; padding:2px 8px; cursor:pointer; font-weight:700; }
+
+  /* svg */
+  .hit { cursor:pointer; }
+  .hit:focus-visible { outline:none; stroke:var(--accent-hi); stroke-width:2; }
+  .needle { transition: transform .9s cubic-bezier(.3,.7,.2,1); }
+  .halo { animation: halo 2.2s ease-in-out infinite; transform-box:fill-box; transform-origin:center; }
+  @keyframes halo { 0%,100% { opacity:.45 } 50% { opacity:1 } }
+  @media (prefers-reduced-motion: reduce) {
+    .needle { transition:none; } .halo, .rtoggle[aria-pressed="true"] .rglyph .wave { animation:none; }
+  }
+
+  /* readout */
+  .readout-grid { display:grid; grid-template-columns:1fr 1fr; gap:1.6rem; margin-top:1rem; }
+  .chart { background:var(--plate); border:1px solid var(--rule-2); border-radius:10px; padding:14px 16px 12px; }
+  .chart h3 { margin:0 0 .2rem; }
+  .chart .stats { font-family:var(--ui); font-size:.8rem; color:var(--ink-3); margin:.2rem 0 .6rem; }
+  .chart svg { width:100%; height:120px; display:block; }
+  .chart.active { border-color:var(--accent); }
+  .station-line { font-family:var(--ui); font-size:.85rem; color:var(--ink-2); display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+
+  /* notes */
+  .notes-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:1.4rem; }
+  .note { border-top:2px solid var(--rule); padding-top:.6rem; }
+  .note.active { border-top-color:var(--accent); }
+  .note h3 { margin-top:0; }
+  .note p { font-size:.97rem; }
+  .note .pro, .note .con { font-size:.93rem; margin:.25rem 0; }
+  .note .pro::before { content:"+ "; color:var(--aqua-hi); font-weight:700; }
+  .note .con::before { content:"− "; color:var(--orange-hi); font-weight:700; }
+  ul.plain { padding-left:1.1rem; } ul.plain li { margin:.3rem 0; }
+  @media (max-width: 900px) {
+    .deck { grid-template-columns:1fr; } .readout-grid, .notes-grid { grid-template-columns:1fr; }
+  }
+</style></head>
+<body>
+<main>
+  <header class="prose">
+    <h1>Radio, sketched</h1>
+    <p class="thesis">Pick a corner of the raga wheel or a branch of the parampara, press <b>Tune in</b>, and the queue fills itself. You listen first and look it up after. A needle on the wheel always points to the mela you're hearing.</p>
+    <p class="quiet">This mock runs on the real library: 1,355 tracks, 72 melas, the actual lineage edges. Turn radio on inside the mock, click the rings or the nodes, and press Tune in. The switches below are the open decisions. Flip them and watch the mock and the charts change.</p>
+  </header>
+
+  <section class="deck" aria-label="Open decisions" id="deck"></section>
+
+  <div class="stage-wrap"><div id="stage"></div></div>
+  <p class="caption" id="caption"></p>
+
+  <section>
+    <h2>What this station sounds like</h2>
+    <p class="prose quiet">The same station, the same seed and the same queue size, picked two ways. Bars are tracks per mela, 1 to 72, śuddha madhyama in gold and prati madhyama in green. The picker you've chosen above is outlined.</p>
+    <div class="station-line" id="station-line"></div>
+    <div class="readout-grid" id="readout"></div>
+  </section>
+
+  <section>
+    <h2>Where the radio control lives</h2>
+    <div class="notes-grid" id="notes"></div>
+  </section>
+
+  <section class="prose">
+    <h2>How a station is put together</h2>
+    <h3>On the wheel: narrow if it fits, start over if it doesn't</h3>
+    <p>The rings run from coarse at the centre to fine at the rim, so clicking outward drills down: M₂ selects 36 melas, R₁G₃ narrows that to 6, D₁N₃ narrows to 1. A click that would leave nothing behind starts a new selection instead. Clicking the same ring again swaps that ring's value. No modifier keys, so it behaves the same under a thumb. With radio off, clicks behave as they do today and replace the selection.</p>
+    <h3>On the graph: a person, how far their music reaches, and the filters</h3>
+    <p>A node narrows the station to one person. Its chip offers up to four reaches: their own recordings; their bani, meaning them and their direct shishyas; their whole lineage downstream; and, for composers, their compositions sung by anyone. Reach matters: Veenai Dhanammal has 16 tracks of her own, 152 with her direct shishyas, and 737 across her whole lineage, more than half the library. The Era and Instrument filters stack on top. Clicking empty canvas returns to the default: the Trinity's compositions plus Dhanammal's bani.</p>
+    <h3>Picking tracks</h3>
+    <p><b>Walk the wheel</b> picks a mela at random, then a raga inside it, then a composition, then one rendition, so a thinly recorded mela gets as many turns as a crowded one. On the graph it walks musician first, then piece. <b>Uniform over tracks</b> draws straight from the pile, so the queue mirrors what the library happens to hold. Both pickers keep a composition from repeating within ten tracks, never play the same lead artist twice in a row, and take at most two pieces from any one concert.</p>
+    <h3>Sharing</h3>
+    <p>A station link carries the selection, the seed and the size instead of a hundred items, so it never hits the 20-item permalink cap. Opening it rebuilds the same queue, as long as the library hasn't changed underneath it.</p>
+  </section>
+</main>
+
+<script>
+const D = {"swara":{"R1":"#cc241d","R2":"#d65d0e","R3":"#fe8019","G1":"#98971a","G2":"#b8bb26","G3":"#fabd2f","M1":"#d79921","M2":"#689d6a","D1":"#8ec07c","D2":"#458588","D3":"#83a598","N1":"#b16286","N2":"#d3869b","N3":"#bdae93"},"M":[["a_kanyakumari","A. Kanyakumari","contemporary","violin",0,0],["abhishek_raghuram","Abhishek Raghuram","contemporary","vocal",1984,0],["ajoy_chakrabarty","Ajoy Chakrabarty","living_pillars","vocal",1953,0],["akkarai_subbulakshmi","Akkarai Subbulakshmi","contemporary","violin",0,0],["alathur_brothers","Alathur Brothers","golden_age","vocal",1911,0],["alathur_srinivasa_iyer","Alathur Srinivasa Iyer","disseminator","vocal",1911,0],["alathur_venkatesa_iyer","Alathur Venkatesa Iyer","golden_age","vocal",1895,0],["ali_akbar_khan","Ali Akbar Khan","living_pillars","sarod",1922,0],["ambi_bhagavathar","Ambi Bhagavathar","disseminator","vocal",0,0],["ambi_dikshitar","Ambi Dikshitar","bridge","vocal",0,0],["ambujam_krishna","Ambujam Krishna","living_pillars","",1917,1],["amritha_murali","Amritha Murali","contemporary","vocal",1982,0],["anai_ayya_brothers","Anai Ayya Brothers","bridge","vocal",1776,1],["andal","Andal","","",0,1],["annamacharya","Annamacharya","","",1408,1],["annasami_shastri","Annasami Shastri","bridge","",1899,1],["ariyakudi_ramanuja_iyengar","Ariyakudi Ramanuja Iyengar","golden_age","vocal",1890,1],["aruna_sairam","Aruna Sairam","contemporary","vocal",1952,0],["arunachala_kavi","Arunachala Kavi","","",0,1],["arunagirinathar","Arunagirinathar","","",0,1],["b_rajam_iyer","B. Rajam Iyer","living_pillars","vocal",1922,0],["balamuralikrishna","M. Balamuralikrishna","living_pillars","vocal",1930,1],["balaswami_dikshitar","Balaswami Dikshitar","bridge","violin",1786,0],["basava","Basava","","",1131,0],["bhadrachala_ramadas","Bhadrachala Ramadas","","",1620,1],["bhagavathula_seetharama_sarma","Bhagavathula Seetharama Sarma","living_pillars","vocal",0,0],["bharat_sundar","Bharat Sundar","contemporary","vocal",1988,0],["bhimsen_joshi","Bhimsen Joshi","living_pillars","vocal",1922,0],["bombay_jayashri","Bombay Jayashri","contemporary","vocal",1964,0],["budaloor_krishnamurthy_shastri","Budaloor Krishnamurthy Shastri","golden_age","gottuvadyam",1894,0],["calcutta_ks_krishnamurthy","Calcutta KS Krishnamurthy","disseminator","vocal",1921,0],["chandrasekharendra_saraswati","Chandrasekharendra Saraswati","bridge","",1894,1],["charumathi_ramachandran","Charumathi Ramachandran","contemporary","vocal",0,0],["chembai_vaidyanatha","Chembai Vaidyanatha","disseminator","vocal",1904,0],["chidambaranatha_yogi","Chidambaranatha Yogi","bridge","",0,0],["chinnaiah_pillai","Chinnaiah Pillai","bridge","",1802,1],["chinnaswami_dikshitar","Chinnaswami Dikshitar","bridge","vocal",1778,0],["coimbatore_n_ramaswamy","Coimbatore N Ramaswamy","golden_age","mridangam",0,0],["cr_mani_iyer","CR Mani Iyer","living_pillars","violin",1930,0],["cs_murugabhoopathy","Ramanathapuram C.S. Murugabhoopathy","golden_age","mridangam",0,0],["cs_sankarasivam","C.S. Sankarasivam","bridge","vocal",0,0],["daroor_ratnamacharyulu","Daroor Ratnamacharyulu","golden_age","vocal",0,0],["david_shulman","David Shulman","living_pillars","vocal",1949,0],["dharmapuri_subbaraya_iyer","Dharmapuri Subbaraya Iyer","living_pillars","",0,1],["dk_jayaraman","DK Jayaraman","living_pillars","vocal",1931,0],["dk_pattammal","DK Pattammal","disseminator","vocal",1919,1],["dv_gundappa","DV Gundappa","bridge","",1887,0],["dwaram_venkataswamy_naidu","Dwaram Venkataswamy Naidu","disseminator","violin",1893,0],["dwijendralal_roy","Dwijendralal Roy","bridge","",1863,1],["ev_ramakrishna_bhagavatar","EV Ramakrishna Bhagavatar","golden_age","",0,1],["ganeshkumaresh","Ganesh-Kumaresh","contemporary","violin",1964,0],["garbhapurivasa","Garbhapuri Srinivasa","","",0,1],["ghanam_krishna_iyer","Ghanam Krishna Iyer","golden_age","",1781,1],["gharbupurivaasa","Gharbupurivaasa","golden_age","vocal",0,1],["gjr_krishnan","G.J.R. Krishnan","contemporary","violin",0,0],["gnb","GN Balasubramaniam","golden_age","vocal",1910,1],["gopalakrishna_bharathi","Gopalakrishna Bharathi","bridge","",1811,1],["govindasvamy_ayya","Govindasvamy Ayya","","",0,1],["guruvayur_dorai","Guruvayur Dorai","living_pillars","mridangam",1935,0],["hariprasad_chaurasia","Hariprasad Chaurasia","living_pillars","bansuri",1938,0],["hp_ramachar","HP Ramachar","golden_age","khanjira",0,0],["hyderabad_brothers","Hyderabad Brothers","living_pillars","vocal",0,0],["irayimman_thampi","Irayimman Thampi","bridge","vocal",1782,1],["ivaturi_vijeswara_rao","Ivaturi Vijeswara Rao","golden_age","violin",0,0],["jayachamarajendra_wadiyar","Jayachamarajendra Wadiyar","living_pillars","",1919,1],["jayadeva","Jayadeva","","vocal",1170,1],["jayammal","Jayammal","bridge","vocal",1890,0],["jayanthi_kumaresh","Jayanthi Kumaresh","contemporary","veena",1969,0],["k_arun_prakash","K. Arun Prakash","contemporary","mridangam",1968,0],["kalpakam_swaminathan","Kalpakam Swaminathan","golden_age","veena",1922,0],["kamakshi_dhanammal","Kamakshi (daughter of Dhanammal)","bridge","vocal",0,0],["kamalesha_vittala_dasa","Kamalesha Vittala Dasa","","",0,1],["kanaka_dasa","Kanaka Dasa","","",1509,1],["kanchipuram_naina_pillai","Kanchipuram Naina Pillai","bridge","vocal",0,0],["kandappa_pillai","Kandappa Pillai","golden_age","bharatanatyam",1899,0],["karaikudi_mani","Karaikudi Mani","living_pillars","mridangam",1945,0],["karur_devudu_iyer","Karur Devudu Iyer","bridge","",1861,1],["kavi_matrubhutayya","Kavi Matrubhutayya","","vocal",0,1],["kishori_amonkar","Kishori Amonkar","living_pillars","vocal",1932,0],["kj_yesudas","KJ Yesudas","contemporary","vocal",1940,0],["km_vaidhyanathan","KM Vaidhyanathan","golden_age","ghatam",0,0],["koteeswara_iyer","Koteeswara Iyer","bridge","",1869,1],["kottavasal_venkatarama_iyer","Kottavasal Venkatarama Iyer","bridge","",0,1],["ks_narayanaswamy","K.S. Narayanaswamy","disseminator","veena",1914,0],["kshetrayya","Kshetrayya","","",0,1],["kumara_ettendra","Kumara Ettendra","","",0,1],["kumaresh_rajagopalan","Kumaresh Rajagopalan","contemporary","violin",1967,0],["kunnakudi_krishna_iyer","Kunnakudi Krishna Iyer","bridge","vocal",0,1],["kuppuswami_ayya","Kuppuswami Ayya","bridge","vocal",0,1],["kurainadu_natesa_pillai","Kurainadu Natesa Pillai","bridge","vocal",0,1],["kv_narayanaswamy","KV Narayanaswamy","living_pillars","vocal",1923,0],["lakshmi_sreeram","Lakshmi Sreeram","contemporary","vocal",0,0],["lalgudi_gopala_iyer","Lalgudi V.R. Gopala Iyer","bridge","violin",1900,0],["lalgudi_jayaraman","Lalgudi Jayaraman","disseminator","violin",1930,1],["lalgudi_rama_iyer","Lalgudi Rama Iyer","bridge","vocal",1807,0],["lalgudi_srimathi_brahmananda","Lalgudi Srimathi Brahmananda","disseminator","violin",0,0],["lalgudi_vijayalakshmi","Lalgudi Vijayalakshmi","contemporary","violin",0,0],["lalitha_sivakumar","Lalitha Sivakumar","living_pillars","vocal",0,0],["lalithangi","Lalithangi","bridge","vocal",0,0],["m_chandrasekaran","M. Chandrasekaran","living_pillars","violin",0,0],["maanambuchaavadi_venkatasubbaiyer","Maanambuchaavadi Venkatasubbaiyer","bridge","vocal",1803,1],["madurai_mani_iyer","Madurai Mani Iyer","golden_age","vocal",1912,0],["madurai_shrinivasan","Madurai Shrinivasan","living_pillars","vocal",0,1],["madurai_srinivasa_iyengar","Madurai Srinivasa Iyengar","golden_age","vocal",0,0],["madurai_srirangam_iyengar","Madurai Srirangam Iyengar","bridge","vocal",0,0],["madurai_subramania_iyer","Madurai Subramania Iyer","bridge","vocal",0,0],["maha_vaidyanatha_sivan","Maha Vaidyanatha Sivan","bridge","vocal",1844,1],["maharajapuram_santanam","Maharajapuram Santanam","living_pillars","vocal",1928,0],["maharajapuram_viswanatha_iyer","Maharajapuram Viswanatha Iyer","golden_age","vocal",1896,0],["malladi_brothers","Malladi Brothers","contemporary","vocal",1962,0],["malladi_suri_babu","Malladi Suri Babu","living_pillars","vocal",1945,0],["mani_krishnaswami","Mani Krishnaswami","golden_age","vocal",1930,0],["marimuthu_pillai","Marimuthu Pillai","bridge","vocal",1712,1],["md_ramanathan","MD Ramanathan","disseminator","vocal",1923,1],["ml_vasanthakumari","ML Vasanthakumari","disseminator","vocal",1928,0],["ms_gopalakrishnan","MS Gopalakrishnan","living_pillars","violin",1931,0],["ms_subbulakshmi","MS Subbulakshmi","disseminator","vocal",1916,0],["muddu_natesa","Muddu Natesa","bridge","vocal",0,1],["mulaividu_rangasami_nattuvanar","Mulaividu Rangasami Nattuvanar","disseminator","vocal",0,1],["musiri_subramania_iyer","Musiri Subramania Iyer","golden_age","vocal",1899,0],["muthiah_bhagavatar","Harikesanallur Muthiah Bhagavathar","bridge","vocal",1877,1],["muthu_thandavar","Muthu Thandavar","bridge","vocal",0,1],["muthuswami_dikshitar","Muthuswami Dikshitar","trinity","vocal",1775,1],["mysore_doreswamy_iyengar","Mysore Doreswamy Iyengar","disseminator","veena",1920,0],["mysore_sadasiva_rao","Mysore Sadasiva Rao","bridge","vocal",0,1],["mysore_vasudevacharya","Mysore Vasudevacharya","bridge","",1865,1],["n_rajam","N Rajam","living_pillars","violin",0,0],["n_ramani","N. Ramani","living_pillars","flute",1934,0],["n_s_krishnaswamy_iyengar","N.S. Krishnaswamy Iyengar","bridge","vocal",0,1],["nagapatnam_veeraswamy_pillai","Nagapatnam Veeraswamy Pillai","bridge","vocal",0,0],["narayana_theertha","Narayana theertha","bridge","vocal",0,1],["nc_krishnamacharyulu","NC Krishnamacharyulu","disseminator","vocal",0,1],["neelakanta_sivan","Neelakanta Sivan","bridge","vocal",1828,1],["nikhil_banerjee","Nikhil Banerjee","golden_age","sitar",1931,0],["nityashree_mahadevan","Nityashree Mahadevan","contemporary","vocal",1973,0],["ns_chidambaram","NS Chidambaram","living_pillars","vocal",0,1],["ns_ramachandran","N. S. Ramachandran","golden_age","vocal",1908,1],["oothukadu_venkata_kavi","Oothukadu Venkata Kavi","golden_age","",1700,1],["p_srinivasan","P. Srinivasan","","other",0,0],["pacchimiriyam_adiapayya","Pacchimiriyam Adiapayya","bridge","",0,1],["padinettan_sambasiva_iyer","Padinettan Sambasiva Iyer","bridge","vocal",0,0],["palani_muthiah_pillai","Palani Muthiah Pillai","bridge","mridangam",0,0],["palani_subramania_pillai","Palani Subramania Pillai","golden_age","mridangam",1908,0],["palghat_mani_iyer","Palghat Mani Iyer","living_pillars","mridangam",1912,0],["palghat_raghu","Palghat Raghu","living_pillars","mridangam",1928,0],["palghat_rajamani","Palghat Rajamani","living_pillars","mridangam",1949,0],["palghat_ramprasad","Palghat Ramprasad","contemporary","vocal",0,0],["pallavi_gopala_iyer","Pallavi Gopala Iyer","bridge","vocal",0,1],["papa_choodamani","Papa Choodamani","disseminator","vocal",1934,0],["papa_ks_venkataramaiah","Papa KS Venkataramaiah","golden_age","violin",1901,0],["papanasam_sivan","Papanasam Sivan","bridge","",1890,1],["parupalli_ramakrishnayya_pantulu","Parupalli Ramakrishnayya Pantulu","bridge","vocal",1878,0],["parur_sundaram_iyer","Parur Sundaram Iyer","golden_age","violin",1891,0],["patnam_subramanya_iyer","Patnam Subramanya Iyer","bridge","vocal",1845,1],["pattabhiramayya","Tiruppaṇandāḷ Paṭṭābhirāmaiyyā","","",0,1],["periyasami_tooran","Periyasami Tooran","living_pillars","",1908,1],["perumal_murugan","Perumal Murugan","living_pillars","",1966,0],["poochi_srinivasa_iyengar","Poochi Srinivasa Iyengar","bridge","vocal",1860,1],["ps_narayanaswamy","P.S. Narayanaswamy","contemporary","vocal",0,0],["pudukottai_dakshinamurthy_pillai","Pudukottai Dakshinamurthy Pillai","bridge","mridangam",1875,0],["pudukottai_manpoondia_pillai","Pudukottai Manpoondia Pillai","bridge","mridangam",0,0],["purandara_dasa","Purandara Dasa","","",1484,1],["r_ramesh","R. Ramesh","contemporary","mridangam",0,0],["r_vedavalli","R. Vedavalli","living_pillars","vocal",1935,0],["rabindranath_tagore","Rabindranath Tagore","bridge","",1861,1],["radha_bhaskar","Radha Bhaskar","contemporary","vocal",0,0],["radha_viswanathan","Radha Viswanathan","disseminator","vocal",1934,0],["rama_varma","Rama Varma","contemporary","veena",1968,0],["ramakrishnan_murthy","Ramakrishnan Murthy","contemporary","vocal",0,0],["ramaswami_dikshitar","Ramaswami Dikshitar","bridge","veena",1735,0],["ramnad_easwaran","Ramnad Easwaran","golden_age","mridangam",0,0],["ramnad_krishnan","Ramnad Krishnan","disseminator","vocal",1918,0],["ramnad_raghavan","Ramnad Raghavan","disseminator","mridangam",1927,0],["ramnad_sreenivasa_iyengar","Ramnad Sreenivasa Iyengar","","",0,1],["ranjani_gayatri","Ranjani-Gayatri","contemporary","vocal",1973,0],["ravi_shankar","Ravi Shankar","living_pillars","sitar",0,0],["ritha_rajan","Ritha Rajan","living_pillars","vocal",1948,0],["rk_shriramkumar","R.K. Shriramkumar","contemporary","violin",1966,0],["rk_srikantan","R.K. Srikantan","golden_age","vocal",1920,0],["rs_jayalakshmi","RS Jayalakshmi","living_pillars","veena",0,0],["rudrapatnam_venkatramayya","Rudrapatnam Venkatramayya","bridge","vocal",0,1],["rukmini_rajagopalan","Rukmini Rajagopalan","disseminator","vocal",0,0],["rukmini_ramani","Rukmini Ramani","living_pillars","vocal",1939,1],["s_balachander","S Balachander","disseminator","veena",1927,0],["s_gopalakrishnan","S Gopalakrishnan","disseminator","vocal",1918,0],["s_rajam","S. Rajam","golden_age","vocal",1919,0],["s_ramanathan","S. Ramanathan","disseminator","vocal",1917,0],["s_sowmya","S. Sowmya","contemporary","vocal",1969,0],["sadaashiva_brumhendrar","Sadaashiva Brumhendrar","trinity","vocal",0,1],["samuel_vedanayagam_pillai","Samuel Vedanayagam Pillai","bridge","",1826,1],["sanjay_subrahmanyan","Sanjay Subrahmanyan","contemporary","vocal",1968,0],["sant_dnyaneshwar","Sant Dnyaneshwar","","",1275,1],["sarangapani","Sarangapani","golden_age","",0,1],["savita_narasimhan","Savita Narasimhan","living_pillars","vocal",1974,0],["seetha_rajan","Seetha Rajan","living_pillars","vocal",0,0],["semmangudi_narayanaswami_iyer","Semmangudi Narayanaswami Iyer","bridge","vocal",0,0],["semmangudi_srinivasa_iyer","Semmangudi Srinivasa Iyer","golden_age","vocal",1908,0],["shivanamayogi","Shivanamayogi","","",0,1],["shobhana_rangachari","Shobhana Rangachari","disseminator","vocal",1954,0],["shyama_shastri","Shyama Shastri","trinity","vocal",1762,1],["sid_sriram","Sid Sriram","contemporary","vocal",1990,0],["soundar_rajan","Soundar Rajan","contemporary","mridangam",0,0],["spencer_venugopal","Spencer Venugopal","contemporary","",0,1],["sr_janakiraman","S. R. Janakiraman","contemporary","vocal",1928,0],["sripada_pinakapani","Sripada Pinakapani","living_pillars","vocal",1913,0],["sriram_parasuram","Sriram Parasuram","contemporary","violin",0,0],["subbarama_dikshitar","Subbarama Dikshitar","bridge","vocal",1839,1],["subbarama_iyer","Subbarama Iyer","","",0,1],["subbaraya_sastri","Subbaraya Sastri","bridge","vocal",1803,1],["subramanya_bharathi","Subramanya Bharathi","bridge","",1882,1],["sudha_ragunathan","Sudha Ragunathan","living_pillars","vocal",1956,0],["suguna_varadachari","Suguna Varadachari","contemporary","vocal",0,0],["sumitra_vasudev","Sumitra Vasudev","contemporary","vocal",0,0],["susarla_dakshinamoorthy_sastry","Susarla Dakshinamoorthy Sastry","bridge","vocal",0,0],["susarla_sivaram","Susarla Sivaram","golden_age","vocal",0,0],["swaminatha_pillai","Tiruppamparam Swaminatha Pillai","bridge","flute",0,0],["swati_tirunal","Swati Tirunal","bridge","",1813,1],["t_abhiramasundari","T. Abhiramasundari","golden_age","vocal",0,0],["t_balasaraswati","T. Balasaraswati","disseminator","bharatanatyam",1918,0],["t_brinda","T. Brinda","golden_age","vocal",1912,0],["t_kesavulu","T Kesavulu","golden_age","violin",0,0],["t_muktha","T. Muktha","golden_age","vocal",1914,0],["t_ramaswami_pillai","T. Ramaswami Pillai","bridge","vocal",1862,1],["t_ranganathan","T. Ranganathan","","mridangam",0,0],["t_rukmini","T. Rukmini","disseminator","violin",1936,0],["t_v_sankaranarayanan","T. V. Sankaranarayanan","golden_age","vocal",1945,0],["t_viswanathan","T. Viswanathan","living_pillars","flute",1927,0],["tambiyappa","Tambiyappa (Tiruvarur Tambiyappan)","bridge","mridangam",0,0],["tanjavur_krishnamurthy_rao","Tanjavur S. Krishnamurthy Rao","golden_age","mridangam",0,0],["tanjavur_sankara_iyer","Tanjavur Sankara Iyer","living_pillars","vocal",1924,1],["tanjore_ponnayya","Tanjore Ponnayya Pillai","bridge","bharatanatyam",1804,1],["tanjore_vadivelu","Tanjore Vadivelu","bridge","violin",1810,1],["tanjore_vaidyanatha_iyer","Tanjore (Thanjavur) Vaidyanatha Iyer","golden_age","mridangam",1897,0],["tarangampadi_panchanada_iyer","Tarangampadi Panchanada Iyer","","",0,0],["tevaram","Tevaram","","",0,1],["thanjavur_kalyanaraman","Thanjavur S. Kalyanaraman","disseminator","vocal",0,1],["thayumanavar","Thayumanavar","golden_age","",1705,0],["thiruvallur_subramaniam","Thiruvallur Subramaniam","golden_age","violin",0,0],["tiger_varadachariar","Tiger Varadachariar","golden_age","vocal",1876,1],["tiruvidaimarudur_sakharama_rao","Tiruvidaimarudur Sakharama Rao","bridge","gottuvadyam",0,0],["tiruvottiyur_tyagayya","Tiruvottiyur Tyagayya","bridge","vocal",1845,1],["tk_govinda_rao","T.K. Govinda Rao","living_pillars","vocal",0,0],["tm_krishna","TM Krishna","contemporary","vocal",1976,0],["tm_prabhavathi","TM Prabhavathi","contemporary","vocal",0,0],["tn_krishnan","TN Krishnan","living_pillars","violin",1928,0],["tn_seshagopalan","TN Seshagopalan","living_pillars","vocal",1948,0],["tr_balamani","T.R. Balamani","disseminator","vocal",0,0],["tr_balu","T.R. Balasubramaniam (T.R. Balu)","disseminator","vocal",0,0],["tr_mahalingam","TR Mahalingam (Mali)","disseminator","flute",1926,0],["trichur_brothers","Trichur Brothers","contemporary","vocal",0,0],["ts_sabhesa_iyer","T.S. Sabhesa Iyer","bridge","vocal",0,0],["tukaram","Tukaram","","",1598,1],["tulsidas","Tulsidas","","",1532,1],["tyagaraja","Tyagaraja","trinity","vocal",1767,1],["udumalaipettai_narayana_kavi","Udumalaipettai Narayana Kavi","golden_age","",1899,1],["umayalpuram_sivaraman","Umayalpuram Sivaraman","living_pillars","mridangam",1935,0],["umayalpuram_swaminatha_iyer","Umayalpuram Swaminatha Iyer","bridge","vocal",0,0],["upanishad_brahmendra","Upanishad Brahmendra","bridge","",1747,0],["v_lakshminarayana_iyer","V. Lakshminarayana Iyer","living_pillars","vocal",0,0],["v_nagarajan","V. Nagarajan","","khanjira",0,0],["v_thyagarajan","V. Thyagarajan","","violin",0,0],["vaali","Vaali","disseminator","vocal",1931,1],["valadi_radhakrishna_iyer","Valadi Radhakrishna Iyer","bridge","violin",1849,0],["vechoor_harihara","Vechoor Harihara Subramania Iyer","disseminator","vocal",0,0],["veena_venkatagiriyappa","Veena Venkatagiriyappa","golden_age","veena",1887,0],["veenai_kuppayyar","Veenai Kuppayyar","bridge","veena",1798,1],["veene_sheshanna","Veene Sheshanna","bridge","veena",1852,0],["vegavahini_vijayaraghavan","Vegavahini Vijayaraghavan","contemporary","vocal",0,0],["vellore_ramabhadran","Vellore G. Ramabhadran","golden_age","mridangam",1929,0],["venkataramana_bhagavathar","Venkataramana Bhagavathar","bridge","vocal",0,1],["venkatesh_kumar","Venkatesh Kumar","contemporary","vocal",1970,0],["vignesh_ishwar","Vignesh Ishwar","contemporary","vocal",0,0],["vina_dhanammal","Veenai Dhanammal","bridge","veena",1867,0],["voleti_venkateshwarlu","Voleti Venkateshwarlu","living_pillars","vocal",1928,0],["vv_subrahmanyam","V. V. Subrahmanyam","living_pillars","violin",1944,0],["vyasatirtha","Vyasatirtha","","",1460,1]],"E":[[253,153],[153,16],[153,119],[272,219],[272,116],[272,226],[196,116],[196,244],[196,242],[55,114],[93,28],[143,255],[120,101],[120,116],[248,127],[30,190],[272,221],[221,187],[186,187],[16,20],[120,40],[40,171],[219,171],[40,245],[219,196],[219,17],[171,17],[199,208],[208,272],[272,66],[272,70],[70,219],[70,221],[73,219],[73,221],[66,218],[66,226],[215,226],[106,119],[93,54],[93,96],[114,210],[204,273],[204,109],[273,109],[221,163],[143,144],[143,145],[101,225],[238,184],[184,198],[153,238],[238,113],[238,186],[171,176],[196,263],[263,167],[152,115],[219,267],[253,100],[100,106],[100,153],[100,213],[213,151],[151,21],[106,250],[106,256],[250,119],[250,120],[256,108],[256,196],[140,120],[195,196],[239,196],[108,196],[196,158],[108,107],[253,94],[94,262],[262,92],[92,93],[92,95],[92,96],[105,55],[9,45],[150,45],[128,45],[45,44],[45,97],[45,134],[97,134],[143,97],[98,114],[114,32],[114,0],[63,0],[99,0],[158,1],[158,174],[16,90],[116,166],[196,166],[219,166],[55,247],[247,166],[258,190],[181,190],[25,242],[158,242],[41,61],[214,61],[6,4],[74,218],[160,159],[160,141],[141,142],[232,143],[232,255],[142,39],[40,170],[170,172],[119,241],[246,28],[241,91],[244,205],[226,205],[273,110],[204,110],[274,91],[196,274],[119,274],[33,274],[169,122],[169,22],[169,36],[34,122],[257,122],[122,22],[122,36],[122,227],[122,230],[122,35],[122,231],[122,208],[22,206],[206,9],[183,67],[93,67],[149,217],[272,217],[45,75],[44,177],[274,177],[177,11],[104,163],[242,271],[55,235],[150,185],[119,111],[125,111],[238,111],[238,203],[29,203],[69,203],[119,203],[219,203],[163,212],[187,26],[196,79],[119,211],[219,211],[66,211],[30,211],[16,8],[8,148],[119,126],[158,165],[230,83],[6,5],[143,146],[158,249],[266,264],[264,123]],"R":[["Abheri",20,0],["Abhogi",22,0],["Ahiri",20,0],["Ananda Bhairavi",20,0],["Andolika",22,0],["Arabhi",29,0],["Asaveri",8,0],["Atana",29,0],["Bageshri",22,0],["Bahudari",28,0],["Balahamsa",20,0],["Bangala",29,0],["Begada",29,0],["Behag",28,0],["Bhairavi",20,0],["Bhavapriyā",44,1],["Bhooshaavali",64,0],["Bilahari",29,0],["Bindumalini",16,0],["Bowli",15,0],["Brindavana saranga",22,0],["Brindavani",22,0],["Chakravakam",16,1],["Chalanāṭa",36,1],["Chārukesi",26,1],["Chenjurutti",22,0],["Chintamani",56,0],["Chitharanjani",22,0],["Chitrāmbari",66,1],["Darbar",22,0],["Darbari Kanada",20,0],["Devagandhari",29,0],["Devamanohari",22,0],["Devamritavarshini",22,0],["Dhanyasi",8,0],["Dharmavati",59,1],["Dhāthuvardhani",69,1],["Dhavaḻāmbari",49,1],["Dhenuka",9,1],["Divyamaṇi",48,1],["Dwijavanthi",28,0],["Gamanashrama",53,1],["Gambhira Nattai",36,0],["Gānamūrti",3,1],["Gāngeyabhuśani",33,1],["Garudadhwani",29,0],["Gavāmbhodi",43,1],["Gāyakapriyā",13,1],["Ghanta",20,0],["Gowla",15,0],["Gowlipantu",15,0],["Gowrimanohari",23,1],["Gundakriya",15,0],["Gurjari",15,0],["Hamir Kalyani",65,0],["Hamsadhwani",65,0],["Hamsanadam",60,0],["Hamsanandi",53,0],["Harikambhoji",28,1],["Hātakāmbari",18,1],["Hemavati",58,1],["Hindolam",20,0],["Hindolavasantham",20,0],["Huseni",22,0],["Ishamanohari",28,0],["Jaganmohini",15,0],["Jalārnavam",38,1],["Janaranjani",29,0],["Jayamanohari",22,0],["Jayantasena",22,0],["Jayantashree",20,0],["Jhalavarali",39,1],["Jhankāradhvani",19,1],["Jhinjoti",28,0],["Jingala",20,0],["Jonepuri",20,0],["Jyoti svarupini",68,1],["Kaanada",22,0],["Kadanakutuhalam",29,0],["Kalyani",65,1],["Kamala Manohari",27,0],["Kambhoji",28,0],["Kanakāngi",1,1],["Kannada",29,0],["Kannada Bangala",15,0],["Kannada Gowla",15,0],["Kāntāmaṇi",61,1],["Kapi",22,0],["Kapinarayani",28,0],["Karnataka Kapi",22,0],["Kathanakuthuhalam",29,0],["Kedaragaula",28,0],["Kedaram",28,0],["Keeravani",21,1],["Khamas",28,0],["Kharaharapriya",22,1],["Kiranavali",28,0],["Kokiladhvani",28,0],["Kokilapriyā",11,1],["kokilavarali",28,0],["Kōsalam",71,1],["Kuntalavarali",28,0],["Kurinji",28,0],["Lalitha",15,0],["Latāngi",63,1],["Madhava Manohari",22,0],["Madhyamavati",22,0],["malahari",15,0],["Malavi",28,0],["Malayamarutham",16,0],["Mānavati",5,1],["Manirangu",22,0],["Manji",20,0],["Manohari",22,0],["Māraranjani",25,1],["Maund",20,0],["Mayamalavagowla",15,1],["Mishra Harikambhoji",28,0],["Mohanam",28,0],["Mukhari",22,0],["Nadanamakriya",15,0],["Nadatarangini",22,0],["Nagagandhari",20,0],["Nāganandini",30,1],["Nalinakanthi",27,0],["Nāmanārāyaṇi",50,1],["Narayanagowla",28,0],["Nāsikābhūśaṇi",70,1],["Nattai",36,0],["Natabhairavi",20,1],["Nātakapriyā",10,1],["Natanarayani",29,0],["Nattakurinji",28,0],["Navanītam",40,1],["Navarasa Kannada",28,0],["Nayaki",22,0],["Neelambari",29,0],["Nītimati",60,1],["Padi",15,0],["Pantuvarali",51,1],["Paras",15,0],["Pāvani",41,1],["Phalamanjari",22,0],["Poorna Shadjam",20,0],["Poorvikalyani",53,0],["Pratapavarali",28,0],["Punnaga Varali",8,0],["Purnachandrika",29,0],["Purvi",15,0],["Rāgavardhini",32,1],["Raghupriyā",42,1],["Rāmapriyā",52,1],["Ranjani",59,0],["Rasali",4,0],["Rasikapriyā",72,1],["Ratnāngi",2,1],["Ravichandrika",28,0],["Reetigowla",22,0],["Revati",2,0],["Riśabhapriyā",62,1],["Rūpavati",12,1],["Sahana",28,0],["Saindhavi",22,0],["Sālagam",37,1],["Sama",28,0],["Śāmaḻāngi",55,1],["Śanmukhapriyā",56,1],["Saranga",65,0],["Sarasāngi",27,1],["Saveri",15,0],["Senāvati",7,1],["Senchurutti",28,0],["Shaḍvidamārgini",46,1],["Shankarabharanam",29,1],["Śubhapantuvarāḷi",45,1],["Shuddha Dhanyasi",22,0],["Simhavahini",29,0],["Simhendramadhyamam",57,1],["Sindhu Bhairavi",8,0],["Sindhu Kannada",28,0],["Sowrashtram",17,0],["Sriraga",22,0],["Sriranjini",22,0],["Sruti Ranjani",61,0],["Sucharitrā",67,1],["Suddha Saveri",29,0],["Suddha Vasantha",29,0],["Śūlini",35,1],["Surutti",28,0],["Sūryakāntam",17,1],["Suvarnāngi",47,1],["takka",15,0],["Tanarupi",6,1],["Thodi",8,1],["Udayaravichandrika",22,0],["Umaabharanam",28,0],["Vāchaspati",64,1],["Vāgadhīśvari",34,1],["Vakulabharanam",14,1],["Valaji",16,0],["Vanaspati",4,1],["Varali",39,0],["Varuṇapriyā",24,1],["Vasantha",17,0],["vijayashree",47,0],["Vijayashri",47,0],["Viśvambari",54,1],["Yadukulakamboji",28,0],["Yāgapriyā",31,1],["Yamuna Kalyani",65,0],["Suposhini",0,0],["Ragamalika",0,0],["Mandari",0,0],["Karnataka Behag",0,0],["Rudrapriya",0,0],["Dhanashree",0,0],["Shuddha Sarang",0,0],["Nagasvaravali",0,0],["Amritavarshini",0,0],["Darbari",0,0],["Bageshree",0,0],["Vridaavani Sarang",0,0],["Abhogi Kanada",0,0],["Madhumad Sarang",0,0],["Bhimpalasi",0,0],["Jog",0,0],["Charukeshi",0,0],["Kafi",0,0],["Malkauns",0,0]],"C":[["Ee Vasudha",253,161],["Paraloka Sadhaname",253,144],["Sugunamule Cheppukonti",253,22],["Emi Jesithe",253,193],["Paramukham Elara",253,188],["Raga Ratna Malikache",253,157],["Tulasi Bilva",253,91],["Nannu Palimpa",253,118],["Srikantha Enagishtu",161,77],["Rama Rama Rama",113,136],["Angarakam Ashrayamyaham",122,188],["Intamodi Seya",240,167],["Nidu Murtini",147,132],["Aparadhamulanniyu",153,104],["Brovavamma Tamasame",199,112],["Sri Kamalambike",208,193],["Inta Kante Kavalena",153,83],["Ninnu Juchi",84,146],["Karunimpa",240,161],["Teratiyagarada",253,50],["Abhimānamenneḍu",153,12],["Marivere Gathi",199,3],["Manamu Leda",253,54],["Manasuloni",253,61],["Sharanu Sharanu",12,171],["Emandune Muddu Balamani",43,119],["Paripovalera",154,17],["Thullumada Vetkai",19,57],["Vanajakshi Ro",173,79],["Evarani",253,33],["Shakaracharyam",206,173],["Karubaru",253,119],["Venkatasaila Vihara",208,54],["Adiyokka Yugamu",84,81],["Parulanna Matta",43,87],["Merusamana",253,116],["Hecharikaga",253,207],["Ninnuvinaga Mari",199,144],["Himachala Tanaya",199,3],["Na Jivadara",253,17],["Samayamide Rara",153,13],["Mariyada Teliyakane",84,188],["Vidulaku Mrokkeda",253,116],["Enduku Nirdaya",253,58],["Ne Jesina Neramu",153,147],["Ni Padamule",153,14],["Ilalo Pranatartihara",253,7],["Palimchu Kamakshi",199,106],["Vani Pondu",43,77],["Kamalakshi",87,81],["Mundu Venaka",253,29],["Akshaya Linga Vibho",122,173],["Karuna Joodu Ninnu",199,181],["Ososi",117,119],["Vaddante Vintiva",88,139],["Samayamide",153,13],["Sanatana Parama",253,142],["Śaṅkarī Nīvē",208,12],["Ēṭi Janmamidi",253,201],["Laavanya Rama Kannul Ara",253,143],["Muttavadura",35,169],["Telisenura",35,169],["Mora Topu",84,161],["Pusadaramu",57,193],["Narimani",43,94],["Yala Padare",84,12],["Janani Ninnuvina",208,157],["Sri Ganapathi",253,180],["Ramanannu",253,58],["Siva Siva Siva Ena Radha",253,139],["Tatvameruga",253,45],["Anathudanu Ganu",253,74],["Ninnuvina",253,134],["Dhurmaarga charaadhamulanu",253,152],["Raminchu",253,210],["Melukovayaa",253,19],["Nidhi Chala Sukhama",253,79],["Intha Sowkhyamani",253,87],["Intha Chalamu",265,12],["Himadri Sute",199,79],["Nannu Brovu",199,103],["Nenarunchinanu",253,108],["Rama Nee Samanamevaru",253,95],["Nijamarmamulanu",253,195],["Brova Bharama",253,9],["Sri Narada",253,77],["Sri Raghuvara",253,14],["Pattakura",192,3],["Vadiga Gopaluni",84,118],["Vatapi Ganapathim",122,55],["Rama Ninne",253,63],["Sarasa Samadana",253,88],["kaddhanuvaariki",253,193],["meevalla guNadOshham",253,87],["Rama Ninnu Nammina",253,118],["raamanuku mannan muDi",18,61],["rAmanait-taruvAi",18,178],["Ni Nama Roopamulaku",253,180],["Bantureeti Kolu",253,56],["pañcamātaṅgamukha gaṇapati",122,107],["Pavanathmaja",122,128],["Raghuvamsha Sudha",153,90],["Aparama Bhakthi",253,139],["O Rangasayi",253,81],["Biranabrova Ide",253,79],["Tiruvatriyur Thyagarajan",52,7],["Sri Kalahastisa",122,63],["Kamakshi",199,201],["Patiki Haritire",253,188],["Ninnu Kori",173,118],["Suryamurte",122,180],["maakElaraa vicaaramu",253,156],["Manasa Sri Ramachandruni",253,64],["Vasudevayani",253,79],["Chetasri Balakrishnam",122,40],["Thaye Yashodha",137,193],["Nagumomu Ganaleni",253,0],["Sri Satyanarayanam",122,174],["Brochevarevare",253,182],["Nadha Sudharasam",253,5],["Ninnada Nela",253,83],["Sri Kamakshi Katakshi",208,203],["Modi Jesavelara",154,94],["Enna Punniyam",197,63],["Thillana (Purnachandrika)",173,147],["Sami Ninnekori",82,193],["Vinayaka Ninuvina",49,55],["Jagadananda Karaka",253,128],["Etavunara",253,79],["Mama Kuleswaram",55,193],["Kapali",150,118],["Ramachandram Bhavayami",122,203],["Baro Krishnayya",72,115],["Sakuna Nirguna",191,87],["Appan Avatharitha",150,95],["Vishveshwar Darshan",216,178],["Inni Enna Pechu",207,161],["Chalamela",240,29],["Ananda Natam Aduvar",132,144],["Palukavemi Na",253,147],["Amba Kamakshi",199,14],["Vihara Manasa Rame",216,87],["Valaci Vacciyunna",82,211],["Shri Maha Ganapate",136,1],["Samagana Lole",55,61],["Vara Narada Narayana",253,205],["Sattaleni Dinamulu Vaccena",253,123],["Chakkani Raja Margamu",253,95],["Paraku Nikelara Rama",253,96],["Karuna Samudra Nanu",253,31],["Kapi Madhuripa",65,87],["Ezhumalai Meedu Irukkum Perumane",235,25],["Evvari Bodhana",153,1],["Ramanatham Bhajeham",122,139],["Kamalambam Bhaja Re",122,79],["Pakkala Nilabadi",253,95],["Idadhu Padam Thooki",150,94],["Sri Maha Ganapathiravathu Mam",122,49],["Viriboni",139,14],["Na Moralakimpa",253,31],["Ela Ni Dayaradu",253,7],["neevaaDa nE gaana",253,167],["Endu Daginado",253,193],["Entani Ne",253,119],["Etu Nammina",153,169],["NIravadhi Sukhada",253,156],["Dinamani Vamsa",253,58],["Tulasi Dalamulace",253,116],["Yagnadulu Sukhamanu",253,68],["Sharanam Sharanam Endrane",18,180],["Manasu Swadheenamaina",253,173],["Kaana Vendum Laksham Kangal",18,188],["Sarvam Brahmamayam",188,73],["sArasAkSa paripAlaya",216,139],["Ksheenamai Tiruga",253,119],["Gopananda",216,16],["rAvE himagiri kumArI",199,193],["Gajavadana Karuna",150,182],["Sarojadala Netri",199,173],["Harihara Putram",122,203],["payyedapai mIda",84,120],["naadha vindhu kalaadhi",19,171],["Sarasijakshi",180,135],["Kamalaptakula",253,20],["Vachamagocharundani",124,7],["Tyagaraja Yoga Vaibhavam",122,3],["Mosamaya",84,2],["Rama Rama Pranasakhi",84,14],["Smara Sundaranguni",43,140],["Sakhi Prana",43,171],["Kurvel Pazhitha",19,106],["Paraloka Bhayamu",253,212],["Rama Ika Nannu",153,161],["Marakatamanivarna",253,201],["Nadupai",253,106],["Maayanai",13,181],["Kantimati Karuna",206,79],["Sri Kamalambike Sive",122,181],["Ithanai Thulambaramai",121,34],["Sunta Sepu Dani",84,173],["Kontegadu Muvvagopala",84,188],["Nee Matale Mayanura",154,144],["Muttavaddura",35,13],["Entani ne delupudura",206,94],["O Jagadamba",199,3],["naaDaaDina maaTa",253,67],["pAhi mAM ratnAcala nAyaka",122,119],["aa daya shree",253,2],["bhOgeenDra shaayinaam",216,101],["un padam maravEnammA",10,79],["Sami Ninne Kori",76,181],["Sri Maha Ganapathim",122,49],["Sarasiruhanana",253,119],["Ide Bhagyamu",253,83],["Manasu Vishaya",253,132],["Konniyada Tharama",51,198],["Viraja Turaga",253,10],["Apadooruku",154,94],["Sirsirakkumeni (Thirupugazh)",19,-1],["Thillana in Behag",93,13],["Deva Deva Kalayamide",216,116],["Teliyaleru Rama",253,38],["Sri Ramam",122,126],["Tali Ninnunera",199,79],["Marubalka",253,182],["Vadanyeshwaram Bhajeham",122,31],["Maravakave O Manasa",153,164],["Kanna Tandri Napai",253,32],["Solla Vallayo",209,-1],["Ennaga Manasuku Rani",253,136],["Giriraja Suta Tanaya",253,11],["Vidhulaku Mrokkeda",253,116],["Nee Bhajana Gana",253,135],["Dharini Telusukonti",253,185],["Koluvamarakatha",253,193],["Kori Sevimpa",253,95],["Paripalaya Paripalaya",253,157],["Upacharamu",253,14],["Begada Varnam",265,12],["Nenendu Vedukudura",253,213],["Neelayathakshi",199,140],["Ekkalathilum",222,144],["Emani Ne",208,119],["Seethavara Sangeetha",253,31],["Sri Rajagopala",122,169],["Kuvalayākṣirō",84,50],["Neyyamuna",89,48],["Adhi Nipai Marulu",43,209],["Māmava Paṭṭābhirāma",122,111],["Ninnekori",253,77],["Thyagaraja Palaya",122,49],["Bhuvini Daasudane",253,182],["Arunachala Natham",122,167],["Ramakatha",253,106],["smarane sukamu",253,67],["Mayamma",199,2],["Kanugonu",253,135],["Govardhana Giridhara Govinda",130,30],["Apudu Manasu",153,94],["vandarulvai muruga",150,32],["adhi neepai marulu",43,209],["Śeṣācala Nāyakaṃ Bhajāmi",122,201],["Entanucu Sairintunu",253,207],["Ambā Nannu Brōvavē",12,193],["Karuṇānidhiyē Tāyē",150,19],["Koniyāḍē Nāyeḍa",253,97],["Marubārī Tāḷalēnurā",154,94],["Aṃbhodheśviha",216,211],["Nand Ke Lālā",-1,87],["Jagadodharana",161,87],["Intanuchu Varimpa",253,52],["Pahimam Brhannayike",216,63],["En Manam",150,177],["Thaye Tripura",155,185],["Kandu Dhanyanade",71,13],["Azhagu Vadivai Vandhu",-1,-1],["Alarśara Paritāpam",216,188],["Thillana in Bilahari",16,17],["Sri Nathadi Guruguho",122,116],["Mahaganapathe Palayasumam",122,131],["Guni Janadi Nuta",122,53],["Unai Allal",150,79],["Yuktamu Gadu",253,181],["Somasundaram Bhajeham",122,186],["Sri Subramanyayo",122,193],["Sri Ramachandro Rakshathumam",122,182],["Dayai Puriya Tarunamide",182,119],["Karunai Deivame",102,178],["Ranjani Mridu Pankaja",229,211],["Niraimadhi Mugam",19,57],["Sarasijanabha",216,116],["Tyagarajaya Namaste",122,12],["Bhajare Re Chitta Balambikam",122,79],["Annapurne Visalakshi",122,164],["Sarasijanabha Sodari",122,122],["Balagopala",122,14],["Sri Rama Jayarama",253,207],["Apakara Nindai",19,22],["Ganapate Mahamate",122,79],["Kanjadalayatakshi",122,80],["Matangi Sri Rajarajeshwari",122,151],["Pannaga Shayana Padmanabha",122,106],["Kailasa Nathena",122,81],["Sri Rama Saraswati",122,127],["Ekamresha Nayike",122,185],["Paradevatha",122,34],["Swaminathena Samrakshitoham",122,20],["Thillana in Dwijavanthi",235,40],["Gananayakam",122,214],["Swaminatha Paripalayasumam",122,128],["Smaramyaham Sada Rahu",122,151],["Jambu Pathe Mam Pahi",122,209],["Pahimam Parvathi",122,118],["Sri Viswanatham",122,211],["Sri Krishnam Bhaja Manasa",122,193],["Panchashat Peeta Roopini",122,31],["Sri Venugopala",122,102],["Vanajaksha Ninne Kori",125,212],["Intha Kannanandam Emi",253,17],["Nee Allal Ini",55,77],["Yadavaraya",72,211],["Saramaina Matalento",216,13],["Dheem Ta Dhuniku",216,215],["Nāma Kusumamulacē Pūjiñcē",253,181],["Vinarada Na Manavi",253,31],["Kalaya Yashode Tava Balam",130,216],["Chede Buddhi Manura",253,7],["Kamakshi Ni Pada",199,207],["Renuka Devi",122,84],["Ethanai Sonnalum",207,169],["Nirupamana Sami",157,13],["Marubari Orvalene",43,171],["Kaalai Thooki",112,207],["Sadhinchane",253,5],["Sri Venkata Girisa",122,188],["Rama Jogi",24,94],["Aravinda Padamalar",10,87],["Thillana in Dhanashree",216,215],["Rara Mayinti",253,6],["Varadaraja Avava",122,44],["Orajoopu choocEDi nyaayamaa",253,85],["Ninnu Mincina Vaarevaraamma",157,132],["Vandenisamaham",125,55],["Marivere Dikkevvaru",153,104],["Idi Samayamu Brova Rada",125,130],["Edayya Gati",81,23],["Kuvi Azhaitthal Kural Koduppan",261,199],["Ramate Yamuna Pulina",65,158],["Tillana (Sindhu Bhairavi)",235,178],["Endaro Mahanubhavulu",253,181],["Samajavaragamana",253,61],["Palukutache Phalamemi",153,142],["Ayakalaikellam Arasiye",21,118],["Indariki Abhayambu",14,117],["Anugalavu Chinte",161,1],["Paluke Bangaramayena",24,3],["Raghu nandana",253,91],["Nagumomu Galavani",253,106],["Ramachandraya",24,102],["Bālē Bālēndu Bhūṣaṇi",253,157],["Bhajana Parulakēla",253,188],["Śrī Māninī Manōhara",253,143],["Anupama Guṇāmbudhi",253,7],["Devadeva Jagadīśvara",216,144],["Ma ramanan",150,61],["dEvi brOva samayaamidE",199,26],["Eṭula Brōtuvō",253,22],["Shankari Shankuru",199,169],["Ammaravamma",253,79],["Sri Kamalambikayam",122,161],["Erā Tagunaṭarā",43,91],["shObhillu saptaswara",253,65],["Palayamam Deva Paravathi Janana",216,147],["brovasamayamide ramayya",53,51],["shrI krSNam bhajarE",122,160],["Sri Ekaamra Naatham Bhajeham",122,144],["viDajaaladhuraa",253,67],["Enna punyam cheithayo",197,63],["Koniyadina na pai",265,81],["Mohanakara muthukumara",81,137],["Oori Vareni",43,188],["Nijagadasa yadunandane",65,178],["bhakthi biccha miyyavE",253,173],["sadA ninnE sharaNaNTini",202,180],["naarada guruswaami",253,29],["Mara Jananim Asraye",131,130],["ninnE nera namminAnurA",253,139],["maati maatiki",253,118],["eTlainA cEsukO",14,2],["raamacandra nee daya",253,188],["Emaanadicchevo",253,161],["Mummurtulu",253,7],["srI ramya chitthaalankaara",253,68],["Enta Rani",253,58],["Vanajakshi Ninne",147,79],["Chera Ravademira",253,157],["paahi jagajjanani",216,196],["Kannulara Kantini",269,34],["Mari Mari Ninne",253,81],["ITu sAhasamula",216,162],["Ninyako Ninna",161,21],["Shivanai Ninaindhavar",150,61],["Chandrashekhara Isha",12,178],["Evarani Nirṇayiñcirirā",253,33],["Kalitheera Vandarul",81,193],["Koluvaiyunnade",253,14],["Azhi Mazhai Kanna",13,201],["Kommaro Vaniki",43,94],["Ayi Murali Mukunda",-1,171],["Kaliyugadalli",161,171],["Ongi Ulagalanda",-1,178],["Haribhajan Komana",-1,178],["Raghuvara Nannu",253,139],["Saraguna Palimpa",157,91],["Paridhana Micchithe",153,17],["Karunai Seivan Entu",62,207],["Shri Shankara",106,217],["ehi annapurne sannidhehi",122,146],["Kamalambikayai",122,81],["maguvā ninnēkōri",240,126],["vinayakuni valenu",253,106],["Ekadantam Bhajeham",122,17],["Sogasuga Mridanga",253,182],["Sudhamayi Sudhanidhi",120,218],["Sri Valli Devasenapathe",150,129],["Va Muruga Va",202,12],["Yadavaraya",161,211],["Parkadal Alaimele",254,211],["Ananda natana prakasham",122,92],["brhaspatE tArApatE brahmajAtE",122,7],["adi neepai",43,209],["Amba Neelambari",230,136],["Mahalakshmi Karunarasa Lahari",122,105],["Evaricchirira",253,106],["Soundara Rajam Ashraye",122,20],["Kaligiyunte",253,93],["Sri Parthasarathy",122,175],["Brocevarevarura",125,94],["Sukhi Evvaro",253,77],["Manavinaalakincha Raadate",253,124],["Rangapura vihara",122,20],["Vazhi maraitirukkude",56,132],["Marugelara",253,70],["Shri Nilotpala Nayike",122,157],["Tyagaraja Mahadvajaroha",122,181],["entō prēmatōnu",93,9],["Adamodi galade",253,24],["Marakoti Koti Lavanya",122,5],["Krishna Nee Begane",275,209],["Sangeetha Bhushanam",124,1],["Vinatā Suta Vāhana",253,69],["Gitarthamu",253,188],["Sri Subramanyaya Namaste",122,81],["jalajākṣi ninnēḍabāsi",100,55],["Entanerchina",253,194],["Meenakshi Me Mudam Dehi",122,144],["Nilakantham Bhajeham",122,91],["Sri Balasubramanya",122,17],["Nada thanumanisam",253,27],["Giripai Nelakona",253,161],["Amba Nee Mathi Sallaga",77,3],["Vandanamu",238,196],["Brindavana Lola Govinda",253,193],["Bhajana Seyave",12,92],["Ehi Manmathakoti",238,182],["Lambodharam Avalabe",125,81],["Marachitivemo",125,144],["Na Moralanu",253,5],["Ra Ra Sita Ramani",253,62],["Saroruhasana",216,139],["Sri Ramachandra Padabje",125,211],["Tappi Bratiki Pova",253,193],["Tyagarajam Bhajare Re",122,207],["Vaddani Ne",157,87],["Vanajasana",208,181],["Vinana Asakoni Yunnanu Ra",253,145],["Krupaya Palaya",216,24],["SubrahmaNyEna",122,175],["Vallee Nayaka",120,166],["Srinivasa Thiruvenkata",150,57],["entō prēmatō",265,188],["Neerajakshi kamakshi",122,61],["Swara Ragasudha",253,173],["Nilotpalambam Bhajare",122,157],["Narada Gana",253,7],["Dorakuna Ituvanti Seva",253,17],["Ni Verakula",253,12],["Kadalagi",234,14],["Dasukova",253,193],["Ramarama Bhairavi Padam",84,14],["Tanayunibrova",253,14],["Buddhi Radu",253,173],["Tiruppugazh (Huseni)",19,63],["Sari Evvare",253,161],["Tulasamma",253,31],["Tolijanma",253,17],["Enta Nerchina",253,169],["Ne Dayache",253,207],["Ka Va Va",150,201],["Dhyaname Varamaina",253,34],["Mohana Rama",253,118],["Kamalambikayam",122,161],["Sari Evvare Ma Janaki",253,161],["Raghupate Rama",253,161],["Manasaa Etulortun",253,109],["Ganamurte",253,43],["Palukutenela",14,0],["O Rajivaksha",253,5],["satatam tAvaka",216,95],["Divakara Tanujam",122,207],["anandha naTam aaDuvar",132,144],["Emi Neramu",253,173],["Emaatalaadina",84,207],["paripUrNa kAma bhAvamuna",253,144],["jAlandhara supIThastitE",120,199],["Jaya Jaya Swamin",130,128],["Kanakangaka Sukha Guha",81,82],["Tharunam Ithe",81,155],["Pariyachakama",253,200],["Evarito Ne Delpudu",253,110],["Vadivei Muruga",-1,192],["Vandarul Nee Taa",81,170],["Enduku Daya Radu",253,193],["Ne Mora Pettite",253,160],["Naada Nilai",81,47],["Muddumomu Elagu",253,189],["Alalagada",81,59],["Phanipati sayee",253,72],["Singara kumari",81,202],["Manasa Sri Raamuni",253,114],["Kalankathe",81,149],["Evvare Ramayya",253,44],["Paramathmudu",253,197],["Paramukhamadeno",81,187],["Arul Seyya",81,154],["Karudhiyadhu Ellam",135,60],["GhanaNaya",81,159],["Maamava Ashrita",216,15],["Gaanaamudam",81,163],["Ka Guha Shanmukha",81,100],["Sama Gana Lola",81,28],["Kaarunya",81,37],["Paramananda",81,206],["Kandha",81,165],["Sukhakara",81,36],["Gaanamuda Paanam",81,76],["Sukumara Vela",128,184],["Andharanga Bakthi",81,172],["Kanaka Mayoora",81,66],["Sami Idhe Nalla Samayam",81,133],["Anjaade Nenjamee",81,141],["Ettanai Ettanai",45,46],["Isaikada",128,39],["En Maname",81,125],["Gajavadhana",85,193],["Sogasu Chooda",253,85],["Nenarunchara",253,176],["Shri Guruna Palitosmi",122,138],["Sri Dakshinamurte",122,173],["Nadopasana",253,12],["Bare Panduranga",251,115],["Sri Ramachandra Kripalu",252,209],["Yarukkaghilum Bhayamaa",207,12],["Sumasaayaka",216,89],["Eppo Varuvaaro",56,75],["Ee Vasudha",253,161],["Kshitija Ramanam",122,31],["Amba Nilayatakshi Karunakatakshi",122,136],["Kanaka Shaila Viharini",199,146],["Sri Matrubhutam",122,83],["Muripemu Kalige",253,119],["Guruleka Etuvanti",253,51],["Muddugare Yashoda",14,102],["Maithrim Bhajata",31,209],["Aaguner Parashmoni Chhoao Praane",164,14],["Dhana Dhanya Pushpa Bhara",48,-1],["Vande Meenakshi Twam",122,173],["calamEla jEsEvayya",118,132],["Upamugana",192,207],["Enta muddo",253,18],["Nindhathi Chandhana",65,30],["viDamu sEyavE",253,95],["paramapavana raama",157,144],["Natajana paripala",253,177],["Himagiri kumari",122,150],["Sankalpam ettido",153,95],["Durmarga charadhamula",253,152],["Enduku Peddala",253,173],["Lalitē Kāñci Nagara Nivāsinī",15,14],["Chinthaya ma kanda",122,14]],"I":[[55,[55,93,37],-1,-1,0,1960,"AIR Announcement",""],[55,[55,93,37],161,0,0,1960,"",""],[55,[55,93,37],144,-1,0,1960,"Poorvikalyani — Alapana",""],[55,[55,93,37],144,1,0,1960,"",""],[55,[55,93,37],22,-1,0,1960,"Chakravakam — Alapana",""],[55,[55,93,37],22,2,0,1960,"",""],[55,[55,93,37],193,-1,0,1960,"Thodi — Alapana",""],[55,[55,93,37],193,3,0,1960,"",""],[55,[55,93,37],188,-1,0,1960,"Surutti — Alapana",""],[55,[55,93,37],188,4,0,1960,"",""],[113,[113],157,-1,1,1964,"Reetigowla — Alapana Sketch",""],[113,[113],157,5,1,1964,"",""],[113,[113],91,-1,1,1964,"Kedaragaula — Alapana",""],[113,[113],91,6,1,1964,"",""],[113,[113],118,-1,1,1964,"Mohanam — Alapana",""],[113,[113],118,7,1,1964,"",""],[113,[113],77,-1,1,1964,"Kanada — Alapana",""],[113,[113],77,8,1,1964,"",""],[113,[113],136,9,1,1964,"",""],[113,[113],188,-1,1,1964,"Surutti — Alapana",""],[113,[113],188,10,1,1964,"",""],[219,[219,221],167,11,2,1964,"",""],[219,[219,221],132,12,2,1964,"",""],[219,[219,221],104,-1,2,1964,"Lathangi — Alapana",""],[219,[219,221],104,13,2,1964,"",""],[219,[219,221],112,14,2,1964,"",""],[219,[219,221],193,-1,2,1964,"Thodi — Alapana",""],[219,[219,221],193,15,2,1964,"",""],[219,[219,221],83,16,2,1964,"",""],[219,[219,221],-1,-1,2,1964,"Tani Avarthanam",""],[219,[219,221],146,17,2,1964,"",""],[149,[149,260],161,18,3,1965,"",""],[149,[149,260],50,19,3,1965,"",""],[149,[149,260],12,-1,3,1965,"Begada Alapana",""],[149,[149,260],12,20,3,1965,"",""],[149,[149,260],3,-1,3,1965,"Anandabhairavi Ragam",""],[149,[149,260],3,21,3,1965,"",""],[149,[149,260],54,22,3,1965,"",""],[149,[149,260],61,23,3,1965,"",""],[149,[149,260],171,-1,3,1965,"Senchurutti Alapana",""],[149,[149,260],171,24,3,1965,"",""],[149,[149,260],119,25,3,1965,"",""],[149,[149,260],17,-1,3,1965,"Bilahari Alapana",""],[149,[149,260],17,26,3,1965,"",""],[149,[149,260],57,27,3,1965,"",""],[149,[149,260],188,-1,3,1965,"Surutti Alapana",""],[219,[219,221],79,28,4,1963,"",""],[219,[219,221],33,29,4,1963,"",""],[219,[219,221],173,30,4,1963,"",""],[219,[219,221],119,31,4,1963,"",""],[219,[219,221],-1,-1,4,1963,"Tani Avarthanam",""],[219,[219,221],54,32,4,1963,"",""],[219,[219,221],81,33,4,1963,"",""],[219,[219,221],146,17,4,1963,"",""],[219,[219,221],87,34,4,1963,"",""],[149,[149],79,-1,5,0,"Tuning",""],[149,[149],79,28,5,0,"",""],[149,[149],116,35,5,0,"",""],[149,[149],207,36,5,0,"",""],[149,[149],144,37,5,0,"",""],[149,[149],3,38,5,0,"",""],[149,[149],17,39,5,0,"",""],[149,[149],111,-1,5,0,"RTP",""],[149,[149],13,40,5,0,"",""],[149,[149],188,41,5,0,"",""],[149,[149],-1,-1,5,0,"Concluding Announcement",""],[171,[171,255],116,42,6,0,"",""],[171,[171,255],58,43,6,0,"",""],[171,[171,255],147,44,6,0,"",""],[171,[171,255],14,45,6,0,"",""],[171,[171,255],7,46,6,0,"",""],[171,[171,255],106,47,6,0,"",""],[171,[171,255],77,48,6,0,"",""],[219,[219,221],81,49,7,1963,"",""],[219,[219,221],29,50,7,1963,"",""],[219,[219,221],173,51,7,1963,"",""],[219,[219,221],181,52,7,1963,"",""],[219,[219,221],119,53,7,1963,"",""],[219,[219,221],139,54,7,1963,"",""],[219,[219,221],13,55,7,1963,"",""],[219,[219,221],188,-1,7,1963,"Surutti — Alapana",""],[171,[171,143,93],142,56,8,1960,"",""],[171,[171,143,93],12,57,8,1960,"",""],[171,[171,143,93],14,45,8,1960,"",""],[171,[171,143,93],201,58,8,1960,"",""],[171,[171,143,93],143,59,8,1960,"",""],[171,[171,143,93],147,-1,8,1960,"Tillana",""],[171,[171,143,93],169,60,8,1960,"",""],[171,[171,143,93],87,34,8,1960,"",""],[219,[219,221],169,61,9,1960,"",""],[219,[219,221],81,33,9,1960,"",""],[219,[219,221],87,34,9,1960,"",""],[219,[219,221],161,62,9,1960,"",""],[219,[219,221],193,63,9,1960,"",""],[219,[219,221],94,64,9,1960,"",""],[219,[219,221],12,65,9,1960,"",""],[219,[219,221],146,17,9,1960,"",""],[219,[219,267],157,66,10,1969,"",""],[183,[183],180,67,11,1967,"",""],[183,[183],58,68,11,1967,"",""],[183,[183],139,69,11,1967,"",""],[183,[183],45,70,11,1967,"",""],[183,[183],74,71,11,1967,"",""],[183,[183],134,72,11,1967,"",""],[183,[183],143,59,11,1967,"",""],[183,[183],152,73,11,1967,"",""],[183,[183],210,74,11,1967,"",""],[183,[183],19,75,11,1967,"",""],[183,[183],79,76,11,1967,"",""],[183,[183],87,77,11,1967,"",""],[183,[183],-1,-1,11,1967,"Mangalam",""],[272,[272],12,78,12,1932,"",""],[272,[272],-1,-1,12,1932,"Ghana Raga Thanamalika",""],[272,[272],79,79,12,1932,"",""],[272,[272],103,80,12,1932,"",""],[272,[272],108,81,12,1932,"",""],[272,[272],95,82,12,1932,"",""],[272,[272],195,83,12,1932,"",""],[272,[272],9,84,12,1932,"",""],[272,[272],77,85,12,1932,"",""],[272,[272],14,86,12,1932,"",""],[272,[272],173,-1,12,1932,"Mahima Theliya",""],[272,[272],3,87,12,1932,"",""],[272,[272],94,64,12,1932,"",""],[272,[272],87,-1,12,1932,"Viruttam (Pasuram) — Kulam Tharum",""],[272,[272],118,88,12,1932,"",""],[272,[272],193,-1,12,1932,"Agre Krtva",""],[244,[244],55,89,13,0,"",""],[244,[244],63,90,13,0,"",""],[244,[244],79,76,13,0,"",""],[244,[244],88,91,13,0,"",""],[244,[244],193,92,13,0,"",""],[244,[244],87,93,13,0,"",""],[244,[244],118,94,13,0,"",""],[244,[244],61,95,13,0,"",""],[244,[244],188,-1,13,0,"KadalKadintha",""],[244,[244],178,96,13,0,"",""],[244,[244],180,97,13,0,"",""],[183,[183],-1,-1,14,1986,"Intro",""],[183,[183],55,89,14,1986,"",""],[183,[183],56,98,14,1986,"",""],[183,[183],107,99,14,1986,"",""],[183,[183],-1,-1,14,1986,"bhaja govindam",""],[115,[115,255],-1,-1,15,1989,"Announcement",""],[115,[115,255],128,100,15,1989,"",""],[115,[115,255],90,101,15,1989,"",""],[115,[115,255],139,102,15,1989,"",""],[115,[115,255],9,84,15,1989,"",""],[115,[115,255],178,-1,15,1989,"Tharana",""],[115,[115,255],180,97,15,1989,"",""],[271,[271],81,103,16,2021,"",""],[271,[271],-1,-1,16,2021,"Intro",""],[271,[271],79,104,16,2021,"",""],[271,[271],7,105,16,2021,"",""],[271,[271],-1,-1,16,2021,"Beginnings",""],[271,[271],63,106,16,2021,"",""],[271,[271],-1,-1,16,2021,"Meeting TMK",""],[271,[271],201,107,16,2021,"",""],[271,[271],-1,-1,16,2021,"Seriousness",""],[271,[271],-1,-1,16,2021,"Neenyako (Ragamalika)",""],[271,[271],54,-1,16,2021,"Tilanna",""],[271,[271],188,108,16,2021,"",""],[101,[101,93,268],118,109,17,1961,"",""],[101,[101,93,268],139,102,17,1961,"",""],[101,[101,93,268],180,110,17,1961,"",""],[101,[101,93,268],156,-1,17,1961,"Ravichandrika — Alapana",""],[101,[101,93,268],156,111,17,1961,"",""],[101,[101,93,268],64,112,17,1961,"",""],[101,[101,93,268],79,-1,17,1961,"Kalyani — Alapana",""],[101,[101,93,268],79,113,17,1961,"",""],[101,[101,93,268],40,114,17,1961,"",""],[101,[101,93,268],193,-1,17,1961,"Thodi — Alapana",""],[101,[101,93,268],193,115,17,1961,"",""],[101,[101,93,268],0,116,17,1961,"",""],[101,[101,93,268],-1,-1,17,1961,"Tani Avarthanam",""],[101,[101,93,268],174,117,17,1961,"",""],[101,[101,93,268],81,-1,17,1961,"Kambhoji — Ragam",""],[101,[101,93,268],81,-1,17,1961,"Kambhoji — Thanam",""],[101,[101,93,268],81,-1,17,1961,"Kambhoji — Pallavi: Parimala Rangapathe, Mam Pahi (2 Kalai) — Ragamalika Swaras in Behag & Kanada",""],[171,[171,93,144],182,118,18,1964,"",""],[171,[171,93,144],147,44,18,1964,"",""],[171,[171,93,144],139,69,18,1964,"",""],[171,[171,93,144],58,43,18,1964,"",""],[171,[171,93,144],5,119,18,1964,"",""],[171,[171,93,144],79,76,18,1964,"",""],[171,[171,93,144],83,120,18,1964,"",""],[171,[171,93,144],203,121,18,1964,"",""],[171,[171,93,144],143,59,18,1964,"",""],[171,[171,93,144],14,-1,18,1964,"Rāgam Tānam Pallavi (Bhairavi)",""],[171,[171,93,144],94,122,18,1964,"",""],[171,[171,93,144],63,123,18,1964,"",""],[171,[171,93,144],87,34,18,1964,"",""],[171,[171,93,144],147,124,18,1964,"",""],[171,[171,93,144],13,40,18,1964,"",""],[171,[171,93,144],-1,-1,18,1964,"Mangalam",""],[114,[114,243,0,201,60],-1,-1,19,1973,"Announcement",""],[114,[114,243,0,201,60],193,125,19,1973,"",""],[114,[114,243,0,201,60],55,126,19,1973,"",""],[114,[114,243,0,201,60],128,127,19,1973,"",""],[114,[114,243,0,201,60],79,128,19,1973,"",""],[114,[114,243,0,201,60],193,129,19,1973,"",""],[114,[114,243,0,201,60],88,91,19,1973,"",""],[114,[114,243,0,201,60],118,130,19,1973,"",""],[114,[114,243,0,201,60],203,131,19,1973,"",""],[114,[114,243,0,201,60],188,4,19,1973,"",""],[114,[114,243,0,201,60],14,-1,19,1973,"Bhairavi — Ragam",""],[114,[114,243,0,201,60],14,-1,19,1973,"Bhairavi — Thanam",""],[114,[114,243,0,201,60],14,-1,19,1973,"Bhairavi — Pallavi (Shastaram Sada Bhajeham)",""],[114,[114,243,0,201,60],-1,-1,19,1973,"Tani Avarthanam",""],[114,[114,243,0,201,60],211,-1,19,1973,"Ragamalika — Ugabhoga (Viruttam)",""],[114,[114,243,0,201,60],211,132,19,1973,"",""],[114,[114,243,0,201,60],87,133,19,1973,"",""],[114,[114,243,0,201,60],95,134,19,1973,"",""],[114,[114,243,0,201,60],178,-1,19,1973,"Sindhubhairavi — Virutham",""],[114,[114,243,0,201,60],178,135,19,1973,"",""],[114,[114,243,0,201,60],211,-1,19,1973,"Ragamalika Virutham (Kedaragowla, Shanmukhapriya, Neelambari, Madhyamavathi)",""],[114,[114,243,0,201,60],180,97,19,1973,"",""],[171,[171,260,223,259,138],56,98,20,1971,"",""],[171,[171,260,223,259,138],173,51,20,1971,"",""],[171,[171,260,223,259,138],116,35,20,1971,"",""],[171,[171,260,223,259,138],161,136,20,1971,"",""],[171,[171,260,223,259,138],94,122,20,1971,"",""],[113,[113,244,268],29,137,21,1964,"",""],[113,[113,244,268],55,89,21,1964,"",""],[113,[113,244,268],144,138,21,1964,"",""],[113,[113,244,268],147,139,21,1964,"",""],[113,[113,244,268],14,140,21,1964,"",""],[113,[113,244,268],-1,-1,21,1964,"Tani Avarthanam",""],[113,[113,244,268],87,141,21,1964,"",""],[113,[113,244,268],173,-1,21,1964,"Thillana in Shankarabharanam",""],[113,[113,244,268],180,97,21,1964,"",""],[235,[235,274,144],211,142,22,0,"",""],[235,[235,274,144],1,143,22,0,"",""],[235,[235,274,144],61,144,22,0,"",""],[235,[235,274,144],205,145,22,0,"",""],[235,[235,274,144],123,146,22,0,"",""],[235,[235,274,144],95,147,22,0,"",""],[235,[235,274,144],96,148,22,0,"",""],[235,[235,274,144],31,149,22,0,"",""],[235,[235,274,144],177,-1,22,0,"RTP — Simhendramadhyamam",""],[235,[235,274,144],87,150,22,0,"",""],[235,[235,274,144],25,151,22,0,"",""],[235,[235,274,144],-1,-1,22,0,"Tiruppugazh Mangalam",""],[171,[171,144],1,152,23,1954,"",""],[171,[171,144],147,44,23,1954,"",""],[171,[171,144],139,153,23,1954,"",""],[171,[171,144],5,119,23,1954,"",""],[171,[171,144],3,21,23,1954,"",""],[171,[171,144],79,154,23,1954,"",""],[171,[171,144],108,81,23,1954,"",""],[171,[171,144],95,155,23,1954,"",""],[171,[171,144],94,156,23,1954,"",""],[4,[4,122],49,157,24,0,"",""],[119,[119,241,149,255],14,158,25,1962,"",""],[119,[119,241,149,255],31,159,25,1962,"",""],[119,[119,241,149,255],7,160,25,1962,"",""],[119,[119,241,149,255],29,50,25,1962,"",""],[119,[119,241,149,255],167,161,25,1962,"",""],[119,[119,241,149,255],193,162,25,1962,"",""],[119,[119,241,149,255],119,163,25,1962,"",""],[119,[119,241,149,255],-1,-1,25,1962,"tani avarthanam",""],[119,[119,241,149,255],157,66,25,1962,"",""],[119,[119,241,149,255],169,164,25,1962,"",""],[119,[119,241,149,255],180,97,25,1962,"",""],[244,[244],-1,-1,26,1987,"Introduction",""],[244,[244],-1,-1,26,1987,"Prelude",""],[244,[244],156,165,26,1987,"",""],[244,[244],166,-1,26,1987,"RTP",""],[244,[244],178,135,26,1987,"",""],[244,[244],75,-1,26,1987,"Tilana",""],[163,[163,212],-1,-1,27,2017,"Introduction",""],[163,[163,212],58,166,27,2017,"",""],[163,[163,212],116,167,27,2017,"",""],[163,[163,212],68,168,27,2017,"",""],[163,[163,212],180,169,27,2017,"",""],[163,[163,212],173,170,27,2017,"",""],[163,[163,212],-1,-1,27,2017,"Viruttam (Ragamalika)",""],[163,[163,212],188,171,27,2017,"",""],[163,[163,212],73,172,27,2017,"",""],[163,[163,212],180,97,27,2017,"",""],[116,[116],-1,-1,28,1956,"Tuning",""],[116,[116],188,10,28,1956,"",""],[116,[116],58,68,28,1956,"",""],[116,[116],139,173,28,1956,"",""],[116,[116],180,169,28,1956,"",""],[116,[116],119,174,28,1956,"",""],[116,[116],16,175,28,1956,"",""],[116,[116],193,176,28,1956,"",""],[116,[116],182,177,28,1956,"",""],[116,[116],173,178,28,1956,"",""],[116,[116],203,179,28,1956,"",""],[116,[116],14,-1,28,1956,"RTP",""],[116,[116],-1,-1,28,1956,"Ragamalika - Kannanidam Eduthu Solladi",""],[116,[116],120,180,28,1956,"",""],[116,[116],-1,-1,28,1956,"Ragamalika - Mudi Ondri (Pashuram)",""],[116,[116],171,181,28,1956,"",""],[116,[116],180,97,28,1956,"",""],[219,[219,221],135,182,29,1960,"",""],[219,[219,221],20,183,29,1960,"",""],[219,[219,221],173,51,29,1960,"",""],[219,[219,221],7,184,29,1960,"",""],[219,[219,221],3,185,29,1960,"",""],[219,[219,221],12,65,29,1960,"",""],[219,[219,221],2,186,29,1960,"",""],[219,[219,221],81,33,29,1960,"",""],[219,[219,221],14,187,29,1960,"",""],[219,[219,221],140,188,29,1960,"",""],[219,[219,221],171,189,29,1960,"",""],[219,[219,221],188,41,29,1960,"",""],[219,[219,221],106,190,29,1960,"",""],[219,[219,221],180,97,29,1960,"",""],[171,[171],135,182,30,1960,"",""],[171,[171],212,191,30,1960,"",""],[171,[171],161,192,30,1960,"",""],[171,[171],68,168,30,1960,"",""],[171,[171],58,43,30,1960,"",""],[171,[171],119,31,30,1960,"",""],[171,[171],201,193,30,1960,"",""],[171,[171],106,194,30,1960,"",""],[171,[171],12,20,30,1960,"",""],[171,[171],-1,-1,30,1960,"Tani Avarthanam",""],[171,[171],14,-1,30,1960,"Ragam Tanam — Bhairavi",""],[171,[171],14,-1,30,1960,"Pallavi — Mamadhura Meenakshi Amba Devi (Bhairavi)",""],[171,[171],94,122,30,1960,"",""],[171,[171],-1,-1,30,1960,"Slokam (Viruttam)",""],[171,[171],181,195,30,1960,"",""],[219,[219,221],79,-1,31,1962,"Kalyani — Ragam",""],[219,[219,221],79,196,31,1962,"",""],[219,[219,221],181,197,31,1962,"",""],[219,[219,221],34,198,31,1962,"",""],[219,[219,221],12,65,31,1962,"",""],[219,[219,221],14,187,31,1962,"",""],[219,[219,221],161,62,31,1962,"",""],[219,[219,221],173,199,31,1962,"",""],[219,[219,221],188,200,31,1962,"",""],[219,[219,221],144,201,31,1962,"",""],[219,[219,221],169,202,31,1962,"",""],[219,[219,221],119,53,31,1962,"",""],[219,[219,221],87,34,31,1962,"",""],[219,[219,221],-1,-1,31,1962,"Ragamalika — Kalyanollasa Seema (Sloka)",""],[119,[119,255],94,203,32,1962,"",""],[119,[119,255],3,204,32,1962,"",""],[119,[119,255],139,173,32,1962,"",""],[119,[119,255],67,205,32,1962,"",""],[119,[119,255],119,206,32,1962,"",""],[119,[119,255],167,161,32,1962,"",""],[119,[119,255],81,103,32,1962,"",""],[119,[119,255],2,207,32,1962,"",""],[119,[119,255],101,208,32,1962,"",""],[119,[119,255],14,-1,32,1962,". rāgam-tānam-pallavi (gōvindanaḍi mukundanaḍi enakkavar sondamaḍi)",""],[119,[119,255],-1,-1,32,1962,"tani avartana",""],[119,[119,255],-1,-1,32,1962,"announcements (in tamil)",""],[119,[119,255],79,209,32,1962,"",""],[119,[119,255],193,115,32,1962,"",""],[119,[119,255],-1,-1,32,1962,"mañju nigar (kāvaḍi cindu)",""],[119,[119,255],180,97,32,1962,"",""],[93,[93,95,143,145],181,-1,33,1965,"Tuning (in Sri Ragam)",""],[93,[93,95,143,145],181,210,33,1965,"",""],[93,[93,95,143,145],49,211,33,1965,"",""],[93,[93,95,143,145],12,-1,33,1965,"Begada — Ragam",""],[93,[93,95,143,145],12,57,33,1965,"",""],[93,[93,95,143,145],182,-1,33,1965,"Sriranjini — Ragam",""],[93,[93,95,143,145],182,118,33,1965,"",""],[93,[93,95,143,145],119,212,33,1965,"",""],[93,[93,95,143,145],83,-1,33,1965,"Kannada — Ragam",""],[93,[93,95,143,145],83,213,33,1965,"",""],[93,[93,95,143,145],143,59,33,1965,"",""],[93,[93,95,143,145],132,-1,33,1965,"Nattakurinji — Ragam",""],[93,[93,95,143,145],132,214,33,1965,"",""],[93,[93,95,143,145],-1,-1,33,1965,"Tani Avartanam",""],[93,[93,95,143,145],198,215,33,1965,"",""],[93,[93,95,143,145],10,216,33,1965,"",""],[93,[93,95,143,145],14,-1,33,1965,"Bhairavi — Ragam",""],[93,[93,95,143,145],14,-1,33,1965,"Bhairavi — Tanam",""],[93,[93,95,143,145],14,-1,33,1965,"Bhairavi — Pallavi (Misra Jathi Ata)",""],[93,[93,95,143,145],94,217,33,1965,"",""],[93,[93,95,143,145],-1,218,33,1965,"",""],[93,[93,95,143,145],13,219,33,1965,"",""],[93,[93,95,143,145],180,97,33,1965,"",""],[196,[196,93,255],116,220,34,1966,"",""],[196,[196,93,255],58,166,34,1966,"",""],[196,[196,93,255],38,221,34,1966,"",""],[196,[196,93,255],126,222,34,1966,"",""],[196,[196,93,255],79,223,34,1966,"",""],[196,[196,93,255],182,224,34,1966,"",""],[196,[196,93,255],31,225,34,1966,"",""],[196,[196,93,255],164,226,34,1966,"",""],[196,[196,93,255],203,121,34,1966,"",""],[196,[196,93,255],32,227,34,1966,"",""],[196,[196,93,255],201,-1,34,1966,"Varali — Ragam",""],[196,[196,93,255],201,-1,34,1966,"Varali — Tanam",""],[196,[196,93,255],201,-1,34,1966,"Varali — Pallavi: Saravanabhava Guhane, Shanmugane",""],[196,[196,93,255],-1,-1,34,1966,"Tani Avartanam",""],[196,[196,93,255],-1,228,34,1966,"",""],[196,[196,93,255],136,229,34,1966,"",""],[196,[196,93,255],87,34,34,1966,"",""],[113,[113,93,143],11,230,35,1967,"",""],[113,[113,93,143],116,231,35,1967,"",""],[113,[113,93,143],119,163,35,1967,"",""],[113,[113,93,143],135,232,35,1967,"",""],[113,[113,93,143],185,233,35,1967,"",""],[113,[113,93,143],193,234,35,1967,"",""],[113,[113,93,143],-1,-1,35,1967,"Tani Avartanam",""],[113,[113,93,143],95,235,35,1967,"",""],[113,[113,93,143],12,-1,35,1967,"Begada — Ragam",""],[113,[113,93,143],12,-1,35,1967,"Begada — Tanam",""],[113,[113,93,143],12,-1,35,1967,"Begada — Pallavi (Lokavana Chatura, Pahimam)",""],[113,[113,93,143],157,236,35,1967,"",""],[113,[113,93,143],207,36,35,1967,"",""],[113,[113,93,143],14,237,35,1967,"",""],[113,[113,93,143],180,97,35,1967,"",""],[219,[219,221,267],12,238,36,1968,"",""],[219,[219,221,267],83,16,36,1968,"",""],[219,[219,221,267],213,239,36,1968,"",""],[219,[219,221,267],140,240,36,1968,"",""],[219,[219,221,267],144,241,36,1968,"",""],[219,[219,221,267],119,242,36,1968,"",""],[219,[219,221,267],31,243,36,1968,"",""],[219,[219,221,267],169,244,36,1968,"",""],[219,[219,221,267],7,184,36,1968,"",""],[219,[219,221,267],50,245,36,1968,"",""],[219,[219,221,267],48,246,36,1968,"",""],[219,[219,221,267],81,33,36,1968,"",""],[219,[219,221,267],209,247,36,1968,"",""],[219,[219,221,267],171,189,36,1968,"",""],[219,[219,221,267],-1,-1,36,1968,"Viruttam — Ragamalika",""],[219,[219,221,267],111,248,36,1968,"",""],[219,[219,221,267],180,97,36,1968,"",""],[171,[171,115],77,249,37,1969,"",""],[171,[171,115],49,250,37,1969,"",""],[171,[171,115],182,251,37,1969,"",""],[171,[171,115],167,252,37,1969,"",""],[171,[171,115],106,253,37,1969,"",""],[171,[171,115],67,254,37,1969,"",""],[171,[171,115],2,255,37,1969,"",""],[171,[171,115],135,256,37,1969,"",""],[171,[171,115],-1,-1,37,1969,"Viruttam (Ragamalika)",""],[171,[171,115],30,257,37,1969,"",""],[171,[171,115],6,-1,37,1969,"Uradurai podha",""],[171,[171,115],94,258,37,1969,"",""],[171,[171,115],32,259,37,1969,"",""],[171,[171,115],209,260,37,1969,"",""],[171,[171,115],180,97,37,1969,"",""],[90,[90],12,78,38,1971,"",""],[90,[90],201,261,38,1971,"",""],[90,[90],207,262,38,1971,"",""],[90,[90],193,263,38,1971,"",""],[90,[90],118,130,38,1971,"",""],[90,[90],19,264,38,1971,"",""],[90,[90],173,170,38,1971,"",""],[90,[90],-1,-1,38,1971,"Tani Āvartana",""],[90,[90],2,255,38,1971,"",""],[90,[90],97,265,38,1971,"",""],[90,[90],144,-1,38,1971,"Rāgam-Tānam-Pallavi (Pūrvikalyāṇī)",""],[90,[90],94,266,38,1971,"",""],[90,[90],211,267,38,1971,"",""],[90,[90],87,268,38,1971,"",""],[90,[90],87,269,38,1971,"",""],[90,[90],180,97,38,1971,"",""],[90,[90,38,144],14,158,39,1973,"",""],[90,[90,38,144],52,270,39,1973,"",""],[90,[90,38,144],63,271,39,1973,"",""],[90,[90,38,144],177,-1,39,1973,"Simhendramadhyamam — Alapana",""],[90,[90,38,144],177,272,39,1973,"",""],[90,[90,38,144],185,-1,39,1973,"Suddha Saveri — Alapana",""],[90,[90,38,144],185,273,39,1973,"",""],[90,[90,38,144],173,-1,39,1973,"Shankarabharanam — Alapana",""],[90,[90,38,144],173,51,39,1973,"",""],[90,[90,38,144],-1,-1,39,1973,"Tani Avarthanam",""],[90,[90,38,144],193,-1,39,1973,"Thodi — Alapana",""],[90,[90,38,144],193,-1,39,1973,"Amba Nannu Brovave",""],[90,[90,38,144],112,14,39,1973,"",""],[90,[90,38,144],13,274,39,1973,"",""],[90,[90,38,144],-1,275,39,1973,"",""],[90,[90,38,144],188,276,39,1973,"",""],[90,[90,38,144],17,277,39,1973,"",""],[90,[90,38,144],180,97,39,1973,"",""],[44,[44,115,75],116,278,40,1975,"",""],[44,[44,115,75],131,279,40,1975,"",""],[44,[44,115,75],53,280,40,1975,"",""],[44,[44,115,75],17,-1,40,1975,"Bilahari — Alapana",""],[44,[44,115,75],2,255,40,1975,"",""],[44,[44,115,75],79,-1,40,1975,"Kalyani — Alapana",""],[44,[44,115,75],79,281,40,1975,"",""],[44,[44,115,75],181,282,40,1975,"",""],[44,[44,115,75],186,283,40,1975,"",""],[44,[44,115,75],193,-1,40,1975,"Thodi — Alapana",""],[44,[44,115,75],193,284,40,1975,"",""],[44,[44,115,75],-1,-1,40,1975,"Tani Avarthanam",""],[44,[44,115,75],182,285,40,1975,"",""],[44,[44,115,75],119,286,40,1975,"",""],[44,[44,115,75],178,287,40,1975,"",""],[44,[44,115,75],211,288,40,1975,"",""],[44,[44,115,75],57,289,40,1975,"",""],[44,[44,115,75],180,97,40,1975,"",""],[90,[90,274,255],116,290,41,1975,"",""],[90,[90,274,255],12,291,41,1975,"",""],[90,[90,274,255],188,10,41,1975,"",""],[90,[90,274,255],79,-1,41,1975,"Kalyani — Alapana",""],[90,[90,274,255],79,292,41,1975,"",""],[90,[90,274,255],164,-1,41,1975,"Sama — Alapana",""],[90,[90,274,255],164,293,41,1975,"",""],[90,[90,274,255],122,294,41,1975,"",""],[90,[90,274,255],14,-1,41,1975,"Bhairavi — Alapana",""],[90,[90,274,255],14,295,41,1975,"",""],[90,[90,274,255],-1,-1,41,1975,"Tani Avarthanam",""],[90,[90,274,255],207,296,41,1975,"",""],[90,[90,274,255],174,117,41,1975,"",""],[90,[90,274,255],2,255,41,1975,"",""],[90,[90,274,255],40,114,41,1975,"",""],[90,[90,274,255],22,297,41,1975,"",""],[90,[90,274,255],106,-1,41,1975,"Madhyamavati — Alapana",""],[235,[235,224,58],79,298,42,1975,"",""],[235,[235,224,58],80,299,42,1975,"",""],[235,[235,224,58],151,-1,42,1975,"Alapana — Ramapriya",""],[235,[235,224,58],151,300,42,1975,"",""],[235,[235,224,58],106,-1,42,1975,"Alapana — Madhyamavati",""],[235,[235,224,58],106,301,42,1975,"",""],[235,[235,224,58],81,-1,42,1975,"Alapana — Kambhoji",""],[235,[235,224,58],81,302,42,1975,"",""],[235,[235,224,58],-1,-1,42,1975,"Tani Avarthanam",""],[235,[235,224,58],127,-1,42,1975,"Alapana — Nasikabhusani",""],[235,[235,224,58],127,303,42,1975,"",""],[235,[235,224,58],185,304,42,1975,"",""],[235,[235,224,58],34,-1,42,1975,"Alapana — Dhanyasi",""],[235,[235,224,58],34,305,42,1975,"",""],[235,[235,224,58],20,-1,42,1975,"Alapana — Brindavana Saranga",""],[235,[235,224,58],20,306,42,1975,"",""],[235,[235,224,58],40,307,42,1975,"",""],[114,[114,32,0,228,80],214,308,43,1975,"",""],[114,[114,32,0,228,80],128,309,43,1975,"",""],[114,[114,32,0,228,80],151,-1,43,1975,"Ramapriya — Alapana",""],[114,[114,32,0,228,80],151,310,43,1975,"",""],[114,[114,32,0,228,80],164,293,43,1975,"",""],[114,[114,32,0,228,80],182,-1,43,1975,"Sriranjini — Alapana",""],[114,[114,32,0,228,80],182,285,43,1975,"",""],[114,[114,32,0,228,80],209,311,43,1975,"",""],[114,[114,32,0,228,80],118,-1,43,1975,"Mohanam — Alapana",""],[114,[114,32,0,228,80],118,312,43,1975,"",""],[114,[114,32,0,228,80],211,313,43,1975,"",""],[114,[114,32,0,228,80],193,-1,43,1975,"Thodi — Alapana",""],[114,[114,32,0,228,80],193,314,43,1975,"",""],[114,[114,32,0,228,80],31,315,43,1975,"",""],[114,[114,32,0,228,80],102,316,43,1975,"",""],[114,[114,243,237,228,80,60],212,317,44,1970,"",""],[114,[114,243,237,228,80,60],180,67,44,1970,"",""],[114,[114,243,237,228,80,60],17,-1,44,1970,"Bilahari — Alapana",""],[114,[114,243,237,228,80,60],17,318,44,1970,"",""],[114,[114,243,237,228,80,60],106,-1,44,1970,"Madhyamavati — Alapana",""],[114,[114,243,237,228,80,60],106,47,44,1970,"",""],[114,[114,243,237,228,80,60],193,-1,44,1970,"Thodi — Alapana",""],[114,[114,243,237,228,80,60],193,314,44,1970,"",""],[114,[114,243,237,228,80,60],77,319,44,1970,"",""],[114,[114,243,237,228,80,60],108,81,44,1970,"",""],[114,[114,243,237,228,80,60],177,-1,44,1970,"Simhendramadhyamam — Ragam",""],[114,[114,243,237,228,80,60],177,-1,44,1970,"Simhendramadhyamam — Thanam",""],[114,[114,243,237,228,80,60],177,-1,44,1970,"Simhendramadhyamam — Pallavi (Muruga Kumara Thiru Malmaruga)",""],[114,[114,243,237,228,80,60],-1,-1,44,1970,"Tani Avarthanam",""],[114,[114,243,237,228,80,60],211,320,44,1970,"",""],[114,[114,243,237,228,80,60],13,321,44,1970,"",""],[114,[114,243,237,228,80,60],215,322,44,1970,"",""],[114,[114,243,237,228,80,60],180,97,44,1970,"",""],[171,[171,99,255],147,139,45,1968,"",""],[171,[171,99,255],212,191,45,1968,"",""],[171,[171,99,255],58,43,45,1968,"",""],[171,[171,99,255],139,69,45,1968,"",""],[171,[171,99,255],142,56,45,1968,"",""],[171,[171,99,255],182,251,45,1968,"",""],[171,[171,99,255],173,51,45,1968,"",""],[171,[171,99,255],181,323,45,1968,"",""],[171,[171,99,255],201,58,45,1968,"",""],[171,[171,99,255],83,120,45,1968,"",""],[171,[171,99,255],135,256,45,1968,"",""],[171,[171,99,255],31,324,45,1968,"",""],[171,[171,99,255],14,-1,45,1968,"Ragam Tanam Pallavi (Bhairavi)",""],[171,[171,99,255],94,258,45,1968,"",""],[171,[171,99,255],216,325,45,1968,"",""],[171,[171,99,255],-1,-1,45,1968,"Virutam",""],[171,[171,99,255],30,257,45,1968,"",""],[171,[171,99,255],180,97,45,1968,"",""],[242,[242],54,32,46,2022,"",""],[242,[242],7,326,46,2022,"",""],[242,[242],207,327,46,2022,"",""],[242,[242],84,328,46,2022,"",""],[242,[242],83,-1,46,2022,"Tamil kriti (unknown)",""],[119,[119],169,329,47,0,"",""],[119,[119],13,330,47,0,"",""],[119,[119],161,62,47,0,"",""],[119,[119],171,331,47,0,"",""],[119,[119],207,332,47,0,"",""],[196,[196,93,268],5,333,48,1967,"",""],[196,[196,93,268],116,220,48,1967,"",""],[196,[196,93,268],213,239,48,1967,"",""],[196,[196,93,268],79,-1,48,1967,"Kalyani — Alapana",""],[196,[196,93,268],79,104,48,1967,"",""],[196,[196,93,268],188,-1,48,1967,"Surutti — Alapana",""],[196,[196,93,268],188,334,48,1967,"",""],[196,[196,93,268],119,174,48,1967,"",""],[196,[196,93,268],203,-1,48,1967,"Vasantha — Alapana",""],[196,[196,93,268],203,179,48,1967,"",""],[196,[196,93,268],-1,-1,48,1967,"Tani Avarthanam",""],[196,[196,93,268],95,-1,48,1967,"Kharaharapriya — Alapana",""],[196,[196,93,268],95,82,48,1967,"",""],[196,[196,93,268],193,-1,48,1967,"Thodi — Ragam",""],[196,[196,93,268],193,-1,48,1967,"Thodi — Thanam",""],[196,[196,93,268],193,-1,48,1967,"Thodi — Pallavi: Bramhaivaham Kila Sadguru Kripaya",""],[196,[196,93,268],-1,-1,48,1967,"Tani Avarthanam",""],[196,[196,93,268],94,335,48,1967,"",""],[196,[196,93,268],-1,-1,48,1967,"Ragamalika — Sloka",""],[196,[196,93,268],87,336,48,1967,"",""],[196,[196,93,268],215,337,48,1967,"",""],[196,[196,93,268],180,97,48,1967,"",""],[196,[196,93,268],106,-1,48,1967,"Mangalam Kosalendraya (Sloka)",""],[211,[211,177,68],-1,-1,49,2019,"Opening Sloka",""],[211,[211,177,68],14,158,49,2019,"",""],[211,[211,177,68],6,338,49,2019,"",""],[211,[211,177,68],44,339,49,2019,"",""],[211,[211,177,68],85,340,49,2019,"",""],[211,[211,177,68],132,341,49,2019,"",""],[211,[211,177,68],193,162,49,2019,"",""],[211,[211,177,68],-1,-1,49,2019,"Ragamalika Viruttam",""],[211,[211,177,68],180,97,49,2019,"",""],[211,[211,177,68],181,52,49,2019,"",""],[235,[235,115],55,342,50,0,"",""],[235,[235,115],38,221,50,0,"",""],[235,[235,115],104,343,50,0,"",""],[235,[235,115],130,344,50,0,"",""],[235,[235,115],54,22,50,0,"",""],[235,[235,115],14,237,50,0,"",""],[235,[235,115],23,345,50,0,"",""],[235,[235,115],-1,-1,50,0,"Tani Āvartana",""],[235,[235,115],199,346,50,0,"",""],[235,[235,115],158,347,50,0,"",""],[235,[235,115],178,348,50,0,"",""],[235,[235,115],180,97,50,0,"",""],[242,[242,3],54,32,51,2022,"",""],[242,[242,3],-1,-1,51,2022,"Rhythmic Solo & Improvisational Lines",""],[242,[242,3],173,-1,51,2022,"Sankarabharanam Virutham",""],[242,[242,3],173,-1,51,2022,"Sankarabharanam — Tanam & Pallavi",""],[242,[242,3],-1,-1,51,2022,"Ramachandra Kripalu Bhajman",""],[171,[171,260,223,259,138],83,120,52,1967,"",""],[171,[171,260,223,259,138],106,47,52,1967,"",""],[171,[171,260,223,259,138],12,20,52,1967,"",""],[171,[171,260,223,259,138],14,-1,52,1967,"Ragam Tanam Pallavi — Bhairavi",""],[171,[171,260,223,259,138],-1,-1,52,1967,"Tani Avartam",""],[21,[21],-1,-1,53,1979,"Tunin",""],[21,[21],181,349,53,1979,"",""],[21,[21],61,350,53,1979,"",""],[21,[21],142,351,53,1979,"",""],[21,[21],118,352,53,1979,"",""],[21,[21],0,116,53,1979,"",""],[21,[21],117,353,53,1979,"",""],[21,[21],1,354,53,1979,"",""],[21,[21],-1,-1,53,1979,"Ragamalika - Orunal Poduma (from the film Thiruvilaiyadal, 1965)",""],[21,[21],-1,-1,53,1979,"Ragamalika - Ganalola Nee Leela",""],[21,[21],3,355,53,1979,"",""],[21,[21],91,356,53,1979,"",""],[21,[21],78,-1,53,1979,"Thilana",""],[21,[21],106,357,53,1979,"",""],[21,[21],102,358,53,1979,"",""],[171,[171,244,268],157,359,54,1965,"",""],[171,[171,244,268],12,20,54,1965,"",""],[171,[171,244,268],188,360,54,1965,"",""],[171,[171,244,268],143,361,54,1965,"",""],[4,[4,196,244,93,255,268],-1,-1,54,1965,"tani āvartana",""],[90,[90,274,144],14,158,55,1986,"",""],[90,[90,274,144],7,362,55,1986,"",""],[90,[90,274,144],144,363,55,1986,"",""],[90,[90,274,144],61,364,55,1986,"",""],[90,[90,274,144],173,51,55,1986,"",""],[90,[90,274,144],26,365,55,1986,"",""],[90,[90,274,144],148,-1,55,1986,"Tilanna",""],[171,[171],22,366,56,1964,"",""],[171,[171],68,168,56,1964,"",""],[171,[171],32,227,56,1964,"",""],[171,[171],169,367,56,1964,"",""],[171,[171],79,368,56,1964,"",""],[171,[171],119,31,56,1964,"",""],[171,[171],161,369,56,1964,"",""],[171,[171],181,323,56,1964,"",""],[171,[171],83,120,56,1964,"",""],[171,[171],193,-1,56,1964,"RTP",""],[171,[171],91,370,56,1964,"",""],[171,[171],-1,-1,56,1964,"rākācandra samānakāntivadanā (śloka - selection from \"mūkapañcaśati\") - rāgamālikā - mūkakavi",""],[171,[171],87,34,56,1964,"",""],[205,[205],182,118,57,2017,"",""],[205,[205],-1,-1,57,2017,"Introduction",""],[205,[205],65,371,57,2017,"",""],[205,[205],201,58,57,2017,"",""],[205,[205],142,56,57,2017,"",""],[205,[205],54,32,57,2017,"",""],[205,[205],135,256,57,2017,"",""],[205,[205],14,-1,57,2017,"RTP",""],[205,[205],94,122,57,2017,"",""],[205,[205],30,257,57,2017,"",""],[190,[190],147,372,58,0,"",""],[190,[190],51,373,58,0,"",""],[190,[190],160,374,58,0,"",""],[190,[190],144,375,58,0,"",""],[190,[190],67,376,58,0,"",""],[190,[190],63,377,58,0,"",""],[190,[190],81,378,58,0,"",""],[190,[190],137,379,58,0,"",""],[190,[190],-1,-1,58,0,"vandE mAtaram ambikAm bhagavatim (ragamalika)",""],[190,[190],188,380,58,0,"",""],[190,[190],178,381,58,0,"",""],[190,[190],106,-1,58,0,"Karpagambal Slokam",""],[190,[190],180,97,58,0,"",""],[190,[190],-1,-1,58,0,"Outro",""],[110,[110],173,382,59,2017,"",""],[110,[110],-1,-1,59,2017,"Intro",""],[110,[110],180,383,59,2017,"",""],[110,[110],29,384,59,2017,"",""],[110,[110],-1,-1,59,2017,"Ritha Rajan Story",""],[110,[110],130,385,59,2017,"",""],[110,[110],139,386,59,2017,"",""],[110,[110],-1,-1,59,2017,"Honey soaked vocal chords",""],[110,[110],118,387,59,2017,"",""],[110,[110],-1,-1,59,2017,"Viruttam",""],[110,[110],2,388,59,2017,"",""],[110,[110],-1,-1,59,2017,"Beet Gaye Din Bhajan Bina Re - Kabir",""],[110,[110],188,389,59,2017,"",""],[110,[110],-1,-1,59,2017,"Mangalam",""],[187,[187],1,152,60,2017,"",""],[187,[187],-1,-1,60,2017,"Intro",""],[187,[187],161,390,60,2017,"",""],[187,[187],-1,-1,60,2017,"Madhyamakala Brigas",""],[187,[187],7,391,60,2017,"",""],[187,[187],167,252,60,2017,"",""],[187,[187],12,20,60,2017,"",""],[187,[187],-1,-1,60,2017,"Gamaka precision",""],[187,[187],68,392,60,2017,"",""],[187,[187],119,31,60,2017,"",""],[187,[187],169,60,60,2017,"",""],[187,[187],14,187,60,2017,"",""],[187,[187],77,48,60,2017,"",""],[187,[187],13,40,60,2017,"",""],[187,[187],180,97,60,2017,"",""],[148,[148],58,393,61,0,"",""],[148,[148],173,-1,61,0,"RTP (Sama Gana Vinodini)",""],[4,[4,149,268],79,394,62,1962,"",""],[4,[4,149,268],22,2,62,1962,"",""],[4,[4,149,268],157,395,62,1962,"",""],[4,[4,149,268],196,396,62,1962,"",""],[4,[4,149,268],34,397,62,1962,"",""],[4,[4,149,268],81,398,62,1962,"",""],[4,[4,149,268],95,82,62,1962,"",""],[4,[4,149,268],56,98,62,1962,"",""],[4,[4,149,268],193,-1,62,1962,"RTP",""],[4,[4,149,268],75,-1,62,1962,"Malasai Kopam (Thiruppugazh)",""],[4,[4,149,268],162,399,62,1962,"",""],[4,[4,149,268],21,400,62,1962,"",""],[4,[4,149,268],61,401,62,1962,"",""],[4,[4,149,268],178,402,62,1962,"",""],[4,[4,149,268],-1,-1,62,1962,"Thillana",""],[4,[4,149,268],180,97,62,1962,"",""],[16,[16,244,143],12,78,63,1963,"",""],[16,[16,244,143],181,349,63,1963,"",""],[16,[16,244,143],139,-1,63,1963,"Pantuvarali — Alapana",""],[16,[16,244,143],139,102,63,1963,"",""],[16,[16,244,143],33,403,63,1963,"",""],[16,[16,244,143],3,-1,63,1963,"Anandabhairavi — Alapana",""],[16,[16,244,143],3,21,63,1963,"",""],[16,[16,244,143],77,-1,63,1963,"Kanada — Alapana",""],[16,[16,244,143],77,85,63,1963,"",""],[16,[16,244,143],193,-1,63,1963,"Thodi — Alapana",""],[16,[16,244,143],193,404,63,1963,"",""],[16,[16,244,143],-1,-1,63,1963,"Tani Avarthanam",""],[16,[16,244,143],182,-1,63,1963,"Sriranjini — Alapana",""],[16,[16,244,143],182,224,63,1963,"",""],[16,[16,244,143],14,-1,63,1963,"Bhairavi — Alapana",""],[16,[16,244,143],14,405,63,1963,"",""],[16,[16,244,143],79,-1,63,1963,"Kalyani — Alapana",""],[16,[16,244,143],79,76,63,1963,"",""],[16,[16,244,143],180,-1,63,1963,"Sowrashtram — Alapana",""],[16,[16,244,143],180,169,63,1963,"",""],[16,[16,244,143],201,-1,63,1963,"Varali — Alapana",""],[16,[16,244,143],201,406,63,1963,"",""],[16,[16,244,143],-1,-1,63,1963,"Chatur Ragamalika — Alapana",""],[16,[16,244,143],-1,-1,63,1963,"Chatur Ragamalika — Tanam",""],[16,[16,244,143],-1,-1,63,1963,"Chatur Ragamalika — Pallavi: Shankarabharananai Azhaithodi Vadi Kalyani Darbarukku",""],[16,[16,244,143],-1,-1,63,1963,"Tani Avarthanam",""],[16,[16,244,143],94,-1,63,1963,"Khamas — Alapana",""],[16,[16,244,143],94,407,63,1963,"",""],[16,[16,244,143],171,408,63,1963,"",""],[16,[16,244,143],171,409,63,1963,"",""],[16,[16,244,143],178,410,63,1963,"",""],[16,[16,244,143],178,411,63,1963,"",""],[16,[16,244,143],106,-1,63,1963,"Sloka (Mangalam)",""],[33,[33,93],181,349,64,0,"",""],[33,[33,93],139,412,64,0,"",""],[33,[33,93],91,413,64,0,"",""],[33,[33,93],63,90,64,0,"",""],[33,[33,93],213,239,64,0,"",""],[33,[33,93],17,414,64,0,"",""],[33,[33,93],193,-1,64,0,"RTP",""],[33,[33,93],207,415,64,0,"",""],[33,[33,93],-1,-1,64,0,"Ragamalika",""],[33,[33,93],83,-1,64,0,"Kanada - Thillana",""],[33,[33,93],180,97,64,0,"",""],[212,[212,177,68],128,-1,65,2022,"Sloka",""],[212,[212,177,68],95,-1,65,2022,"Varnam",""],[212,[212,177,68],49,250,65,2022,"",""],[212,[212,177,68],104,13,65,2022,"",""],[212,[212,177,68],217,416,65,2022,"",""],[212,[212,177,68],146,417,65,2022,"",""],[212,[212,177,68],167,161,65,2022,"",""],[212,[212,177,68],81,418,65,2022,"",""],[212,[212,177,68],178,-1,65,2022,"Sharavana Jaata",""],[212,[212,177,68],180,97,65,2022,"",""],[244,[244,143],126,419,66,1970,"",""],[244,[244,143],5,333,66,1970,"",""],[244,[244,143],55,89,66,1970,"",""],[244,[244,143],58,393,66,1970,"",""],[244,[244,143],61,350,66,1970,"",""],[244,[244,143],17,39,66,1970,"",""],[244,[244,143],205,145,66,1970,"",""],[244,[244,143],173,-1,66,1970,"RTP",""],[244,[244,143],106,420,66,1970,"",""],[244,[244,143],94,266,66,1970,"",""],[244,[244,143],75,-1,66,1970,"Tillana",""],[244,[244,143],180,97,66,1970,"",""],[114,[114,32,0,162],79,394,67,1975,"",""],[114,[114,32,0,162],17,421,67,1975,"",""],[114,[114,32,0,162],182,422,67,1975,"",""],[114,[114,32,0,162],218,423,67,1975,"",""],[114,[114,32,0,162],129,424,67,1975,"",""],[114,[114,32,0,162],12,425,67,1975,"",""],[114,[114,32,0,162],169,-1,67,1975,"Saveri — Ragam",""],[114,[114,32,0,162],169,-1,67,1975,"Saveri — Thanam",""],[114,[114,32,0,162],169,-1,67,1975,"Saveri — Pallavi (Neeve Gathiyani Nammithi)",""],[114,[114,32,0,162],-1,-1,67,1975,"Tani Avartanam",""],[114,[114,32,0,162],211,426,67,1975,"",""],[114,[114,32,0,162],211,427,67,1975,"",""],[114,[114,32,0,162],180,97,67,1975,"",""],[83,[83],77,-1,68,1985,"Ata tala varnam",""],[83,[83],92,428,68,1985,"",""],[83,[83],56,98,68,1985,"",""],[83,[83],3,204,68,1985,"",""],[83,[83],108,81,68,1985,"",""],[83,[83],7,429,68,1985,"",""],[83,[83],93,-1,68,1985,"RTP",""],[83,[83],94,266,68,1985,"",""],[83,[83],169,-1,68,1985,"unknown",""],[83,[83],209,430,68,1985,"",""],[83,[83],-1,-1,68,1985,"Thiruppugazh",""],[83,[83],180,97,68,1985,"",""],[219,[219,267],116,35,69,1969,"",""],[219,[219,267],181,-1,69,1969,"Varnam",""],[219,[219,267],136,431,69,1969,"",""],[198,[198],-1,-1,70,1970,"AIR Announcement",""],[198,[198],105,432,70,1970,"",""],[198,[198],31,-1,70,1970,"Devagandhari — Alapana",""],[198,[198],31,159,70,1970,"",""],[198,[198],106,433,70,1970,"",""],[198,[198],203,-1,70,1970,"Vasantha — Alapana",""],[198,[198],203,121,70,1970,"",""],[242,[242,3],-1,-1,71,2026,"Intro",""],[242,[242,3],161,0,71,2026,"",""],[242,[242,3],20,434,71,2026,"",""],[242,[242,3],94,266,71,2026,"",""],[242,[242,3],-1,-1,71,2026,"Viruttam (Desh)",""],[242,[242,3],-1,-1,71,2026,"multilingual song",""],[242,[242,3],173,-1,71,2026,"Nottuswaram",""],[171,[171,226],68,168,72,1967,"",""],[171,[171,226],58,43,72,1967,"",""],[171,[171,226],56,98,72,1967,"",""],[171,[171,226],93,435,72,1967,"",""],[171,[171,226],-1,-1,72,1967,"Tani Avarthanam",""],[171,[171,226],13,40,72,1967,"",""],[171,[171,226],-1,-1,72,1967,"Janathi Ramam (Sloka) — Ragamalika",""],[171,[171,226],180,97,72,1967,"",""],[0,[0],30,257,73,0,"",""],[114,[114,0,210],175,436,74,0,"",""],[1,[1],129,-1,75,0,"Natabhairavi · Adi",""],[1,[1],94,437,76,0,"",""],[1,[1],118,130,77,0,"",""],[1,[1],166,-1,78,0,"Neraval in Sanmukhapriya",""],[1,[1],175,436,79,0,"",""],[242,[242,3],116,278,80,2017,"",""],[242,[242,68,3],144,37,81,0,"",""],[4,[4],128,127,82,0,"",""],[7,[7],219,-1,83,1967,"Darbari",""],[11,[11],77,438,84,0,"",""],[11,[11],157,359,85,0,"",""],[11,[11],7,326,86,0,"",""],[17,[17],56,98,87,0,"",""],[17,[17],124,439,88,0,"",""],[17,[17],20,440,89,0,"",""],[17,[17],157,359,90,0,"",""],[17,[17],20,434,91,0,"",""],[17,[17],132,441,92,0,"",""],[17,[17],106,-1,93,0,"RTP",""],[17,[17,67],177,-1,94,0,"RTP",""],[21,[21],128,127,95,0,"",""],[21,[21],12,20,96,0,"",""],[21,[21],70,442,97,0,"",""],[21,[21],157,443,98,0,"",""],[21,[21],0,116,99,0,"",""],[26,[26],181,444,100,0,"",""],[27,[27],219,-1,101,0,"Darbari",""],[27,[27],220,-1,102,0,"Bageshree",""],[27,[27],221,-1,103,0,"Vridaavani Sarang",""],[27,[27],219,-1,104,0,"Darbari",""],[27,[27],222,-1,105,0,"Abhogi Kanada",""],[28,[28],9,445,106,0,"",""],[28,[28],24,-1,107,0,"RTP",""],[28,[28],24,446,108,0,"",""],[28,[28],188,334,109,0,"",""],[28,[28],5,447,110,0,"",""],[28,[28],209,448,111,0,"",""],[28,[28],175,436,112,0,"",""],[30,[30],1,449,113,0,"",""],[33,[33],169,-1,114,0,"Saveri (Humming) Alapana",""],[44,[44],69,450,115,0,"",""],[44,[44],20,434,116,0,"",""],[45,[45],188,451,117,0,"",""],[45,[45],20,434,118,0,"",""],[45,[45],188,334,119,0,"",""],[47,[47],30,-1,120,0,"Tanam",""],[50,[50],0,116,121,0,"",""],[55,[55,93],161,-1,122,0,"Alapana",""],[55,[55,244],207,-1,123,0,"Alapana",""],[55,[55,93],95,-1,124,0,"Alapana",""],[55,[55,93,255],173,-1,125,0,"Alapana",""],[55,[55],7,-1,126,0,"Alapana",""],[55,[55],81,452,127,0,"",""],[61,[61],55,453,128,0,"",""],[61,[61],12,20,129,0,"",""],[66,[66],173,-1,130,0,"Alapana",""],[66,[66,226],77,-1,131,0,"Alapana",""],[66,[66,218],207,-1,132,0,"Alapana",""],[67,[67,86],24,-1,133,0,"RTP",""],[67,[67],166,-1,134,0,"RTP",""],[67,[67],5,333,135,0,"",""],[67,[67],9,84,136,0,"",""],[67,[67],95,82,137,0,"",""],[67,[67],188,334,138,0,"",""],[67,[67],161,18,139,0,"",""],[67,[67],144,-1,140,0,"RTP",""],[67,[67],104,343,141,0,"",""],[67,[67],173,51,142,0,"",""],[245,[245,93,75],95,155,143,0,"",""],[78,[78],223,-1,144,0,"Madhya laya khyal",""],[78,[78],224,-1,145,1971,"Alap",""],[79,[79],88,91,146,0,"",""],[90,[90],188,451,147,0,"",""],[90,[90],207,36,148,0,"",""],[90,[90],77,438,149,0,"",""],[90,[90],87,77,150,0,"",""],[93,[93],12,57,151,0,"",""],[93,[93],79,368,152,0,"",""],[93,[93],79,368,153,0,"",""],[93,[93],79,368,154,0,"",""],[93,[93],0,116,155,0,"",""],[93,[93],194,454,156,0,"",""],[93,[93],144,455,157,0,"",""],[104,[104,93],135,-1,158,0,"Alapana",""],[113,[113,93,143],91,456,159,2016,"",""],[113,[113,93,143,215],17,457,160,2017,"",""],[101,[101],156,111,161,0,"",""],[101,[101],69,450,162,1967,"",""],[101,[101],27,458,163,0,"",""],[101,[101],27,458,164,0,"",""],[101,[101],81,452,165,0,"",""],[101,[101,244],9,84,166,0,"",""],[101,[101],88,91,167,0,"",""],[107,[107],128,127,168,0,"",""],[107,[107],70,442,169,0,"",""],[107,[107],106,433,170,0,"",""],[107,[107],54,22,171,0,"",""],[110,[110],225,-1,172,0,"Maayaahomam",""],[113,[113],188,451,173,0,"",""],[113,[113,244,143],161,459,174,0,"",""],[113,[113],157,66,175,0,"",""],[113,[113],3,460,176,2013,"",""],[113,[113],196,461,177,2017,"",""],[113,[113],193,462,178,2019,"",""],[113,[113],92,463,179,2013,"",""],[113,[113],182,464,180,2017,"",""],[113,[113,244,255],119,242,181,2013,"",""],[113,[113],81,465,182,2016,"",""],[113,[113],144,466,183,2016,"",""],[113,[113,244],5,467,184,2013,"",""],[113,[113],147,44,185,2019,"",""],[113,[113],62,468,186,2009,"",""],[113,[113,144],139,469,187,2014,"",""],[113,[113],211,470,188,2017,"",""],[113,[113],193,471,189,2017,"",""],[113,[113,268],207,472,190,2018,"",""],[113,[113,274],49,250,191,2022,"",""],[113,[113],87,473,192,2022,"",""],[113,[113],181,474,193,2013,"",""],[113,[113],145,475,194,2018,"",""],[113,[113],144,455,195,0,"",""],[113,[113],144,455,196,0,"",""],[115,[115,113],14,-1,197,0,"Alapana",""],[114,[114],55,453,198,0,"",""],[114,[114],70,442,199,0,"",""],[114,[114],188,334,200,0,"",""],[115,[115],81,-1,201,0,"Alapana",""],[115,[115],77,438,202,0,"",""],[115,[115],124,439,203,0,"",""],[115,[115],24,476,204,0,"",""],[115,[115],54,22,205,0,"",""],[115,[115],175,477,206,0,"",""],[225,[225,115,268],166,478,207,0,"",""],[225,[225,115],57,479,208,0,"",""],[116,[116],156,111,209,0,"",""],[116,[116],128,127,210,0,"",""],[116,[116],188,480,211,0,"",""],[116,[116],116,-1,212,1970,"RTP",""],[116,[116],35,-1,213,0,"RTP",""],[116,[116],193,-1,214,0,"Thodi Alapana",""],[116,[116],70,442,215,0,"",""],[116,[116],95,155,216,1984,"",""],[116,[116],81,103,217,1987,"",""],[116,[116,274],81,103,218,0,"",""],[116,[116],0,116,219,0,"",""],[116,[116],144,455,220,0,"",""],[119,[119],12,20,221,0,"",""],[119,[119],61,481,222,0,"",""],[119,[119],157,-1,223,0,"Reetigowla Alapana",""],[119,[119],0,116,224,0,"",""],[119,[119],132,341,225,0,"",""],[123,[123],173,482,226,0,"",""],[133,[133],226,-1,227,0,"Alap",""],[133,[133],227,-1,228,1982,"Berkeley",""],[134,[134],128,127,229,0,"",""],[134,[134],157,483,230,0,"",""],[134,[134],188,334,231,0,"",""],[163,[163],188,480,232,0,"",""],[163,[163],20,434,233,0,"",""],[163,[163],7,484,234,0,"",""],[163,[163],0,116,235,0,"",""],[168,[168],207,-1,236,0,"Yadukula Kambhoji Svarajathi · Syama Sastri",""],[168,[168],77,438,237,0,"",""],[168,[168],17,485,238,0,"",""],[168,[168],132,441,239,0,"",""],[171,[171],156,111,240,0,"",""],[171,[171],87,34,241,0,"",""],[171,[171],12,486,242,0,"",""],[171,[171],14,487,243,0,"",""],[171,[171],193,488,244,0,"",""],[171,[171],93,435,245,0,"",""],[171,[171],95,82,246,0,"",""],[171,[171],106,253,247,1969,"",""],[171,[171],193,-1,248,0,"Ragam Tanam Pallavi · Todi — Ramnad Krishnan",""],[171,[171],14,45,249,0,"",""],[171,[171],79,154,250,0,"",""],[171,[171],193,-1,251,0,"Ragam Tanam Pallavi · Todi — Ramnad Krishnan",""],[171,[171],79,76,252,0,"",""],[171,[171],193,488,253,0,"",""],[171,[171],173,170,254,0,"",""],[171,[171],79,104,255,0,"",""],[171,[171],79,368,256,0,"",""],[171,[171],201,193,257,0,"",""],[171,[171],14,489,258,0,"",""],[171,[171],14,490,259,0,"",""],[171,[171],14,-1,260,0,"Ragam Tanam Pallavi · Bhairavi — Ramnad Krishnan",""],[171,[171],95,82,261,0,"",""],[171,[171],173,170,262,0,"",""],[171,[171],14,-1,263,0,"Ragam Tanam Pallavi · Bhairavi — Ramnad Krishnan",""],[171,[171],95,82,264,0,"",""],[171,[171],79,104,265,0,"",""],[171,[171],193,-1,266,0,"Ragam Tanam Pallavi · Todi — Ramnad Krishnan",""],[171,[171],173,51,267,0,"",""],[171,[171],139,69,268,0,"",""],[171,[171],173,491,269,0,"",""],[171,[171],161,192,270,0,"",""],[171,[171],7,391,271,0,"",""],[171,[171],161,369,272,0,"",""],[171,[171],119,31,273,0,"",""],[171,[171],169,367,274,0,"",""],[171,[171],7,46,275,0,"",""],[171,[171],169,-1,276,0,"Muttavadura · Saveri Javali — Ramnad Krishnan",""],[171,[171],83,120,277,0,"",""],[171,[171],63,492,278,0,"",""],[171,[171],116,42,279,0,"",""],[171,[171],31,324,280,0,"",""],[171,[171],188,360,281,0,"",""],[171,[171],161,493,282,0,"",""],[171,[171],77,249,283,1969,"",""],[171,[171],167,252,284,1969,"",""],[171,[171],2,255,285,1969,"",""],[171,[171],31,494,286,0,"",""],[171,[171],188,41,287,0,"",""],[171,[171],201,58,288,0,"",""],[171,[171],116,35,289,0,"",""],[171,[171],91,-1,290,0,"Kedaragowlai Javali — Ramnad Krishnan",""],[171,[171],181,323,291,0,"",""],[171,[171],77,-1,292,0,"Ragam Tanam Pallavi · Kanada — Ramnad Krishnan",""],[171,[171],12,20,293,0,"",""],[171,[171],106,194,294,0,"",""],[171,[171],12,57,295,0,"",""],[171,[171],31,494,296,0,"",""],[171,[171],83,120,297,0,"",""],[171,[171],17,495,298,0,"",""],[171,[171],119,242,299,0,"",""],[171,[171],161,136,300,0,"",""],[171,[171],14,-1,301,0,"Bhairavi Raga Alapana — Ramnad Krishnan",""],[171,[171],169,496,302,0,"",""],[171,[171],161,493,303,0,"",""],[171,[171],188,360,304,0,"",""],[171,[171],157,359,305,0,"",""],[171,[171],12,20,306,0,"",""],[171,[171],188,360,307,0,"",""],[171,[171],144,455,308,0,"",""],[171,[171],207,497,309,0,"",""],[171,[171],201,498,310,0,"",""],[171,[171],161,459,311,0,"",""],[171,[171],31,494,312,0,"",""],[171,[171],34,499,313,0,"",""],[171,[171],181,323,314,0,"",""],[171,[171],119,31,315,0,"",""],[171,[171],79,-1,316,0,"Kalyani Raga Alapana — Ramnad Krishnan",""],[171,[171],118,500,317,0,"",""],[171,[171],161,501,318,0,"",""],[171,[171],161,502,319,0,"",""],[171,[171],12,20,320,0,"",""],[171,[171],119,31,321,0,"",""],[171,[171],201,193,322,0,"",""],[171,[171],106,194,323,0,"",""],[171,[171],181,323,324,0,"",""],[171,[171],201,58,325,0,"",""],[171,[171],7,46,326,0,"",""],[171,[171],7,391,327,0,"",""],[171,[171],161,503,328,0,"",""],[171,[171],7,-1,329,0,"Alapana",""],[171,[171],77,-1,330,0,"Alapana",""],[171,[171],30,257,331,0,"",""],[171,[171],7,391,332,0,"",""],[171,[171],54,22,333,0,"",""],[171,[171],144,375,334,0,"",""],[171,[171],144,-1,335,0,"Alapana",""],[174,[174],188,480,336,0,"",""],[174,[174],4,-1,337,0,"RTP - Andolika",""],[174,[174],88,91,338,0,"",""],[174,[174],209,448,339,0,"",""],[175,[175],222,-1,340,1971,"Mushroom",""],[175,[175],224,-1,341,0,"Bhimpalasi",""],[183,[183],181,-1,342,0,"RTP",""],[183,[183],95,155,343,0,"",""],[183,[183],109,504,344,0,"",""],[183,[183],12,78,345,0,"",""],[186,[186],132,-1,346,0,"RTP",""],[187,[187],188,451,347,0,"",""],[190,[190],156,111,348,0,"",""],[190,[190],188,480,349,0,"",""],[190,[190],157,66,350,0,"",""],[190,[190],8,-1,351,0,"RTP - Bageshri",""],[190,[190],61,481,352,0,"",""],[190,[190],24,-1,353,0,"RTP",""],[190,[190],43,505,354,0,"",""],[190,[190],30,-1,355,0,"RTP - Govinda Alarmelmanga",""],[190,[190],20,434,356,0,"",""],[190,[190],88,91,357,0,"",""],[190,[190],0,506,358,0,"",""],[190,[190],5,507,359,0,"",""],[190,[190],9,-1,360,0,"RTP",""],[190,[190],95,508,361,0,"",""],[196,[196],156,111,362,0,"",""],[196,[196],188,480,363,0,"",""],[196,[196],207,509,364,0,"",""],[196,[196,244],174,117,365,1950,"",""],[196,[196,244,255],-1,-1,366,1964,"Moulou Ganga (Sloka) followed by Swati Tirunal's Jagadeesha Pancha, 1964",""],[196,[196],1,152,367,0,"",""],[196,[196],38,221,368,0,"",""],[196,[196],188,334,369,0,"",""],[196,[196,244],144,510,370,0,"",""],[196,[196],144,-1,371,0,"RTP",""],[198,[198],6,-1,372,0,"Alapana",""],[200,[200],9,84,373,0,"",""],[203,[203],173,511,374,0,"",""],[205,[205],227,-1,375,0,"Kafi",""],[210,[210],55,453,376,0,"",""],[211,[211],7,326,377,0,"",""],[212,[212],14,-1,378,0,"Alapana",""],[219,[219,217],201,-1,379,0,"Alapana",""],[218,[218,226,260],182,-1,380,0,"Alapana",""],[218,[218],178,-1,381,0,"Alapana",""],[219,[219],12,-1,382,0,"Begada Alapana",""],[219,[219],207,-1,383,0,"Yadukula Kambhoji Alapana",""],[219,[219],207,512,384,0,"",""],[219,[219,220],95,-1,385,0,"Alapana",""],[219,[219],79,-1,386,0,"Alapana",""],[219,[219,226],93,-1,387,0,"Alapana",""],[219,[219,267],77,438,388,0,"",""],[219,[219],144,513,389,0,"",""],[267,[267,220],193,-1,390,0,"Alapana",""],[221,[221],12,-1,391,0,"Alapana",""],[225,[225],199,514,392,0,"",""],[225,[225],61,364,393,0,"",""],[225,[225],128,515,394,0,"",""],[225,[225],54,32,395,0,"",""],[225,[225],77,438,396,0,"",""],[225,[225],144,-1,397,0,"Inda Paramugam",""],[226,[226,260],81,-1,398,0,"Alapana",""],[235,[235],82,516,399,0,"",""],[235,[235],155,517,400,0,"",""],[235,[235],43,505,401,0,"",""],[235,[235],200,518,402,0,"",""],[235,[235],110,519,403,0,"",""],[235,[235],192,520,404,0,"",""],[235,[235],170,521,405,0,"",""],[235,[235],193,522,406,0,"",""],[235,[235],160,523,407,0,"",""],[235,[235],47,524,408,0,"",""],[235,[235],22,2,409,0,"",""],[235,[235],189,525,410,0,"",""],[235,[235],59,526,411,0,"",""],[235,[235],72,527,412,0,"",""],[235,[235],202,528,413,0,"",""],[235,[235],114,529,414,0,"",""],[235,[235],149,530,415,0,"",""],[235,[235],44,531,416,0,"",""],[235,[235],197,532,417,0,"",""],[235,[235],187,533,418,0,"",""],[235,[235],154,534,419,0,"",""],[235,[235],60,535,420,0,"",""],[235,[235],159,536,421,0,"",""],[235,[235],15,537,422,0,"",""],[235,[235],163,538,423,0,"",""],[235,[235],100,539,424,0,"",""],[235,[235],28,540,425,0,"",""],[235,[235],37,541,426,0,"",""],[235,[235],206,542,427,0,"",""],[235,[235],165,543,428,0,"",""],[235,[235],36,544,429,0,"",""],[235,[235],76,545,430,0,"",""],[235,[235],184,546,431,0,"",""],[235,[235],172,547,432,0,"",""],[235,[235],66,548,433,0,"",""],[235,[235],133,549,434,0,"",""],[235,[235],141,550,435,0,"",""],[235,[235],46,551,436,0,"",""],[235,[235],39,552,437,0,"",""],[235,[235],125,553,438,0,"",""],[235,[235],54,22,439,0,"",""],[235,[235],144,1,440,0,"",""],[242,[242],156,111,441,0,"",""],[242,[242],188,451,442,0,"",""],[242,[242],188,451,443,0,"",""],[242,[242],128,127,444,0,"",""],[242,[242],12,20,445,0,"",""],[242,[242],-1,-1,446,2017,"Shri Viswanathan Bhajeham · Chaturdasa Ragamalika - TM Krishna, Essential TM Krishna Mumbai 2017",""],[242,[242],87,-1,447,2018,"Nee Matumme · Kapi - TM Krishna, Karnatic Modern II Mumbai 2018",""],[242,[242],87,-1,448,2019,"Ni Mattume · Kapi - TM Krishna, Kolkata 2019",""],[242,[242],161,390,449,2016,"",""],[242,[242],124,439,450,2016,"",""],[242,[242],193,554,451,2018,"",""],[242,[242],85,555,452,2018,"",""],[242,[242],209,448,453,2018,"",""],[242,[242],115,132,454,2018,"",""],[242,[242],7,105,455,2018,"",""],[242,[242],207,36,456,2018,"",""],[242,[242],3,204,457,2018,"",""],[242,[242],188,334,458,2018,"",""],[242,[242],176,556,459,2018,"",""],[242,[242],138,557,460,2018,"",""],[242,[242],173,558,461,2018,"",""],[242,[242],201,107,462,2018,"",""],[242,[242],12,559,463,2018,"",""],[242,[242],115,560,464,2018,"",""],[242,[242],87,269,465,2018,"",""],[242,[242],209,561,466,2019,"",""],[242,[242],3,204,467,2019,"",""],[242,[242],12,562,468,2019,"",""],[242,[242],89,563,469,2019,"",""],[242,[242],115,132,470,2019,"",""],[242,[242],118,500,471,2019,"",""],[242,[242],75,564,472,2019,"",""],[242,[242],116,35,473,2019,"",""],[242,[242],77,565,474,2019,"",""],[242,[242],31,566,475,2019,"",""],[242,[242],136,567,476,2019,"",""],[242,[242],143,59,477,2019,"",""],[242,[242],146,568,478,2019,"",""],[242,[242],94,437,479,2019,"",""],[242,[242],209,311,480,2019,"",""],[242,[242],13,321,481,2019,"",""],[242,[242],38,221,482,2019,"",""],[242,[242],181,349,483,2020,"",""],[242,[242],83,569,484,2020,"",""],[242,[242],95,147,485,2020,"",""],[242,[242],87,269,486,2020,"",""],[242,[242],119,570,487,2020,"",""],[242,[242],79,292,488,2020,"",""],[242,[242],139,69,489,2023,"",""],[242,[242],14,140,490,2023,"",""],[242,[242],51,571,491,2025,"",""],[242,[242],173,178,492,2025,"",""],[242,[242],102,572,493,2025,"",""],[242,[242],209,573,494,2025,"",""],[242,[242],209,561,495,2025,"",""],[242,[242],119,-1,496,2017,"Kshetrayya padam · Mukhari - TM Krishna & Akkarai Subbulakshmi, Karnatic Modern Mumbai 2017",""],[242,[242],54,-1,497,2018,"Perumal Murugan composition · Hamir Kalyani - TM Krishna & Akkarai Subbulakshmi, Essential TM Krishna Mumbai 2018",""],[242,[242],-1,-1,498,2018,"Ragamalika (Suruti-Shankarabharanam-Kapi-Ananda Bhairavi) - TM Krishna & Akkarai Subbulakshmi, Essential TM Krishna Mumbai 2018",""],[242,[242],94,-1,499,2018,"Composition · Khamas - TM Krishna & Akkarai Subbulakshmi, Essential TM Krishna Mumbai 2018",""],[242,[242],13,-1,500,2018,"DV Gundappa composition · Behag - TM Krishna & Akkarai Subbulakshmi, Essential TM Krishna Mumbai 2018",""],[242,[242],14,574,501,2018,"",""],[242,[242],13,-1,502,2018,"Allahvai · Behag - TM Krishna & Vikku Vinayakram & Akkarai Subbulakshmi, Afghan Church Mumbai 2018",""],[242,[242],148,-1,503,2018,"Dikshitar kriti · Purvi - TM Krishna & Akkarai Subbulakshmi, Parallel Lines Pune 2018",""],[242,[242],-1,-1,504,2019,"Ragamalika - TM Krishna & Akkarai Subbulakshmi, Parallel Lines Pune 2019",""],[242,[242],3,-1,505,2019,"Salatullah Salamullah · Ananda Bhairavi - TM Krishna & Akkarai Subbulakshmi, Concert for Peace Mumbai 2019",""],[242,[242],178,-1,506,2019,"Essa Einay El Heharim (Hebrew Psalm) · Sindhu Bhairavi - TM Krishna & Akkarai Subbulakshmi, Concert for Peace Mumbai 2019",""],[242,[242],103,-1,507,2020,"Aag Bhayi Bandhu · Lalitha - TM Krishna & Akkarai Subbulakshmi, Concert for Peace Mumbai 2020",""],[242,[242],-1,-1,508,2020,"Hine Ma Tov Uma Na'im (Hebrew Psalm) - TM Krishna & Akkarai Subbulakshmi, Concert for Peace Mumbai 2020",""],[242,[242],173,-1,509,2020,"English Note · Shankarabharanam - TM Krishna & Sheik Mahaboob Subhani & Akkarai Subbulakshmi, Aikya Mumbai 2020",""],[242,[242],94,-1,510,2020,"2 Thillanas · Khamas - TM Krishna & Akkarai Subbulakshmi, Parallel Lines Bangalore 2020",""],[242,[242],87,-1,511,2020,"Virutham + Poonguyil Koovum Poonjolayil · Kapi - TM Krishna & Akkarai Subbulakshmi, Parallel Lines Bangalore 2020",""],[242,[242],-1,-1,512,2020,"Allah Megh De (Bangladeshi folk) - TM Krishna & Akkarai Subbulakshmi, Parallel Lines Bangalore 2020",""],[242,[242],-1,-1,513,2020,"Esho Shyamolo Sundoro (Tagore) - TM Krishna & Akkarai Subbulakshmi, Parallel Lines Bangalore 2020",""],[242,[242],-1,-1,514,2025,"TM Krishna & The Jogappas: Live - BLR Hubba Bangalore 2025",""],[242,[242],54,-1,515,2025,"Valudum Cherudum (Sri Narayana Guru) · Hamir Kalyani - TM Krishna & Vikku Vinayakram & Akkarai Subbulakshmi, Kerala Lit Fest 2025",""],[242,[242],-1,575,516,2019,"",""],[242,[242],173,576,517,2019,"",""],[242,[242],42,-1,518,2020,"Mallari · Gambhira Nattai - TM Krishna & Sheik Mahaboob Subhani & Akkarai Subbulakshmi, Aikya Mumbai 2020",""],[242,[242],30,-1,519,2020,"Ragamalika + Jaya Jaya Shankara · Darbari Kanada - TM Krishna & Akkarai Subbulakshmi, Parallel Lines Bangalore 2020",""],[242,[242],207,327,520,0,"",""],[242,[242],157,66,521,0,"",""],[242,[242],182,224,522,0,"",""],[242,[242],81,452,523,2025,"",""],[242,[242],132,-1,524,0,"Alapana",""],[242,[242],132,577,525,0,"",""],[242,[242],209,448,526,0,"",""],[244,[244],188,451,527,0,"",""],[244,[244],207,578,528,0,"",""],[245,[245],77,438,529,0,"",""],[245,[245],20,434,530,0,"",""],[245,[245],81,452,531,0,"",""],[245,[245],18,579,532,0,"",""],[245,[245],30,580,533,0,"",""],[245,[245],95,581,534,0,"",""],[248,[248],207,-1,535,0,"Yadukula Kambhoji Alapana + Nee Dayache · Thyagaraja",""],[248,[248],12,559,536,0,"",""],[248,[248],87,-1,537,0,"Alapana",""],[248,[248],144,582,538,0,"",""],[249,[249],203,-1,539,0,"Alapana",""],[270,[270],228,-1,540,2018,"Malkauns Alap",""],[271,[271],182,224,541,0,"",""],[271,[271],88,91,542,0,"",""],[273,[273],12,20,543,0,"",""],[273,[273],12,78,544,0,"",""],[273,[273],12,57,545,0,"",""],[273,[273],177,583,546,0,"",""],[273,[273],144,37,547,0,"",""],[273,[273],150,584,548,0,"",""],[273,[273],95,585,549,0,"",""],[273,[273],152,586,550,0,"",""],[273,[273],173,587,551,0,"",""],[273,[273],181,52,552,0,"",""],[273,[273],14,588,553,0,"",""],[273,[273],14,589,554,0,"",""],[273,[273],188,334,555,0,"",""]]};
+</script>
+<script>
+(function(){
+'use strict';
+// ════════════════════════════════════════════════════════════════════════
+// Data
+// ════════════════════════════════════════════════════════════════════════
+const SW = D.swara;
+const M = D.M.map(([id,label,era,instr,born,isComp],i)=>({i,id,label,era,instr,born,isComp}));
+const byId = Object.fromEntries(M.map(m=>[m.id,m]));
+const R = D.R.map(([name,mela,isMela],i)=>({i,name,mela,isMela}));
+const C = D.C.map(([title,composer,raga],i)=>({i,title,composer,raga}));
+const I = D.I.map(([artist,perf,raga,comp,concert,year,label],i)=>({i,artist,perf,raga,comp,concert,year,label,
+  mela: raga>=0 ? R[raga].mela : 0}));
+const kids = M.map(()=>[]); D.E.forEach(([s,t])=>{ if(s>=0&&t>=0) kids[s].push(t); });
+function directSet(idx){ return new Set([idx, ...kids[idx]]); }
+function descendants(idx){ const seen=new Set([idx]); const st=[idx]; while(st.length){ const n=st.pop(); kids[n].forEach(k=>{ if(!seen.has(k)){ seen.add(k); st.push(k);} }); } return seen; }
+const melaRaga = {}; R.forEach(r=>{ if(r.isMela && r.mela) melaRaga[r.mela]=r; });
+const ragasOfMela = {}; R.forEach(r=>{ if(r.mela){ (ragasOfMela[r.mela]=ragasOfMela[r.mela]||[]).push(r); } });
+const countByRaga = new Map(), countByMela = new Map();
+I.forEach(it=>{ if(it.raga>=0) countByRaga.set(it.raga,(countByRaga.get(it.raga)||0)+1); if(it.mela) countByMela.set(it.mela,(countByMela.get(it.mela)||0)+1); });
+const maxMelaCount = Math.max(...countByMela.values());
+const CAKRA = {1:'Indu',2:'Netra',3:'Agni',4:'Veda',5:'Bana',6:'Rutu',7:'Rishi',8:'Vasu',9:'Brahma',10:'Disi',11:'Rudra',12:'Aditya'};
+const PAIRS = [[1,1],[1,2],[1,3],[2,2],[2,3],[3,3]];
+const SUB = ['','₁','₂','₃'];
+const ERA_COL = { trinity:'#d79921', bridge:'#d65d0e', golden_age:'#458588', disseminator:'#689d6a', living_pillars:'#b16286', contemporary:'#98971a' };
+const ERA_LBL = { trinity:'Trinity', bridge:'Bridge', golden_age:'Golden Age', disseminator:'Disseminators', living_pillars:'Living Pillars', contemporary:'Contemporary' };
+const ERA_YEAR = { trinity:1770, bridge:1840, golden_age:1900, disseminator:1925, living_pillars:1945, contemporary:1975 };
+const instrCounts = {}; M.forEach(m=>{ if(m.instr) instrCounts[m.instr]=(instrCounts[m.instr]||0)+1; });
+const INSTRS = Object.keys(instrCounts).sort((a,b)=>instrCounts[b]-instrCounts[a]).slice(0,9);
+const TRIO = ['tyagaraja','muthuswami_dikshitar','shyama_shastri'].map(id=>byId[id]).filter(Boolean).map(m=>m.i);
+const DHAN = byId['vina_dhanammal'] ? byId['vina_dhanammal'].i : -1;
+const ANCHORS = new Set([...TRIO, DHAN]);
+const fmt = n => n.toLocaleString('en-US');
+const hem = n => n<=36?n:n-36;
+const companion = n => n<=36?n+36:n-36;
+function cakraOf(n){ const c=Math.floor((hem(n)-1)/6)+1; return n<=36?c:c+6; }
+function range(a,b){ const o=[]; for(let k=a;k<=b;k++) o.push(k); return o; }
+
+// ════════════════════════════════════════════════════════════════════════
+// State
+// ════════════════════════════════════════════════════════════════════════
+const S = {
+  view:'raga', placement:'B', device:'desk', daniMode:'cell', sampling:'walk', instrMatch:'primary', tunePolicy:'replace',
+  demo:false, radio:false, sheetOpen:false,
+  wsel:[], wdpMela:null,
+  gnode:null, gmode:null, eras:new Set(), instrs:new Set(), ddOpen:null, modeMenu:false,
+  size:100, keepTuned:false,
+  queue:[], qi:-1, playing:false, qStation:null, videoShown:true, editorOpen:false,
+  seed:20251129,
+};
+let undoSnap = null, toastTimer = null, demoTimer = null;
+
+// ════════════════════════════════════════════════════════════════════════
+// Wheel facets & stations
+// ════════════════════════════════════════════════════════════════════════
+function facet(kind, val){
+  if (kind==='madhyama') return { kind, val, label:'M'+SUB[val], color: SW['M'+val], melas:new Set(val===1?range(1,36):range(37,72)) };
+  if (kind==='cakra') { const s = val<=6?(val-1)*6+1:(val-7)*6+37; return { kind, val, label:CAKRA[val]+' cakra', color:'#a89984', melas:new Set(range(s,s+5)) }; }
+  if (kind==='riga') { const [ri,ga]=PAIRS[val]; return { kind, val, label:'R'+SUB[ri]+'G'+SUB[ga], color:SW['G'+ga], melas:new Set(range(1,72).filter(n=>Math.floor((hem(n)-1)/6)===val)) }; }
+  if (kind==='dani') { // val = mela number of the clicked cell
+    const di=(val-1)%6, [da,ni]=PAIRS[di];
+    const melas = S.daniMode==='cell' ? new Set([val, companion(val)]) : new Set(range(1,72).filter(n=>(hem(n)-1)%6===di));
+    return { kind, val, label:'D'+SUB[da]+'N'+SUB[ni], color:SW['N'+ni], melas };
+  }
+  if (kind==='mela') return { kind, val, label: melaRaga[val] ? melaRaga[val].name : 'Mela '+val, melas:new Set([val]), raga:true };
+  if (kind==='raga') { const r=R[val]; return { kind, val, label:r.name, melas:new Set([r.mela]), raga:true }; }
+}
+function rebuildFacets(){ S.wsel = S.wsel.map(f=>facet(f.kind,f.val)); }
+function intersectMelas(sel){ let ms=null; sel.forEach(f=>{ ms = ms ? new Set([...ms].filter(x=>f.melas.has(x))) : new Set(f.melas); }); return ms; }
+function wheelClick(kind, val){
+  const f = facet(kind, val);
+  if (!S.radio) { S.wsel=[f]; }
+  else {
+    // mela and raga share one slot (a raga narrows its own mela)
+    const slot = k => (k==='mela'||k==='raga') ? 'mr' : k;
+    let next = S.wsel.filter(x=>slot(x.kind)!==slot(f.kind));
+    next.push(f);
+    const ms = intersectMelas(next);
+    S.wsel = (ms && ms.size) ? next : [f];
+  }
+  if (kind==='mela') S.wdpMela = val;
+  else if (kind==='raga') S.wdpMela = R[val].mela;
+  else S.wdpMela = null;
+  render();
+}
+function wheelStation(){
+  const ms = intersectMelas(S.wsel);
+  const rf = S.wsel.find(f=>f.kind==='raga');
+  const pool = I.filter(it=>it.mela && (!ms||ms.has(it.mela)) && (!rf||it.raga===rf.val));
+  return { view:'raga', pool, melas: ms || new Set(range(1,72)), empty:!S.wsel.length,
+           label: S.wsel.length ? S.wsel.map(f=>f.label).join(' ∩ ') : 'Whole wheel' };
+}
+
+// ════════════════════════════════════════════════════════════════════════
+// Graph station
+// ════════════════════════════════════════════════════════════════════════
+function defaultMode(idx){ return M[idx].isComp ? 'compositions' : (kids[idx].length ? 'bani' : 'recordings'); }
+function poolForNode(idx, mode){
+  if (mode==='recordings') return I.filter(it=>it.perf.includes(idx));
+  if (mode==='compositions') return I.filter(it=>it.comp>=0 && C[it.comp].composer===idx);
+  const set = mode==='lineage' ? descendants(idx) : directSet(idx); return I.filter(it=>it.perf.some(p=>set.has(p)));
+}
+let _canonCache=null;
+function canonicalPool(){
+  if (_canonCache) return _canonCache;
+  const trio = new Set(TRIO); const dh = DHAN>=0 ? directSet(DHAN) : new Set();
+  _canonCache = I.filter(it=>(it.comp>=0 && trio.has(C[it.comp].composer)) || it.perf.some(p=>dh.has(p)));
+  return _canonCache;
+}
+function passesGraphFilters(it){
+  if (S.eras.size) { const a=it.artist>=0?M[it.artist]:null; if (!a || !S.eras.has(a.era)) return false; }
+  if (S.instrs.size) {
+    if (S.instrMatch==='primary') { const a=it.artist>=0?M[it.artist]:null; if (!a || !S.instrs.has(a.instr)) return false; }
+    else if (!it.perf.some(p=>S.instrs.has(M[p].instr))) return false;
+  }
+  return true;
+}
+function modePhrase(idx, mode){
+  const n = M[idx].label;
+  if (mode==='recordings') return n+"'s recordings";
+  if (mode==='compositions') return n+"'s compositions";
+  if (mode==='lineage') return n+"'s whole lineage";
+  return n+"'s bani";
+}
+function graphStation(){
+  const base = S.gnode==null ? canonicalPool() : poolForNode(S.gnode, S.gmode);
+  const pool = base.filter(passesGraphFilters);
+  const parts = [S.gnode==null ? 'Trinity and Veenai Dhanammal' : modePhrase(S.gnode,S.gmode)];
+  S.eras.forEach(e=>parts.push(ERA_LBL[e])); S.instrs.forEach(x=>parts.push(x));
+  const ms = new Set(pool.map(it=>it.mela).filter(Boolean));
+  return { view:'graph', pool, melas:ms, empty:S.gnode==null, label: parts.join(' ∩ ') };
+}
+function station(){ return S.view==='raga' ? wheelStation() : graphStation(); }
+
+// ════════════════════════════════════════════════════════════════════════
+// Sampler (seeded; walk vs uniform; spacing rules)
+// ════════════════════════════════════════════════════════════════════════
+function mulberry32(a){ return function(){ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+function keyPath(it, view){
+  const leaf = it.comp>=0 ? 'c'+it.comp : 'i'+it.i;
+  return view==='raga' ? [it.mela, it.raga, leaf] : [it.artist, leaf];
+}
+function buildTree(pool, view){
+  const root={k:new Map(),n:0};
+  pool.forEach(it=>{ const p=keyPath(it,view); let nd=root; nd.n++;
+    p.forEach((key,d)=>{ if(!nd.k.has(key)) nd.k.set(key, d===p.length-1?{items:[],n:0}:{k:new Map(),n:0}); nd=nd.k.get(key); nd.n++; });
+    nd.items.push(it); });
+  return root;
+}
+function drawFromTree(root, rng){
+  const path=[]; let nd=root;
+  while (nd.k) { const keys=[...nd.k.keys()]; const key=keys[Math.floor(rng()*keys.length)]; path.push([nd,key]); nd=nd.k.get(key); }
+  const j=Math.floor(rng()*nd.items.length);
+  return { it:nd.items[j], remove(){ nd.items.splice(j,1); for(let q=path.length-1;q>=0;q--){ const [par,key]=path[q]; const ch=par.k.get(key); ch.n--; if(ch.n<=0) par.k.delete(key); } root.n--; } };
+}
+function sample(pool, n, seed, mode, view, exclude){
+  const rng = mulberry32(seed);
+  const src = pool.filter(it=>!exclude.has(it.i));
+  const out=[], recent=[], concerts=new Map(); let last=-2;
+  const ok = it => !(it.comp>=0 && recent.includes(it.comp)) && !(it.artist>=0 && it.artist===last) && (concerts.get(it.concert)||0) < 2;
+  const push = it => { out.push(it.i); if(it.comp>=0){ recent.push(it.comp); if(recent.length>10) recent.shift(); } last=it.artist; concerts.set(it.concert,(concerts.get(it.concert)||0)+1); };
+  if (mode==='uniform') {
+    const arr=src.slice(); for(let k=arr.length-1;k>0;k--){ const j=Math.floor(rng()*(k+1)); [arr[k],arr[j]]=[arr[j],arr[k]]; }
+    while (out.length<n && arr.length) { let k=-1; for(let q=0;q<Math.min(arr.length,40);q++){ if(ok(arr[q])){k=q;break;} } if(k<0)k=0; push(arr.splice(k,1)[0]); }
+  } else {
+    const root = buildTree(src, view);
+    while (out.length<n && root.n>0) { let d=null; for(let t=0;t<25;t++){ d=drawFromTree(root,rng); if(ok(d.it)) break; } d.remove(); push(d.it); }
+  }
+  return out;
+}
+
+// ════════════════════════════════════════════════════════════════════════
+// Queue actions
+// ════════════════════════════════════════════════════════════════════════
+function snapshot(){ return { queue:S.queue.slice(), qi:S.qi, playing:S.playing, qStation:S.qStation }; }
+function tuneIn(){
+  const st = station(); if (!st.pool.length) return;
+  undoSnap = snapshot();
+  const seed = (S.seed = (S.seed*1103515245+12345) >>> 0);
+  const cur = S.qi>=0 ? S.queue[S.qi] : null;
+  let added;
+  if (S.tunePolicy==='replace') {
+    const ex = new Set(cur!=null?[cur]:[]);
+    added = sample(st.pool, S.size, seed, S.sampling, st.view, ex);
+    S.queue = cur!=null ? [cur, ...added] : added; S.qi = 0;
+  } else {
+    added = sample(st.pool, S.size, seed, S.sampling, st.view, new Set(S.queue));
+    S.queue = S.queue.concat(added); if (S.qi<0) S.qi=0;
+  }
+  S.playing = true;
+  S.qStation = { view:st.view, label:st.label, seed, chips: stationChipsSpec(), pool: st.pool };
+  render();
+  toast((S.tunePolicy==='replace'?'Tuned in to ':'Added from ')+st.label+': '+added.length+' tracks', true);
+}
+function retune(){
+  if (!S.qStation) return;
+  undoSnap = snapshot();
+  const seed = (S.seed = (S.seed*1103515245+12345) >>> 0);
+  const cur = S.qi>=0 ? S.queue[S.qi] : null;
+  const added = sample(S.qStation.pool, S.size, seed, S.sampling, S.qStation.view, new Set(cur!=null?[cur]:[]));
+  S.queue = cur!=null ? [cur, ...added] : added; S.qi=0; S.qStation = Object.assign({}, S.qStation, {seed});
+  render(); toast('Re-tuned: a fresh '+added.length+' from '+S.qStation.label, true);
+}
+function shuffleQueue(){
+  if (S.queue.length<2) return;
+  undoSnap = snapshot();
+  const cur = S.queue[S.qi]; const rest = S.queue.filter((_,k)=>k!==S.qi);
+  const rng = mulberry32((Date.now()>>>0));
+  for(let k=rest.length-1;k>0;k--){ const j=Math.floor(rng()*(k+1)); [rest[k],rest[j]]=[rest[j],rest[k]]; }
+  S.queue=[cur,...rest]; S.qi=0; render(); toast('Shuffled. The current track keeps playing.', true);
+}
+function advance(dir){
+  if (!S.queue.length) return;
+  S.qi = Math.max(0, Math.min(S.queue.length-1, S.qi+dir));
+  if (dir>0 && S.keepTuned && S.qStation && S.queue.length-S.qi-1 < 10) {
+    const seed=(S.seed=(S.seed*1103515245+12345)>>>0);
+    const more = sample(S.qStation.pool, 20, seed, S.sampling, S.qStation.view, new Set(S.queue));
+    if (more.length) { S.queue=S.queue.concat(more); render(); toast('Kept tuned: added '+more.length+' more from '+S.qStation.label, false); return; }
+  }
+  render();
+}
+function stopQ(){ S.playing=false; render(); }
+function toast(msg, undo){
+  const host = document.querySelector('.app'); if (!host) return;
+  host.querySelectorAll('.toast').forEach(t=>t.remove());
+  const t = el('div','toast'); t.appendChild(txt(msg));
+  if (undo && undoSnap) { const b=el('button'); b.textContent='Undo'; b.onclick=()=>{ Object.assign(S, undoSnap); undoSnap=null; t.remove(); render(); }; t.appendChild(b); }
+  host.appendChild(t); clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.remove(), 4200);
+}
+function setDemo(on){ S.demo=on; clearInterval(demoTimer); if(on) demoTimer=setInterval(()=>{ if(S.playing && S.queue.length) advance(1); }, 3000); }
+
+// ════════════════════════════════════════════════════════════════════════
+// DOM helpers
+// ════════════════════════════════════════════════════════════════════════
+function el(tag, cls, attrs){ const e=document.createElement(tag); if(cls) e.className=cls; if(attrs) Object.entries(attrs).forEach(([k,v])=>e.setAttribute(k,v)); return e; }
+function txt(s){ return document.createTextNode(s); }
+const NS='http://www.w3.org/2000/svg';
+function sv(tag, attrs){ const e=document.createElementNS(NS,tag); if(attrs) for(const k in attrs) e.setAttribute(k, attrs[k]); return e; }
+function polar(cx,cy,r,deg){ const a=(deg-90)*Math.PI/180; return {x:cx+r*Math.cos(a), y:cy+r*Math.sin(a)}; }
+function sector(cx,cy,r1,r2,a0,a1){ const s1=polar(cx,cy,r1,a0),e1=polar(cx,cy,r1,a1),s2=polar(cx,cy,r2,a0),e2=polar(cx,cy,r2,a1); const L=(a1-a0)>180?1:0;
+  return `M${s1.x} ${s1.y}A${r1} ${r1} 0 ${L} 1 ${e1.x} ${e1.y}L${e2.x} ${e2.y}A${r2} ${r2} 0 ${L} 0 ${s2.x} ${s2.y}Z`; }
+function arcPath(cx,cy,r,a0,a1){ const s=polar(cx,cy,r,a0), e=polar(cx,cy,r,a1); return `M${s.x} ${s.y}A${r} ${r} 0 ${(a1-a0)>180?1:0} 1 ${e.x} ${e.y}`; }
+function chip(kind, text, onX){ const c=el('span','chip k-'+kind); c.appendChild(txt(text)); if(onX){ const x=el('button','x',{'aria-label':'Remove '+text}); x.textContent='×'; x.onclick=e=>{e.stopPropagation(); onX();}; c.appendChild(x);} return c; }
+function swaraChip(f, onX){ const c=chip('swara', f.label, onX); c.style.borderColor=f.color||'#a89984'; return c; }
+function radioGlyph(){
+  const s=sv('svg',{viewBox:'0 0 16 16',class:'rglyph','aria-hidden':'true'});
+  s.appendChild(sv('circle',{cx:8,cy:8,r:1.8,fill:'currentColor'}));
+  s.appendChild(sv('path',{class:'wave',d:'M5 5a4.2 4.2 0 0 0 0 6M11 5a4.2 4.2 0 0 1 0 6',stroke:'currentColor','stroke-width':1.4,fill:'none','stroke-linecap':'round'}));
+  s.appendChild(sv('path',{class:'wave',d:'M2.8 2.8a7.3 7.3 0 0 0 0 10.4M13.2 2.8a7.3 7.3 0 0 1 0 10.4',stroke:'currentColor','stroke-width':1.4,fill:'none','stroke-linecap':'round',opacity:.7}));
+  return s;
+}
+function radioToggle(label){
+  const b=el('button','rtoggle',{'aria-pressed':String(S.radio), title: S.radio?'Turn radio off':'Turn radio on'});
+  b.appendChild(radioGlyph()); b.appendChild(txt(label||'Radio'));
+  b.onclick=e=>{ e.stopPropagation(); S.radio=!S.radio; if(S.device==='phone') S.sheetOpen=S.radio; S.modeMenu=false; render(); };
+  return b;
+}
+function itemChips(idx, big){
+  const it=I[idx]; const frag=document.createDocumentFragment();
+  if (it.raga>=0) frag.appendChild(chip('raga','◈ '+R[it.raga].name));
+  if (it.comp>=0) frag.appendChild(chip('comp','♩ '+C[it.comp].title));
+  else if (it.label) frag.appendChild(chip('neutral', it.label.length>48?it.label.slice(0,46)+'…':it.label));
+  if (it.artist>=0) frag.appendChild(chip('mus', M[it.artist].label));
+  if (it.comp>=0 && C[it.comp].composer>=0 && C[it.comp].composer!==it.artist) frag.appendChild(chip('composer','✒ '+M[C[it.comp].composer].label));
+  return frag;
+}
+
+// ════════════════════════════════════════════════════════════════════════
+// Station chips (the strip's left side)
+// ════════════════════════════════════════════════════════════════════════
+function stationChipsSpec(){ return S.view==='raga' ? {view:'raga', sel:S.wsel.slice()} : {view:'graph', node:S.gnode, mode:S.gmode, eras:[...S.eras], instrs:[...S.instrs]}; }
+function buildStationChips(host, live){
+  if (S.view==='raga') {
+    if (!S.wsel.length) host.appendChild(chip('neutral','Whole wheel'));
+    S.wsel.forEach(f=>{
+      const onX = live ? ()=>{ S.wsel=S.wsel.filter(x=>x!==f); if(f.kind==='mela'||f.kind==='raga') S.wdpMela=null; render(); } : null;
+      host.appendChild(f.kind==='mela'||f.kind==='raga' ? chip('raga','◈ '+f.label,onX) : swaraChip(f,onX));
+    });
+  } else {
+    if (S.gnode==null) host.appendChild(chip('neutral','Trinity and Veenai Dhanammal'));
+    else {
+      const m=M[S.gnode];
+      const c=chip(m.isComp?'composer':'mus', (m.isComp?'✒ ':'')+modePhrase(S.gnode,S.gmode));
+      if (live) {
+        c.classList.add('menu'); const car=el('span','caret'); car.textContent='▼'; c.appendChild(car);
+        c.onclick=e=>{ e.stopPropagation(); S.modeMenu=!S.modeMenu; render(); };
+        const x=el('button','x',{'aria-label':'Clear musician'}); x.textContent='×'; x.onclick=e=>{ e.stopPropagation(); S.gnode=null; S.modeMenu=false; render(); }; c.appendChild(x);
+      }
+      host.appendChild(c);
+    }
+    S.eras.forEach(e=>{ const c=chip('neutral',ERA_LBL[e], live?()=>{S.eras.delete(e);render();}:null); const d=el('span','dot'); d.style.background=ERA_COL[e]; c.prepend(d); host.appendChild(c); });
+    S.instrs.forEach(x=>host.appendChild(chip('neutral',x, live?()=>{S.instrs.delete(x);render();}:null)));
+  }
+}
+function buildModeMenu(){
+  const idx=S.gnode, m=M[idx]; const menu=el('div','modemenu');
+  const opts=[['recordings', 'Their own recordings', poolForNode(idx,'recordings').length]];
+  const ksz = kids[idx].length, dsz = descendants(idx).size-1;
+  if (ksz) opts.push(['bani', 'Their bani: them and '+ksz+' direct shishya'+(ksz>1?'s':''), poolForNode(idx,'bani').length]);
+  if (dsz>ksz) opts.push(['lineage', 'Whole lineage: '+dsz+' musicians downstream', poolForNode(idx,'lineage').length]);
+  if (m.isComp) opts.push(['compositions','Compositions, sung by anyone', poolForNode(idx,'compositions').length]);
+  opts.forEach(([k,l,n])=>{ const b=el('button',null,{'aria-pressed':String(S.gmode===k)}); const a=el('span'); a.textContent=(S.gmode===k?'● ':'○ ')+l; const c=el('span','n'); c.textContent=fmt(n); b.append(a,c);
+    b.onclick=e=>{ e.stopPropagation(); S.gmode=k; S.modeMenu=false; render(); }; menu.appendChild(b); });
+  return menu;
+}
+function buildStrip(variant){
+  const st=station();
+  const s=el('div','strip'+(variant==='stack'?' stack':''));
+  s.addEventListener('click', e=>e.stopPropagation());
+  const top=el('div','chips'); if (variant!=='stack' && S.placement==='B') top.appendChild(radioToggle(''));
+  buildStationChips(top, true);
+  const meta=el('div','meta');
+  const cnt=el('span','count'+(st.pool.length?'':' zero'));
+  cnt.textContent = st.pool.length ? fmt(st.pool.length)+' tracks' : 'Nothing recorded here yet';
+  const sel=el('select',{'aria-label':'Queue size'}); [25,50,100,200].forEach(n=>{ const o=el('option'); o.value=n; o.textContent='Queue '+n; if(n===S.size) o.selected=true; sel.appendChild(o); });
+  sel.onchange=()=>{ S.size=+sel.value; render(); };
+  const kt=el('label','kt'); const cb=el('input',null,{type:'checkbox'}); cb.checked=S.keepTuned; cb.onchange=()=>{S.keepTuned=cb.checked;render();}; kt.append(cb, txt('Keep tuned'));
+  const tb=el('button','tune'); tb.disabled=!st.pool.length;
+  tb.textContent = st.pool.length && st.pool.length<=S.size ? 'Queue all '+fmt(st.pool.length) : 'Tune in';
+  tb.onclick=()=>tuneIn();
+  meta.append(cnt, sel, kt, tb);
+  if (variant==='stack') {
+    const head=el('div','chips'); head.style.flexWrap='wrap'; head.append(...top.childNodes);
+    const hint=el('div','hint'); hint.textContent = st.pool.length ? (S.view==='raga'?'Click rings outward to narrow. Click empty space around the wheel to clear.':'Tap a node to narrow. Tap empty canvas for the default.') : 'Widen the selection: remove a chip or click a coarser ring.';
+    s.append(head, meta, hint);
+  } else s.append(top, meta);
+  if (S.modeMenu && S.view==='graph' && S.gnode!=null) {
+    const mm=buildModeMenu(); s.appendChild(mm);
+    if (S.device!=='phone' && (variant==='stack' || S.placement!=='B')) { mm.style.top='calc(100% + 6px)'; mm.style.left='8px'; }
+    else { mm.style.bottom='calc(100% + 6px)'; mm.style.left='8px'; }
+  }
+  return s;
+}
+
+// ════════════════════════════════════════════════════════════════════════
+// Wheel view
+// ════════════════════════════════════════════════════════════════════════
+let W = null; // { svg, refs, cx, cy, Rm, dynG, needle, needleAngle }
+function buildWheel(bay){
+  const w=bay.clientWidth, h=bay.clientHeight; const cx=w/2, cy=h/2+ (S.device==='phone'?-20:6);
+  const minDim=Math.min(w,h); const Rm=minDim*(S.device==='phone'?0.30:0.335);
+  const R_MAD=Rm*0.24, R_CAK=Rm*0.43, R_RIGA=Rm*0.62, R_DANI=Rm*0.81;
+  const svg=sv('svg',{viewBox:`0 0 ${w} ${h}`,role:'img','aria-label':'Mela-janya wheel'});
+  const bg=sv('rect',{x:0,y:0,width:w,height:h,fill:'transparent'}); bg.addEventListener('click',()=>{ S.wsel=[]; S.wdpMela=null; render(); }); svg.appendChild(bg);
+  const refs={mad:{},cak:{},riga:{},dani:{},mela:{},num:{},name:{}};
+  const hit=(node, fn, label)=>{ node.classList.add('hit'); node.setAttribute('tabindex','0'); node.setAttribute('role','button'); node.setAttribute('aria-label',label);
+    node.addEventListener('click',e=>{e.stopPropagation(); fn();}); node.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); fn(); } }); };
+  // madhyama halves
+  [[1,0,180],[2,180,360]].forEach(([m,a0,a1])=>{ const p=sv('path',{d:sector(cx,cy,R_MAD*0.42,R_MAD,a0,a1),fill:SW['M'+m],opacity:m===1?.8:.45}); hit(p,()=>wheelClick('madhyama',m),'Madhyama M'+m); refs.mad[m]=p; svg.appendChild(p);
+    const lp=polar(cx,cy,R_MAD*0.72,m===1?90:270); const t=sv('text',{x:lp.x,y:lp.y,'text-anchor':'middle','dominant-baseline':'middle',fill:'#ebdbb2','font-size':Math.max(9,Rm*0.05),'font-weight':700,'pointer-events':'none'}); t.textContent='M'+SUB[m]; svg.appendChild(t); });
+  // sruti seed at the centre
+  svg.appendChild(sv('circle',{cx,cy,r:R_MAD*0.40,fill:'#1d2021',stroke:'#504945'}));
+  const seedT=sv('text',{x:cx,y:cy+1,'text-anchor':'middle','dominant-baseline':'middle',fill:'#d79921','font-size':Math.max(11,Rm*0.07),'pointer-events':'none'}); seedT.textContent='♪'; svg.appendChild(seedT);
+  // cakra
+  for (let c=1;c<=12;c++){ const a0=(c-1)*30,a1=c*30; const p=sv('path',{d:sector(cx,cy,R_MAD,R_CAK,a0,a1),fill:'#1d2021',stroke:'#3c3836','stroke-width':1}); hit(p,()=>wheelClick('cakra',c),CAKRA[c]+' cakra'); refs.cak[c]=p; svg.appendChild(p);
+    const mid=a0+15; const lp=polar(cx,cy,(R_MAD+R_CAK)/2,mid); const t=sv('text',{x:lp.x,y:lp.y,'text-anchor':'middle','dominant-baseline':'middle',fill:'#ebdbb2','font-size':Math.max(7,Rm*0.042),'font-weight':700,'pointer-events':'none',transform:`rotate(${mid<=180?mid-90:mid+90} ${lp.x} ${lp.y})`}); t.textContent=CAKRA[c]; svg.appendChild(t); }
+  // ri-ga (one arc per cakra)
+  for (let c=1;c<=12;c++){ const a0=(c-1)*30,a1=c*30; const ri=(c-1)%6; const [r,g]=PAIRS[ri]; const mid=(R_CAK+R_RIGA)/2;
+    const grp=sv('g',{opacity:.62}); grp.appendChild(sv('path',{d:sector(cx,cy,R_CAK,mid,a0,a1),fill:SW['R'+r],stroke:'#1d2021','stroke-width':.5})); grp.appendChild(sv('path',{d:sector(cx,cy,mid,R_RIGA,a0,a1),fill:SW['G'+g],stroke:'#1d2021','stroke-width':.5}));
+    const h2=sv('path',{d:sector(cx,cy,R_CAK,R_RIGA,a0,a1),fill:'transparent'}); hit(h2,()=>wheelClick('riga',ri),'R'+r+'G'+g); grp.appendChild(h2);
+    const lp=polar(cx,cy,mid,a0+15); const t=sv('text',{x:lp.x,y:lp.y,'text-anchor':'middle','dominant-baseline':'middle',fill:'#1d2021','font-size':Math.max(7,Rm*0.045),'font-weight':700,'pointer-events':'none',transform:`rotate(${a0+15<=180?a0+15-90:a0+15+90} ${lp.x} ${lp.y})`}); t.textContent='R'+SUB[r]+'G'+SUB[g]; grp.appendChild(t);
+    refs.riga[c]=grp; svg.appendChild(grp); }
+  // da-ni (72 cells)
+  for (let n=1;n<=72;n++){ const a0=(n-1)*5,a1=n*5; const di=(n-1)%6; const [d,ni]=PAIRS[di]; const mid=(R_RIGA+R_DANI)/2;
+    const grp=sv('g',{opacity:.5}); grp.appendChild(sv('path',{d:sector(cx,cy,R_RIGA,mid,a0,a1),fill:SW['D'+d],stroke:'#1d2021','stroke-width':.35})); grp.appendChild(sv('path',{d:sector(cx,cy,mid,R_DANI,a0,a1),fill:SW['N'+ni],stroke:'#1d2021','stroke-width':.35}));
+    const h2=sv('path',{d:sector(cx,cy,R_RIGA,R_DANI,a0,a1),fill:'transparent'}); hit(h2,()=>wheelClick('dani',n),'D'+d+'N'+ni+' at mela '+n); grp.appendChild(h2);
+    refs.dani[n]=grp; svg.appendChild(grp); }
+  // mela slots with population fill + numbers + names
+  const fs=Math.max(6.5,Rm*0.034), nfs=Math.max(7.5,Rm*0.04);
+  for (let n=1;n<=72;n++){ const a0=(n-1)*5,a1=n*5,mid=a0+2.5;
+    const grp=sv('g'); grp.appendChild(sv('path',{d:sector(cx,cy,R_DANI,Rm,a0,a1),fill:'#1d2021',stroke:'#d5c4a1','stroke-width':.6,'stroke-opacity':.35}));
+    const c=countByMela.get(n)||0; if (c){ const f=Math.max(.12, Math.log(1+c)/Math.log(1+maxMelaCount)); grp.appendChild(sv('path',{d:sector(cx,cy,R_DANI+1,R_DANI+1+(Rm-R_DANI-2)*f,a0+.4,a1-.4),fill:'#ebdbb2',opacity:.82,'pointer-events':'none'})); }
+    const np=polar(cx,cy,(R_DANI+Rm)/2,mid); const t=sv('text',{x:np.x,y:np.y,'text-anchor':'middle','dominant-baseline':'middle',fill:'#d79921','font-size':fs,'font-weight':700,'pointer-events':'none',stroke:'#1d2021','stroke-width':2,'paint-order':'stroke',transform:`rotate(${mid<=180?mid-90:mid+90} ${np.x} ${np.y})`}); t.textContent=n; grp.appendChild(t);
+    const h2=sv('path',{d:sector(cx,cy,R_DANI,Rm+Rm*0.3,a0,a1),fill:'transparent'}); hit(h2,()=>wheelClick('mela',n),'Mela '+n+(melaRaga[n]?' '+melaRaga[n].name:'')); grp.appendChild(h2);
+    refs.mela[n]=grp; svg.appendChild(grp);
+    const lp=polar(cx,cy,Rm+Rm*0.085,mid); const nm=sv('text',{x:lp.x,y:lp.y,'text-anchor':mid<=180?'start':'end','dominant-baseline':'middle',fill:'#a89984','font-size':nfs,'pointer-events':'none',transform:`rotate(${mid<=180?mid-90:mid+90} ${lp.x} ${lp.y})`});
+    nm.textContent = melaRaga[n] ? melaRaga[n].name : ''; refs.name[n]=nm; svg.appendChild(nm); }
+  const dynG=sv('g',{'pointer-events':'none'}); svg.appendChild(dynG);
+  // the needle
+  const needle=sv('g',{class:'needle','pointer-events':'none'}); needle.style.transformOrigin=`${cx}px ${cy}px`; needle.style.transformBox='view-box';
+  needle.appendChild(sv('line',{x1:cx,y1:cy-R_MAD*0.42,x2:cx,y2:cy-Rm-Rm*0.07,stroke:'#8ec07c','stroke-width':1.6,'stroke-linecap':'round'}));
+  needle.appendChild(sv('path',{d:`M${cx} ${cy-Rm-Rm*0.085} l-4.5 -8 h9 z`,fill:'#8ec07c'}));
+  svg.appendChild(needle);
+  bay.appendChild(svg);
+  W={svg,refs,cx,cy,Rm,R_MAD,R_CAK,R_RIGA,R_DANI,dynG,needle,needleAngle:null};
+}
+function updateWheel(){
+  if (!W) return;
+  const st=wheelStation(); const ms=intersectMelas(S.wsel);
+  const lit = ms; const any = !!S.wsel.length;
+  for (let n=1;n<=72;n++){ const on=!any||lit.has(n); W.refs.mela[n].setAttribute('opacity', on?1:.22); W.refs.name[n].setAttribute('opacity', on?1:.25);
+    W.refs.name[n].setAttribute('fill', any&&on ? '#ebdbb2':'#a89984');
+    W.refs.dani[n].setAttribute('opacity', any ? (lit.has(n)?.95:.18) : .5); }
+  for (let c=1;c<=12;c++){ const on=!any || [...lit].some(n=>cakraOf(n)===c); W.refs.riga[c].setAttribute('opacity', any?(on?.9:.2):.62); W.refs.cak[c].setAttribute('opacity', any?(on?1:.35):1); }
+  [1,2].forEach(m=>{ const on=!any||[...lit].some(n=>(n<=36?1:2)===m); W.refs.mad[m].setAttribute('opacity', (m===1?.8:.45)*(on?1:.35)); });
+  // dial scale: arc + ticks for every mela that will be sampled
+  W.dynG.replaceChildren();
+  const {cx,cy,Rm}=W;
+  if (S.radio) {
+    const per=new Map(); st.pool.forEach(it=>per.set(it.mela,(per.get(it.mela)||0)+1));
+    const mx=Math.max(1,...per.values());
+    st.melas.forEach(n=>{ const a0=(n-1)*5,a1=n*5; const c=per.get(n)||0;
+      W.dynG.appendChild(sv('path',{d:arcPath(cx,cy,Rm+2.5,a0+.3,a1-.3),stroke:c?'#fabd2f':'#665c54','stroke-width':2.2,fill:'none'}));
+      if (c){ const len=2+Rm*0.055*Math.log(1+c)/Math.log(1+mx); const p1=polar(cx,cy,Rm+4.5,a0+2.5), p2=polar(cx,cy,Rm+4.5+len,a0+2.5); W.dynG.appendChild(sv('line',{x1:p1.x,y1:p1.y,x2:p2.x,y2:p2.y,stroke:'#fabd2f','stroke-width':1.6,'stroke-linecap':'round'})); }
+    });
+  }
+  // playing mela
+  const cur = S.qi>=0 ? I[S.queue[S.qi]] : null;
+  if (cur && cur.mela) {
+    const target=(cur.mela-1)*5+2.5; let a=W.needleAngle==null?target:W.needleAngle; a = a + ((((target-a)%360)+540)%360-180);
+    W.needleAngle=a; W.needle.style.transform=`rotate(${a}deg)`; W.needle.style.opacity = S.playing?1:.45; W.needle.style.display='';
+    W.dynG.appendChild(sv('path',{d:sector(cx,cy,W.R_DANI,Rm,(cur.mela-1)*5,cur.mela*5),fill:'none',stroke:'#8ec07c','stroke-width':2}));
+  } else W.needle.style.display='none';
+}
+function buildWdp(bay){
+  if (S.wdpMela==null) return;
+  const n=S.wdpMela, mr=melaRaga[n]; const card=el('div','wdp'); card.addEventListener('click',e=>e.stopPropagation());
+  const sw=el('div','swr'); const h=hem(n); const ri=Math.floor((h-1)/6), di=(h-1)%6; const [r,g]=PAIRS[ri], [d,ni]=PAIRS[di]; const m=n<=36?1:2;
+  [['S',null],['R'+SUB[r],SW['R'+r]],['G'+SUB[g],SW['G'+g]],['M'+SUB[m],SW['M'+m]],['P',null],['D'+SUB[d],SW['D'+d]],['N'+SUB[ni],SW['N'+ni]]].forEach(([l,c])=>{ const x=el('span','sw'); x.textContent=l; x.style.borderColor=c||'#665c54'; x.style.color=c||'#a89984'; sw.appendChild(x); });
+  card.appendChild(sw);
+  const ragas=(ragasOfMela[n]||[]).slice().sort((a,b)=>(b.isMela-a.isMela)||a.name.localeCompare(b.name));
+  const sub=el('div','sub'); sub.textContent='Mela '+n+' in '+CAKRA[cakraOf(n)]+' cakra'; card.appendChild(sub);
+  const selRaga = (S.wsel.find(f=>f.kind==='raga')||{}).val;
+  ragas.forEach(rg=>{ const row=el('div','jrow'+(selRaga===rg.i?' sel':'')); const a=el('span'); a.textContent='◈ '+rg.name; const c=el('span','n'); c.textContent=countByRaga.get(rg.i)||'–'; row.append(a,c);
+    row.onclick=()=>wheelClick(rg.isMela?'mela':'raga', rg.isMela?n:rg.i); card.appendChild(row); });
+  if (!mr && !ragas.length) { const p=el('div','sub'); p.textContent='No ragas recorded for this mela yet.'; card.appendChild(p); }
+  bay.appendChild(card);
+}
+
+// ════════════════════════════════════════════════════════════════════════
+// Graph view (timeline layout)
+// ════════════════════════════════════════════════════════════════════════
+let G=null;
+function buildGraph(bay){
+  const w=bay.clientWidth, h=bay.clientHeight; const top=44, bot=h-26, left=18, right=w-18;
+  const SPAN={trinity:[1750,1790],bridge:[1800,1880],golden_age:[1880,1915],disseminator:[1905,1935],living_pillars:[1925,1955],contemporary:[1955,1995],'':[1860,1990]};
+  const hash=str=>{ let h=2166136261; for(let k=0;k<str.length;k++){ h^=str.charCodeAt(k); h=Math.imul(h,16777619); } return (h>>>0)/4294967296; };
+  const gurus=M.map(()=>[]); D.E.forEach(([s2,t2])=>{ if(s2>=0&&t2>=0) gurus[t2].push(s2); });
+  const memo=new Map();
+  const year=m=>{ if(m.born) return m.born; if(memo.has(m.i)) return memo.get(m.i); memo.set(m.i, null);
+    const gy=gurus[m.i].map(g=>year(M[g])).filter(v=>v); let v;
+    if (gy.length) v=Math.max(...gy)+22+hash(m.id)*10; else { const sp=SPAN[m.era]||SPAN['']; v=sp[0]+hash(m.id)*(sp[1]-sp[0]); }
+    memo.set(m.i,v); return v; }; const y0=1700,y1=2005;
+  const X=yr=>left+(right-left)*(yr-y0)/(y1-y0);
+  const lanes=Math.max(8,Math.floor((bot-top)/11)); const order=[]; const midL=Math.floor(lanes/2); for(let k=0;k<lanes;k++){ order.push(midL+((k%2)?-(k+1)/2:k/2)|0); }
+  const lastX=new Array(lanes).fill(-1e9); const pos=new Array(M.length);
+  const anchorLane={}; TRIO.forEach((t,k)=>{ anchorLane[t]=Math.max(0,Math.min(lanes-1, midL+[-7,0,7][k])); });
+  M.map(m=>m).sort((a,b)=>year(a)-year(b)).forEach(m=>{ const x=X(year(m)); if(anchorLane[m.i]!=null){ const L=anchorLane[m.i]; lastX[L]=x+40; pos[m.i]={x,y:top+(L+.5)*(bot-top)/lanes}; return; } let L=order.find(l=>l>=0&&l<lanes&&x-lastX[l]>=10); if(L==null){ L=order.reduce((b,l)=>lastX[l]<lastX[b]?l:b, order[0]); } lastX[L]=x; pos[m.i]={x, y: top+(L+.5)*(bot-top)/lanes}; });
+  const svg=sv('svg',{viewBox:`0 0 ${w} ${h}`,role:'img','aria-label':'Guru-shishya graph, timeline layout'});
+  const bg=sv('rect',{x:0,y:0,width:w,height:h,fill:'transparent'}); bg.addEventListener('click',()=>{ S.gnode=null; S.modeMenu=false; render(); }); svg.appendChild(bg);
+  for (let yr=1750; yr<=2000; yr+=50){ const x=X(yr); svg.appendChild(sv('line',{x1:x,y1:top-6,x2:x,y2:bot,stroke:'#32302f','stroke-dasharray':'2 4'})); const t=sv('text',{x,y:h-10,'text-anchor':'middle',fill:'#7c6f64','font-size':10}); t.textContent=yr; svg.appendChild(t); }
+  const eG=sv('g'); D.E.forEach(([s,t])=>{ if(s<0||t<0) return; eG.appendChild(sv('line',{x1:pos[s].x,y1:pos[s].y,x2:pos[t].x,y2:pos[t].y,stroke:'#504945','stroke-width':.8,'data-s':s,'data-t':t})); }); svg.appendChild(eG);
+  const nG=sv('g'); const nodes=[];
+  M.forEach(m=>{ const r=ANCHORS.has(m.i)?7:(m.isComp?4.6:4); const c=sv('circle',{cx:pos[m.i].x,cy:pos[m.i].y,r,fill:ERA_COL[m.era]||'#928374',stroke:'#1d2021','stroke-width':1});
+    c.classList.add('hit'); c.setAttribute('tabindex','0'); c.setAttribute('role','button'); c.setAttribute('aria-label',m.label);
+    const ti=sv('title'); ti.textContent=m.label+(m.instr?' ('+m.instr+')':''); c.appendChild(ti);
+    const go=()=>{ S.gnode=m.i; S.gmode=defaultMode(m.i); S.modeMenu=false; render(); };
+    c.addEventListener('click',e=>{e.stopPropagation(); go();}); c.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); go(); } });
+    nodes[m.i]=c; nG.appendChild(c); });
+  svg.appendChild(nG);
+  const lG=sv('g',{'pointer-events':'none'}); svg.appendChild(lG);
+  const dyn=sv('g',{'pointer-events':'none'}); svg.insertBefore(dyn, nG);
+  bay.appendChild(svg); G={svg,pos,nodes,eG,lG,dyn};
+}
+function updateGraph(){
+  if (!G) return;
+  const st=graphStation(); const inPool=new Set(); st.pool.forEach(it=>{ if(it.artist>=0) inPool.add(it.artist); });
+  const filt = m => (!S.eras.size||S.eras.has(m.era)) && (!S.instrs.size||S.instrs.has(m.instr));
+  const scope = S.gnode!=null && S.gmode==='lineage' ? descendants(S.gnode) : (S.gnode!=null && S.gmode==='bani' ? directSet(S.gnode) : (S.gnode==null && S.radio && DHAN>=0 ? directSet(DHAN) : null));
+  M.forEach(m=>{ const c=G.nodes[m.i]; let op=1, stroke='#1d2021', sw=1;
+    if (S.radio) { op = inPool.has(m.i) ? 1 : (filt(m)?.28:.1); if (inPool.has(m.i)) { stroke='#83a598'; sw=1.6; } }
+    else if (S.eras.size||S.instrs.size) op = filt(m)?1:.15;
+    if (S.gnode===m.i) { stroke='#fabd2f'; sw=2.6; op=1; }
+    c.setAttribute('opacity',op); c.setAttribute('stroke',stroke); c.setAttribute('stroke-width',sw); });
+  G.eG.querySelectorAll('line').forEach(l=>{ const s=+l.dataset.s,t=+l.dataset.t; const on = scope ? (scope.has(s)&&scope.has(t)) : false; l.setAttribute('stroke', on?'#d79921':'#504945'); l.setAttribute('stroke-width',on?1.6:.8); l.setAttribute('opacity', S.radio && !on ? .5 : 1); });
+  G.lG.replaceChildren(); G.dyn.replaceChildren();
+  const cur = S.qi>=0 ? I[S.queue[S.qi]] : null;
+  const labelled = new Set([...ANCHORS]); if (S.gnode!=null) labelled.add(S.gnode); if (cur && cur.artist>=0) labelled.add(cur.artist);
+  labelled.forEach(i=>{ if(i<0) return; const p=G.pos[i]; const t=sv('text',{x:p.x+9,y:p.y+3.5,fill: (cur&&cur.artist===i)?'#8ec07c':(S.gnode===i?'#fabd2f':'#d5c4a1'),'font-size':10.5,'font-weight':600,stroke:'#1d2021','stroke-width':3,'paint-order':'stroke'}); t.textContent=M[i].label; G.lG.appendChild(t); });
+  if (cur && cur.artist>=0) { const p=G.pos[cur.artist]; const h=sv('circle',{cx:p.x,cy:p.y,r:11,fill:'none',stroke:'#8ec07c','stroke-width':2,class:'halo'}); G.dyn.appendChild(h); }
+}
+function buildGraphToolbar(bay){
+  const lc=el('div','lc'); lc.style.left='12px'; lc.style.transform='none'; lc.addEventListener('click',e=>e.stopPropagation());
+  const tl=el('button','vp active'); tl.textContent='Timeline'; const rl=el('button','vp'); rl.textContent='Fit';
+  lc.append(tl, rl);
+  [['era','Era',Object.keys(ERA_LBL)],['instr','Instrument',INSTRS]].forEach(([k,label,keys])=>{
+    const wrap=el('div','dd'); const set = k==='era'?S.eras:S.instrs;
+    const b=el('button','vp'+(set.size?' active':'')); b.textContent=label+(set.size?' ('+set.size+')':'')+' ▾'; b.onclick=()=>{ S.ddOpen = S.ddOpen===k?null:k; render(); };
+    wrap.appendChild(b);
+    if (S.ddOpen===k) { const list=el('div','ddlist'); keys.forEach(key=>{ const lab=el('label'); const cb=el('input',null,{type:'checkbox'}); cb.checked=set.has(key); cb.onchange=()=>{ cb.checked?set.add(key):set.delete(key); render(); };
+        lab.appendChild(cb); if(k==='era'){ const d=el('span','dot'); d.style.background=ERA_COL[key]; lab.appendChild(d); lab.appendChild(txt(ERA_LBL[key])); } else lab.appendChild(txt(key+' ('+instrCounts[key]+')')); list.appendChild(lab); }); wrap.appendChild(list); }
+    lc.appendChild(wrap); });
+  bay.appendChild(lc);
+}
+
+// ════════════════════════════════════════════════════════════════════════
+// Playlist bar, video, editor
+// ════════════════════════════════════════════════════════════════════════
+function buildBar(){
+  const has = S.queue.length>0;
+  if (!has && S.placement!=='C' ) return null;
+  const bar=el('div','pbar'+(S.placement==='C'&&S.device!=='phone'?' c-mode':''));
+  bar.addEventListener('click',e=>e.stopPropagation());
+  const pb=(glyph,title,fn,cls)=>{ const b=el('button','pb'+(cls?' '+cls:''),{title,'aria-label':title}); b.textContent=glyph; if(fn) b.onclick=fn; return b; };
+  if (S.placement==='C' && S.device!=='phone') { bar.appendChild(radioToggle('Radio')); if(has) bar.appendChild(el('span','sep')); }
+  if (!has) { const n=el('span','empty-note'); n.textContent = S.radio ? 'Choose a station below, then tune in.' : 'The queue is empty. Turn on radio to fill it.'; bar.appendChild(n); return bar; }
+  if (S.placement==='C' && S.device!=='phone') bar.appendChild(el('span','spacer'));
+  bar.appendChild(pb((S.qi+1)+' / '+S.queue.length,'Edit playlist',()=>{ S.editorOpen=true; render(); },'count'));
+  bar.appendChild(el('span','sep'));
+  bar.appendChild(pb('⏮','Previous track',()=>advance(-1)));
+  bar.appendChild(pb(S.playing?'❚❚':'▶','Play / pause',()=>{ S.playing=!S.playing; render(); }));
+  bar.appendChild(pb('⏭','Next track',()=>advance(1)));
+  bar.appendChild(pb('■','Stop',stopQ));
+  if (S.device!=='phone') {
+    bar.appendChild(el('span','sep'));
+    bar.appendChild(pb('⧉','Copy YouTube link')); bar.appendChild(pb('#','Copy station link',copyStation)); bar.appendChild(pb('↗','Watch on YouTube'));
+    bar.appendChild(pb('🎞',S.videoShown?'Hide video':'Show video',()=>{ S.videoShown=!S.videoShown; render(); }));
+    const v=el('input','vol',{type:'range',min:0,max:100,value:80,'aria-label':'Volume'}); bar.appendChild(v);
+  }
+  if (S.placement==='C' && S.device!=='phone') bar.appendChild(el('span','spacer'));
+  return bar;
+}
+function stationCode(q){
+  if (!q) return '';
+  const c=q.chips; let s;
+  if (c.view==='raga') s='w:'+(c.sel.length? c.sel.map(f=>({madhyama:'m',cakra:'c',riga:'rg',dani:'dn',mela:'mela',raga:'r'}[f.kind])+(f.kind==='raga'?R[f.val].name.toLowerCase().replace(/[^a-z]+/g,''):f.val)).join('.') : 'all');
+  else s='g:'+(c.node==null?'canon':M[c.node].id+'/'+c.mode)+(c.eras.length?'.era='+c.eras.join(','):'')+(c.instrs.length?'.instr='+c.instrs.join(','):'');
+  return '#r='+s+'~s'+q.seed.toString(36)+'~n'+S.size;
+}
+function copyStation(){ if(!S.qStation){ toast('Tune in first: a station link describes a station.',false); return; } const code=stationCode(S.qStation); try{ navigator.clipboard && navigator.clipboard.writeText('graph.html'+code); }catch(e){} toast('Station link copied ('+code+'). It rebuilds the same queue.',false); }
+function buildVideo(bay){
+  if (S.device==='phone' || !S.queue.length || !S.videoShown) return;
+  const v=el('div','video'); const f=el('div','frame'); f.textContent='▶'; const ctl=el('div','ctl'); ctl.textContent='—  ✕';
+  const pl=el('div','placard'); pl.appendChild(itemChips(S.queue[S.qi]));
+  v.append(f,ctl,pl); v.addEventListener('click',e=>e.stopPropagation()); bay.appendChild(v);
+}
+function buildEditor(app){
+  if (!S.editorOpen) return;
+  const scrim=el('div','scrim'); scrim.onclick=()=>{ S.editorOpen=false; render(); };
+  const ed=el('div','editor',{role:'dialog','aria-label':'Playlist'}); ed.onclick=e=>e.stopPropagation();
+  const hd=el('div','hd'); const t=el('span'); t.textContent='Playlist'; const x=el('button',null,{'aria-label':'Close'}); x.textContent='✕'; x.onclick=()=>{S.editorOpen=false;render();}; hd.append(t,x);
+  const cmd=el('div','cmd');
+  if (S.qStation) {
+    const l=el('span','lbl'); l.textContent='Radio:'; const chips=el('div','chips');
+    const q=S.qStation.chips;
+    if (q.view==='raga') { if(!q.sel.length) chips.appendChild(chip('neutral','Whole wheel')); q.sel.forEach(f=>chips.appendChild(f.kind==='mela'||f.kind==='raga'?chip('raga','◈ '+f.label):swaraChip(f))); }
+    else { chips.appendChild(chip(q.node==null?'neutral':(M[q.node].isComp?'composer':'mus'), q.node==null?'Trinity and Veenai Dhanammal':modePhrase(q.node,q.mode))); q.eras.forEach(e=>chips.appendChild(chip('neutral',ERA_LBL[e]))); q.instrs.forEach(i=>chips.appendChild(chip('neutral',i))); }
+    cmd.append(l, chips);
+  } else { const l=el('span','lbl'); l.textContent='Built by hand'; l.style.flex='1'; cmd.appendChild(l); }
+  const n=el('span','lbl'); n.textContent=S.queue.length+' tracks';
+  const sh=el('button','ebtn'); sh.textContent='⤮ Shuffle'; sh.onclick=shuffleQueue;
+  cmd.append(n, sh);
+  if (S.qStation) { const rt=el('button','ebtn'); rt.textContent='↻ Re-tune'; rt.title='Draw a fresh sample from the same station'; rt.onclick=retune; cmd.appendChild(rt); }
+  const ol=el('ol');
+  S.queue.forEach((idx,k)=>{ const li=el('li','qrow'+(k===S.qi?' cur':'')); const g=el('span','grip'); g.textContent='⠿'; const rc=el('span','rc'); rc.appendChild(itemChips(idx));
+    const acts=el('span','acts'); const p=el('button','play',{'aria-label':'Play'}); p.textContent=(k===S.qi&&S.playing)?'❚❚':'▶'; p.onclick=()=>{ if(k===S.qi){S.playing=!S.playing;} else {S.qi=k;S.playing=true;} render(); };
+    const rm=el('button',null,{'aria-label':'Remove'}); rm.textContent='✕'; rm.onclick=()=>{ S.queue.splice(k,1); if(k<S.qi) S.qi--; if(S.qi>=S.queue.length) S.qi=S.queue.length-1; if(!S.queue.length){S.qi=-1;S.playing=false;} render(); };
+    acts.append(p,rm); li.append(g,rc,acts); ol.appendChild(li); });
+  ed.append(hd,cmd,ol); scrim.appendChild(ed); app.appendChild(scrim);
+  const cur=ol.querySelector('.cur'); if (cur) requestAnimationFrame(()=>{ ol.scrollTop = Math.max(0, cur.offsetTop - ol.clientHeight/2); });
+}
+
+// ════════════════════════════════════════════════════════════════════════
+// Shells
+// ════════════════════════════════════════════════════════════════════════
+function ghostPanel(side){
+  const p=el('div',side); const head=el('div','ghost-head');
+  if (side==='lp') {
+    const st=S.view==='raga'?wheelStation():null;
+    const subj = S.view==='raga' && S.wsel.length ? S.wsel[S.wsel.length-1] : null;
+    head.appendChild(subj ? (subj.kind==='mela'||subj.kind==='raga'? chip('raga','◈ '+subj.label) : swaraChip(subj)) : chip('raga','◈ Reetigowla'));
+    p.appendChild(head); p.appendChild(el('div','ghost-filter'));
+    if (subj && subj.kind!=='mela' && subj.kind!=='raga') { const n=el('div','panel-note'); n.textContent='Bani Flow panel. Today a swara-ring subject lists nothing here. With radio, this selection becomes something you can play.'; p.appendChild(n); }
+    else { const n=el('div','panel-note'); n.textContent='Bani Flow panel (unchanged by radio).'; p.appendChild(n); }
+  } else { head.appendChild(chip('mus', S.view==='graph'&&S.gnode!=null ? M[S.gnode].label : 'Ramnad Krishnan')); p.appendChild(head); p.appendChild(el('div','ghost-filter')); const n=el('div','panel-note'); n.textContent='Musician panel (unchanged by radio).'; p.appendChild(n); }
+  for (let k=0;k<3;k++){ p.appendChild(el('div','ghost-sec')); for(let j=0;j<5;j++) p.appendChild(el('div','ghost-row'+(j%2?' s':''))); }
+  return p;
+}
+function viewSelector(short){
+  const wrap=el('div'); wrap.style.display='flex'; wrap.style.gap='2px';
+  [['raga',short?'MJ':'Mela-Janya'],['graph',short?'GS':'Guru-Shishya']].forEach(([v,l])=>{ const b=el('button','vbtn'+(S.view===v?' on':'')); b.textContent=l; b.onclick=()=>{ if(S.view!==v){ S.view=v; S.modeMenu=false; S.ddOpen=null; render(true);} }; wrap.appendChild(b); });
+  return wrap;
+}
+function searchBox(left,right){ const s=el('div','search'); s.style.left=left+'px'; s.style.right=right+'px'; s.innerHTML='<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="7" cy="7" r="5"/><path d="M11 11l3.5 3.5"/></svg>'; s.appendChild(txt('Search musicians, ragas, compositions, recordings')); return s; }
+
+let lastShellKey=null;
+function render(forceRebuild){
+  const stage=document.getElementById('stage');
+  const key=[S.device,S.view,S.placement,S.radio&&S.placement==='C',!!S.queue.length].join('|');
+  const needNew = forceRebuild || key!==lastShellKey || !stage.firstChild;
+  // We rebuild the shell when geometry changes; otherwise only overlays.
+  if (needNew) { stage.replaceChildren(); W=null; G=null; lastShellKey=key; buildShell(stage); }
+  else refreshOverlays();
+  if (S.view==='raga') updateWheel(); else updateGraph();
+  renderDeck(); renderReadout(); renderNotes(); renderCaption();
+}
+let SH={};
+function buildShell(stage){
+  const phone=S.device==='phone';
+  const app=el('div','app'+(phone?' phone':'')); stage.appendChild(app);
+  app.addEventListener('click',()=>{ if(S.modeMenu||S.ddOpen){ S.modeMenu=false; S.ddOpen=null; render(); } });
+  let bayTop, bayL, bayR, bayB;
+  if (!phone) {
+    const cl=el('div','chrome-l'); cl.appendChild(viewSelector(false)); if (S.placement==='A') cl.appendChild(radioToggle('Radio')); app.appendChild(cl);
+    const cr=el('div','chrome-r'); const b1=el('button','navbtn'); b1.textContent='←'; const b2=el('button','navbtn'); b2.textContent='→'; const ib=el('button','infobtn'); ib.textContent='i'; cr.append(b1,b2,ib); app.appendChild(cr);
+    app.appendChild(searchBox(S.placement==='A'?360:246,246));
+    bayL=246; bayR=246; bayB=10; bayTop=56;
+    SH.barSlot={left:bayL, right:bayR, top:56};
+    const hasBar = S.queue.length>0 || S.placement==='C';
+    if (hasBar) bayTop += 44;
+    if (S.placement==='C' && S.radio) bayTop += 50;
+  } else {
+    const cl=el('div','chrome-l'); cl.style.left='10px'; cl.appendChild(viewSelector(true)); app.appendChild(cl);
+    const cr=el('div','chrome-r'); const b1=el('button','navbtn'); b1.textContent='←'; const b2=el('button','navbtn'); b2.textContent='→'; const ib=el('button','infobtn'); ib.textContent='i'; cr.append(b1,b2,ib); app.appendChild(cr);
+    const s=searchBox(10,10); s.style.top='50px'; s.style.fontSize='11px'; app.appendChild(s);
+    bayL=0; bayR=0; bayB=58; bayTop=92; SH.barSlot={left:8,right:8,top:92};
+    if (S.queue.length) bayTop+=44;
+    const tb=el('div','tabbar');
+    const mk=(ic,l,on,fn)=>{ const b=el('button','tab'+(on?' on':'')); const i=el('span','ic'); if(typeof ic==='string') i.textContent=ic; else i.appendChild(ic); const t=el('span'); t.textContent=l; b.append(i,t); if(fn) b.onclick=fn; return b; };
+    tb.append(mk('☰','Bani Flow',false), mk(radioGlyph(),'Radio',S.radio,()=>{ if(!S.radio){S.radio=true;S.sheetOpen=true;} else if(!S.sheetOpen){S.sheetOpen=true;} else {S.radio=false;S.sheetOpen=false;} render(); }), mk('👤','Musician',false));
+    app.appendChild(tb);
+  }
+  const bay=el('div','bay'); bay.style.left=bayL+'px'; bay.style.right=bayR+'px'; bay.style.top=bayTop+'px'; bay.style.bottom=bayB+'px';
+  if (phone) { bay.style.border='0'; bay.style.borderRadius='0'; }
+  app.appendChild(bay);
+  SH={...SH, app, bay, bayTop};
+  // geometry needs layout
+  if (S.view==='raga') buildWheel(bay); else buildGraph(bay);
+  refreshOverlays();
+}
+function refreshOverlays(){
+  const {app,bay}=SH; if(!app) return;
+  app.querySelectorAll(':scope > .pbar, :scope > .strip, :scope > .scrim, :scope > .sheet').forEach(n=>n.remove());
+  bay.querySelectorAll(':scope > .strip, :scope > .wdp, :scope > .video, :scope > .lc, :scope > .rtoggle').forEach(n=>n.remove());
+  // A placement: refresh the chrome toggle state
+  const ct=app.querySelector('.chrome-l .rtoggle'); if (ct) ct.replaceWith(radioToggle('Radio'));
+  const phone=S.device==='phone';
+  if (!phone) { app.querySelectorAll(':scope > .lp, :scope > .rp').forEach(n=>n.remove()); app.prepend(ghostPanel('rp')); app.prepend(ghostPanel('lp')); }
+  const bar=buildBar();
+  if (bar) { bar.style.left=SH.barSlot.left+'px'; bar.style.right=SH.barSlot.right+'px'; bar.style.top=SH.barSlot.top+'px'; app.appendChild(bar); }
+  if (S.view==='graph') buildGraphToolbar(bay); else buildWdp(bay);
+  buildVideo(bay);
+  if (!phone) {
+    if (S.placement==='B') {
+      if (!S.radio) { const t=radioToggle('Radio'); t.style.position='absolute'; t.style.left='12px'; t.style.bottom='12px'; t.style.zIndex=22; bay.appendChild(t); }
+      else { const s=buildStrip('row'); s.style.left='12px'; s.style.right='12px'; s.style.bottom='12px'; bay.appendChild(s); }
+    } else if (S.placement==='A' && S.radio) {
+      const s=buildStrip('stack'); s.style.left='8px'; s.style.top='50px'; s.style.width='216px'; app.appendChild(s);
+    } else if (S.placement==='C' && S.radio) {
+      const s=buildStrip('row'); s.style.left=SH.barSlot.left+'px'; s.style.right=SH.barSlot.right+'px'; s.style.top=(SH.barSlot.top+42)+'px'; s.style.boxShadow='none'; app.appendChild(s);
+    }
+  } else if (S.radio && S.sheetOpen) {
+    const sh=el('div','sheet'); const hd=el('div','handle',{title:'Fold the sheet'}); hd.onclick=()=>{ S.sheetOpen=false; render(); }; sh.appendChild(hd); sh.appendChild(buildStrip('stack')); sh.addEventListener('click',e=>e.stopPropagation()); app.appendChild(sh);
+  }
+  buildEditor(app);
+}
+
+// ════════════════════════════════════════════════════════════════════════
+// Deck, readout, notes, caption
+// ════════════════════════════════════════════════════════════════════════
+const DECK = [
+  ['placement','Where the radio control lives',[['A','Beside the view switch','A'],['B','Inside the view','B'],['C','On the playlist bar','C']]],
+  ['device','Screen',[['desk','Desktop'],['phone','Phone']]],
+  ['daniMode','What a D₁N₃ cell selects',[['cell','The 2 melas in that cell'],['pair','All 12 melas with D₁N₃']]],
+  ['sampling','How tracks are picked',[['walk','Walk the wheel'],['uniform','Uniform over tracks']]],
+  ['instrMatch','Instrument filter matches',[['primary','Main performer'],['any','Any performer on the track']]],
+  ['tunePolicy','Tune in',[['replace','Replaces upcoming tracks'],['append','Adds to the end']]],
+  ['demo','Demo',[[false,'Advance by hand'],[true,'Advance every 3 s']]],
+];
+function renderDeck(){
+  const deck=document.getElementById('deck'); deck.replaceChildren();
+  DECK.forEach(([k,q,opts])=>{ const l=el('div','q'); l.textContent=q; const seg=el('div','seg',{role:'group','aria-label':q});
+    opts.forEach(([v,label,tag])=>{ const b=el('button',null,{'aria-pressed':String(S[k]===v)}); if(tag){ const t=el('span','tag'); t.textContent=tag; b.appendChild(t); } b.appendChild(txt(label));
+      b.onclick=()=>{ if(S[k]===v) return; if(k==='demo') setDemo(v); else S[k]=v; if(k==='daniMode') rebuildFacets(); if(k==='device'){ S.sheetOpen=S.radio; } render(k==='device'||k==='placement'); }; seg.appendChild(b); });
+    deck.append(l,seg); });
+}
+function chart(ids, title, active){
+  const box=el('div','chart'+(active?' active':'')); const h=el('h3'); h.textContent=title; box.appendChild(h);
+  const items=ids.map(i=>I[i]); const per=new Array(73).fill(0); items.forEach(it=>{ if(it.mela) per[it.mela]++; });
+  const melas=per.filter(x=>x>0).length; const ragas=new Set(items.map(it=>it.raga).filter(x=>x>=0)).size;
+  const comps=new Set(items.map(it=>it.comp>=0?C[it.comp].composer:-1).filter(x=>x>=0)).size; const arts=new Set(items.map(it=>it.artist).filter(x=>x>=0)).size;
+  const top4=per.slice(1).slice().sort((a,b)=>b-a).slice(0,4).reduce((a,b)=>a+b,0);
+  const st=el('div','stats'); st.textContent = ids.length ? `${ids.length} tracks across ${melas} melas and ${ragas} ragas, ${comps} composers, ${arts} lead artists. The four busiest melas take ${Math.round(100*top4/Math.max(1,ids.length))}%.` : 'Nothing to pick from.';
+  box.appendChild(st);
+  const w=600,hh=120; const s=sv('svg',{viewBox:`0 0 ${w} ${hh}`,preserveAspectRatio:'none','aria-label':title+' tracks per mela'});
+  const mx=Math.max(1,...per); const bw=w/72;
+  for(let n=1;n<=72;n++){ const v=per[n]; const bh=v? Math.max(2,(hh-18)*v/mx):0; s.appendChild(sv('rect',{x:(n-1)*bw+.6,y:hh-14-bh,width:bw-1.2,height:bh,fill:n<=36?'#d79921':'#689d6a'})); }
+  s.appendChild(sv('line',{x1:0,y1:hh-14,x2:w,y2:hh-14,stroke:'#504945'}));
+  [[1,'1'],[36.5,'36 | 37'],[72,'72']].forEach(([n,l])=>{ const t=sv('text',{x:Math.min(w-10,Math.max(6,(n-.5)*bw)),y:hh-2,'text-anchor':n===1?'start':(n===72?'end':'middle'),fill:'#7c6f64','font-size':10}); t.textContent=l; s.appendChild(t); });
+  box.appendChild(s); return box;
+}
+let _roKey=null;
+function renderReadout(){
+  const st=station(); const key=[S.view,st.label,st.pool.length,S.size,S.daniMode,S.instrMatch,S.sampling].join('|');
+  const line=document.getElementById('station-line'); line.replaceChildren(); line.appendChild(txt('Station: ')); const hold=el('span'); hold.style.display='inline-flex'; hold.style.gap='5px'; hold.style.flexWrap='wrap'; buildStationChips(hold,false); line.appendChild(hold); line.appendChild(txt(' with '+fmt(st.pool.length)+' tracks to draw from, queue of '+S.size+'.'));
+  if (key===_roKey) return; _roKey=key;
+  const ro=document.getElementById('readout'); ro.replaceChildren();
+  const a=sample(st.pool,S.size,777,'walk',st.view,new Set()), b=sample(st.pool,S.size,777,'uniform',st.view,new Set());
+  ro.append(chart(a, st.view==='raga'?'Walk the wheel':'Walk the parampara', S.sampling==='walk'), chart(b,'Uniform over tracks', S.sampling==='uniform'));
+}
+const NOTES = {
+  A:['Beside the view switch','The toggle sits in the top chrome next to Mela-Janya and Guru-Shishya, so radio reads as a mode of the whole app. The station opens as a card under it.',
+     ['Easy to find; one place for both views.'],['The toggle needs room the search bar uses today, so search shifts right.','The station card sits over the top of the Bani Flow panel, far from the rings and nodes you click.','On phones the top row is already full.']],
+  B:['Inside the view','A quiet pill in the bottom-left corner of the view frame. Turned on, it becomes the station strip along the bottom edge, right under the rings and nodes you click.',
+     ['The track count updates right where you click.','Same place in both views; nothing else in the chrome moves.'],['Covers a strip of the lower wheel names; the strip must stay narrow.']],
+  C:['On the playlist bar','The bar no longer disappears when the queue is empty. It keeps a Radio button, and the station strip hangs under the bar, pushing the view down.',
+     ['Radio lives beside the queue it fills.'],['Reverses ADR-185: an empty queue costs a band of screen.','The strip pushes the view down and re-fits the wheel.']],
+};
+function renderNotes(){
+  const n=document.getElementById('notes'); n.replaceChildren();
+  ['A','B','C'].forEach(k=>{ const [t,p,pros,cons]=NOTES[k]; const d=el('div','note'+(S.placement===k?' active':'')); const h=el('h3'); h.textContent=k+'. '+t; const pp=el('p'); pp.textContent=p; d.append(h,pp);
+    pros.forEach(x=>{ const q=el('div','pro'); q.textContent=x; d.appendChild(q); }); cons.forEach(x=>{ const q=el('div','con'); q.textContent=x; d.appendChild(q); }); n.appendChild(d); });
+  const ph=el('p','quiet'); ph.style.gridColumn='1 / -1'; ph.style.fontSize='.95rem'; ph.textContent='On a phone all three become the same thing: a Radio tab between Bani Flow and Musician that opens a short sheet. It avoids long-press, which already opens the meta inspector on the wheel.'; n.appendChild(ph);
+}
+function renderCaption(){
+  const c=document.getElementById('caption');
+  c.textContent = S.radio ? (S.view==='raga' ? 'Gold arc and ticks: the melas this station will draw from, tick length by tracks. Green needle: the mela of the track that is playing.' : 'Blue rims: who you will hear. Gold edges: the bani being followed. Green halo: the track that is playing.')
+    : 'Radio is off: clicks behave as they do today. Turn it on to make the selection a station.';
+}
+
+window.addEventListener('resize', ()=>{ clearTimeout(window.__rz); window.__rz=setTimeout(()=>render(true),150); });
+render(true);
+})();
+</script>
+</body></html>
