@@ -6,14 +6,19 @@
     "Mand"
   ],
   "melakarta": null,
-  "parent_raga": "natabhairavi",
+  "parent_raga": "shankarabharanam",
   "sources": [
     {
       "url": "https://en.wikipedia.org/wiki/Mand_(raga)",
       "label": "Wikipedia",
       "type": "wikipedia"
+    },
+    {
+      "url": "https://ragajunglism.org/ragas/mand/",
+      "label": "Raga Junglism — Mand",
+      "type": "other"
     }
   ],
-  "notes": "Janya of Kharaharapriya (22nd melakarta). Corresponds to Hindustani Mand. Gentle folk-like character, popular for bhajans.",
+  "notes": "Janya of Shankarabharanam (29th melakarta). Corresponds to Hindustani Mand (Bilawal-based). Gentle folk-like character, popular for bhajans and light-classical settings.",
   "is_melakarta": false
 }
