@@ -83,6 +83,8 @@ CLAIMS: dict[str, list[str]] = {
         # §4 — view switching lives here (not in graph_view.js)
         "function switchView", "function showRagaWheel", "function hideRagaWheel",
         "function vpToggleTimeline",
+        # §4 — ADR-206 radio: shared mela-set helper, dial scale, needle
+        "window.melasForFacet", "window.renderRadioDial", "window.updateRadioNeedle",
         # §4 — geometry core
         "function polar", "function sectorPath", "function solveRingLayout",
         "function _labelWithBg",

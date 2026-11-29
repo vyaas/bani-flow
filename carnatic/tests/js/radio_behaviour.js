@@ -124,6 +124,8 @@ function grab(src, a, b) {
 const mpSrc = tpl('media_player.js');
 const SLICE_RESOLVE = grab(mpSrc, 'function resolveMedia(arg)', '// embedUrl(media');
 const SLICE_QUEUE = grab(mpSrc, 'const MediaQueue = {', '// ── ADR-165: row registry');
+const wheelSrc = tpl('raga_wheel.js');
+const SLICE_FACET = grab(wheelSrc, 'window.melasForFacet = function', '// ── ADR-124: Light-up core functions');
 
 // A deterministic library: `perMela[m]` tracks per mela, spread over ragas,
 // compositions, leads and concerts so every spacing rule has room to work.
@@ -157,7 +159,7 @@ const SKEWED = (() => {
   return o;
 })();
 
-function host(entries) {
+function host(entries, extra) {
   const calls = { toasts: [] };
   const sandbox = { console, JSON, Object, Array, Math, Promise, Set, Map, Uint8Array,
     parseInt, parseFloat, isNaN, encodeURIComponent, decodeURIComponent, Number, String, Date };
@@ -182,11 +184,22 @@ function host(entries) {
     ${SLICE_RESOLVE}
     ${SLICE_QUEUE}
     window.MediaQueue = MediaQueue;
+    ${SLICE_FACET}
+    var ragas = __ragas, compositions = __comps, CAKRA_NAMES = __cakra;
     ${tpl('radio.js')}
-  `, Object.assign(sandbox, { __entries: entries, __toasts: calls.toasts }));
+  `, Object.assign(sandbox, { __entries: entries, __toasts: calls.toasts,
+    __ragas: RAGAS_W, __comps: COMPS_W, __cakra: {}, THEME: { accent: '#a', fgMuted: '#m', swara: {} } }, extra || {}));
   return { ctx: sandbox, Radio: sandbox.Radio, Q: sandbox.MediaQueue, toasts: calls.toasts };
 }
 const ids = a => Array.from(a, e => e.facets.key);
+const RAGAS_W = [
+  { id: 'kalyani', name: 'Kalyani', is_melakarta: true, melakarta: 65 },
+  { id: 'harikambhoji', name: 'Harikambhoji', is_melakarta: true, melakarta: 28 },
+  { id: 'mohanam', name: 'Mohanam', parent_raga: 'harikambhoji' },
+  { id: 'todi', name: 'Todi', is_melakarta: true, melakarta: 8 },
+];
+const COMPS_W = [{ id: 'c28', title: 'Song', raga_id: 'mohanam' }];
+const facetKinds = R => Array.from(R.wheel.facets, f => f.kind);
 
 scenario('sample-is-deterministic-for-seed', () => {
   const pool = library(SKEWED);
@@ -328,6 +341,103 @@ scenario('empty-pool-tunes-nothing', () => {
   const { Radio, Q } = host([]);
   assert.deepEqual(Array.from(Radio.tuneIn({ seed: 1 })), []);
   assert.equal(Q.items.length, 0);
+});
+
+
+scenario('facet-narrows-when-intersection-nonempty', () => {
+  const { Radio } = host(library({ 5: 3 }));
+  Radio.toggle(true);
+  Radio.onWheelFacet('madhyama', 2);
+  Radio.onWheelFacet('riga', 2);
+  Radio.onWheelFacet('dani', 2);
+  assert.deepEqual(facetKinds(Radio), ['madhyama', 'riga', 'dani']);
+  const melas = Array.from(Radio.facetMelas());
+  assert.equal(melas.length, 1, 'M2 ∩ R1G3 ∩ D1N3 is one mela');
+  assert.equal(Radio.station().label, 'M\u2082 \u2229 R\u2081G\u2083 \u2229 D\u2081N\u2083');
+});
+
+scenario('facet-restarts-when-empty', () => {
+  const { Radio } = host(library({ 5: 3 }));
+  Radio.toggle(true);
+  Radio.onWheelFacet('madhyama', 2);
+  Radio.onWheelFacet('cakra', 1);            // melas 1-6 vs 37-72: disjoint
+  assert.deepEqual(facetKinds(Radio), ['cakra']);
+});
+
+scenario('same-slot-replaces', () => {
+  const { Radio } = host(library({ 5: 3 }));
+  Radio.toggle(true);
+  Radio.onWheelFacet('riga', 0);
+  Radio.onWheelFacet('riga', 1);
+  assert.deepEqual(facetKinds(Radio), ['riga']);
+  assert.equal(Radio.wheel.facets[0].val, 1);
+});
+
+scenario('mela-raga-comp-share-slot', () => {
+  const { Radio } = host(library({ 5: 3 }));
+  Radio.toggle(true);
+  Radio.onWheelFacet('madhyama', 1);
+  Radio.onWheelFacet('mela', 28);
+  Radio.onWheelFacet('raga', 'mohanam');
+  assert.deepEqual(facetKinds(Radio), ['madhyama', 'raga']);
+  assert.equal(Radio.wheel.facets[1].ragaId, 'mohanam');
+  assert.deepEqual(Array.from(Radio.wheel.facets[1].melas), [28], 'a janya resolves to its mela');
+  Radio.onWheelFacet('comp', 'c28');
+  assert.deepEqual(facetKinds(Radio), ['madhyama', 'comp']);
+  assert.equal(Radio.wheel.facets[1].compId, 'c28');
+  Radio.onWheelFacet('mela', 8);             // outside M1? 8 is in M1: narrows
+  assert.deepEqual(facetKinds(Radio), ['madhyama', 'mela']);
+});
+
+scenario('programmatic-mela-click-does-not-edit-station', () => {
+  const { Radio, ctx } = host(library({ 5: 3 }));
+  Radio.toggle(true);
+  Radio.onWheelFacet('madhyama', 1);
+  ctx.window._wheelPreviewNoPanel = true;
+  Radio.onWheelFacet('mela', 28);
+  Radio.onWheelFacet('cakra', 9);
+  ctx.window._wheelPreviewNoPanel = false;
+  assert.deepEqual(facetKinds(Radio), ['madhyama']);
+});
+
+scenario('radio-off-ignores-wheel-clicks', () => {
+  const { Radio } = host(library({ 5: 3 }));
+  Radio.onWheelFacet('madhyama', 1);
+  assert.deepEqual(facetKinds(Radio), []);
+});
+
+scenario('background-clears-to-whole-wheel', () => {
+  const { Radio } = host(library({ 5: 3 }));
+  Radio.toggle(true);
+  Radio.onWheelFacet('madhyama', 2);
+  Radio.onWheelBackground();
+  assert.deepEqual(facetKinds(Radio), []);
+  assert.equal(Radio.station().label, 'Whole wheel');
+});
+
+scenario('pool-follows-the-station-and-dial-counts-it', () => {
+  const pool = library({ 8: 5, 28: 4, 65: 3, 0: 2 });
+  const { Radio } = host(pool);
+  Radio.toggle(true);
+  assert.equal(Radio.pool().length, 12, 'tracks with no mela are not on the wheel');
+  Radio.onWheelFacet('madhyama', 2);
+  assert.equal(Radio.pool().length, 3);
+  const d = Radio.dialData();
+  assert.deepEqual(Object.assign({}, d.counts), { 65: 3 });
+  assert.equal(d.melas.size, 36);
+  Radio.onWheelFacet('raga', 'kalyani');
+  Radio.onWheelFacet('comp', 'c28');
+  assert.equal(Radio.pool().length, 0, 'a composition restriction filters the pool');
+});
+
+scenario('needle-state-follows-the-current-item', () => {
+  const pool = library({ 28: 8 });
+  const { Radio, Q, ctx } = host(pool, { _isCurrentPlaying: () => true });
+  assert.equal(Radio.needleState(), null, 'empty queue: no needle');
+  Q.start([{ media: 'youtube:NEEDLE000001', label: 'x', meta: { ragaId: 'mohanam' } }], 0);
+  assert.deepEqual(Object.assign({}, Radio.needleState()), { mela: 28, playing: true });
+  Q.start([{ media: 'youtube:NEEDLE000002', label: 'y', meta: { ragaId: null } }], 0);
+  assert.equal(Radio.needleState(), null, 'no raga: no needle');
 });
 
 module.exports = { scenario, scenarios, tpl, vm, assert, root };

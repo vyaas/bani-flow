@@ -363,6 +363,22 @@ whole app** (`switchView`, `_updateViewportToolbar`, `vpFit`, `vpRelayout`,
   synthesized mela click, so the mela handler's mobile panel-dismissal
   (`setPanelState('IDLE')`) is skipped for programmatic sync/refit clicks —
   otherwise a refit would withdraw the panel that just opened.
+- **ADR-206 radio (wheel half):** `window.melasForFacet(kind, val)` is the one
+  mela-set helper (madhyama / cakra / riga / dani / mela) shared by the ring
+  handlers, `applyBaniFilter`'s swara branches and radio; a da-ni cell lights the
+  **12** melas it selects. Each user click (ring, mela slot, WDP mela/raga chip,
+  composition row, background) calls `Radio.onWheelFacet(kind, val)` /
+  `Radio.onWheelBackground()` — a no-op with radio off or under
+  `_wheelPreviewNoPanel` (programmatic expands never edit the station). Radio
+  facets narrow if the intersection is non-empty, else restart (`Radio.applyFacet`);
+  with radio on the light-up shows the station's mela set. Layers in the viewport
+  between the mela ring and `_labelLayer`: `window.renderRadioDial()`
+  (`#radio-dial` — accent arc + log-scaled tick per station mela) and
+  `window.updateRadioNeedle(immediate)` (`#radio-needle` — hairline from the hub
+  to the current queue item's mela, `.radio-current-slot` outline; shown radio on
+  *or* off, dims to 45% when not playing, no glide under reduced motion). Both are
+  rebuilt by every `drawRagaWheel`; `RagaWheel._geometry` carries `rHub` / `rDani`
+  for them.
 - **View switching:** `switchView('graph'|'raga')`, `showRagaWheel(skipDraw)`,
   `hideRagaWheel()`, `wheelFit()`.
 

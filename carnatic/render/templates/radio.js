@@ -196,6 +196,170 @@
     return st.view === 'wheel' ? wheelPool(st.facets) : graphPool(st);
   };
 
+  // ── D3: wheel facets — narrow if they fit, restart if they don't ───────────
+  // A facet is {kind, val, label, color, melas:Set<1..72>, ragaId?, compId?}.
+  // Slots: madhyama, cakra, riga, dani, and one shared `mrc` slot for the
+  // mela → raga → composition refinement chain.
+  const PAIRS = [[1, 1], [1, 2], [1, 3], [2, 2], [2, 3], [3, 3]];   // ri-ga / da-ni
+  const SUB = ['\u2080', '\u2081', '\u2082', '\u2083'];
+  const SLOT = { madhyama: 'madhyama', cakra: 'cakra', riga: 'riga', dani: 'dani',
+                 mela: 'mrc', raga: 'mrc', comp: 'mrc' };
+
+  function melaOfRaga(ragaId) {
+    if (!ragaId || typeof ragas === 'undefined') return 0;
+    const r = ragas.find(x => x.id === ragaId);
+    if (!r) return 0;
+    if (r.melakarta) return r.melakarta;
+    const p = r.parent_raga ? ragas.find(x => x.id === r.parent_raga) : null;
+    return (p && p.melakarta) || 0;
+  }
+  function melaSetOf(n) { return new Set(n ? [n] : []); }
+
+  // Build a facet for a ring/card click; null when the value is unknown.
+  function makeFacet(kind, val) {
+    const melasFor = window.melasForFacet;
+    const sw = (typeof THEME !== 'undefined' && THEME.swara) || {};
+    const accent = (typeof THEME !== 'undefined' && THEME.accent) || null;
+    const muted = (typeof THEME !== 'undefined' && THEME.fgMuted) || null;
+    const f = { kind, val, label: '', color: accent, melas: new Set() };
+    if (kind === 'madhyama') {
+      f.label = 'M' + SUB[val]; f.color = sw['M' + val] || accent;
+      f.melas = new Set(melasFor('madhyama', val));
+    } else if (kind === 'cakra') {
+      const names = (typeof CAKRA_NAMES !== 'undefined') ? CAKRA_NAMES : null;
+      f.label = 'Cakra ' + ((names && names[val <= 6 ? val : val - 6]) || val);
+      f.color = muted; f.melas = new Set(melasFor('cakra', val));
+    } else if (kind === 'riga') {
+      const [ri, ga] = PAIRS[val] || [];
+      if (!ri) return null;
+      f.label = 'R' + SUB[ri] + 'G' + SUB[ga]; f.color = sw['G' + ga] || accent;
+      f.melas = new Set(melasFor('riga', val));
+    } else if (kind === 'dani') {
+      const [da, ni] = PAIRS[val] || [];
+      if (!da) return null;
+      f.label = 'D' + SUB[da] + 'N' + SUB[ni]; f.color = sw['N' + ni] || accent;
+      f.melas = new Set(melasFor('dani', val));
+    } else if (kind === 'mela') {
+      const n = parseInt(val, 10);
+      if (!(n >= 1 && n <= 72)) return null;
+      const r = (typeof ragas !== 'undefined') ? ragas.find(x => x.melakarta === n) : null;
+      f.val = n; f.label = r ? r.name : 'Mela ' + n; f.melas = melaSetOf(n);
+    } else if (kind === 'raga') {
+      const r = (typeof ragas !== 'undefined') ? ragas.find(x => x.id === val) : null;
+      if (!r) return null;
+      f.label = r.name; f.ragaId = r.id; f.melas = melaSetOf(melaOfRaga(r.id));
+    } else if (kind === 'comp') {
+      const c = (typeof compositions !== 'undefined') ? compositions.find(x => x.id === val) : null;
+      if (!c) return null;
+      f.label = c.title || c.id; f.compId = c.id; f.melas = melaSetOf(melaOfRaga(c.raga_id));
+    } else {
+      return null;
+    }
+    return f;
+  }
+
+  // The mela numbers every facet agrees on; null for an empty station.
+  function intersect(facets) {
+    let out = null;
+    (facets || []).forEach(f => {
+      const set = f.melas instanceof Set ? f.melas : new Set(f.melas);
+      out = out ? new Set(Array.from(out).filter(m => set.has(m))) : new Set(set);
+    });
+    return out;
+  }
+
+  // D3.1: a same-slot facet is replaced; if the rest no longer intersect with the
+  // newcomer, start over with just the newcomer.
+  function applyFacet(facets, facet) {
+    const next = (facets || []).filter(f => SLOT[f.kind] !== SLOT[facet.kind]).concat(facet);
+    const set = intersect(next);
+    return (set && set.size) ? next : [facet];
+  }
+
+  Radio.makeFacet = makeFacet;
+  Radio.applyFacet = applyFacet;
+  Radio.facetMelas = function (facets) {
+    const set = intersect(facets === undefined ? Radio.wheel.facets : facets);
+    if (set) return set;
+    const all = new Set();
+    for (let m = 1; m <= 72; m++) all.add(m);
+    return all;
+  };
+
+  Radio.toggle = function (on) {
+    Radio.on = on === undefined ? !Radio.on : !!on;
+    Radio._changed();
+    return Radio.on;
+  };
+
+  // Everything that depends on the station redraws through here.
+  Radio._changed = function () {
+    if (typeof window.renderRadioDial === 'function') window.renderRadioDial();
+  };
+
+  // A wheel redraw (view refit, player dock) resets the light-up; put the
+  // station's selection back so the wheel keeps showing what radio will play.
+  Radio.relightWheel = function () {
+    if (!Radio.on || typeof window._lightUpMelas !== 'function') return;
+    const set = intersect(Radio.wheel.facets);
+    if (!set || set.size < 2) return;
+    const last = Radio.wheel.facets[Radio.wheel.facets.length - 1];
+    window._lightUpMelas(Array.from(set), last.color);
+  };
+
+  // D3.2 / D3.3: a user click on a wheel ring or card edits the station. The
+  // programmatic clicks of sync/refit/permalink run under _wheelPreviewNoPanel
+  // and never do.
+  Radio.onWheelFacet = function (kind, val) {
+    if (!Radio.on || window._wheelPreviewNoPanel) return;
+    const facet = makeFacet(kind, val);
+    if (!facet) return;
+    Radio.wheel.facets = applyFacet(Radio.wheel.facets, facet);
+    // The wheel lights what the station selects, not just the last ring clicked
+    // (a lone mela keeps the mela handler's own spine light-up).
+    const set = intersect(Radio.wheel.facets);
+    if (set.size > 1 && typeof window._lightUpMelas === 'function') {
+      window._lightUpMelas(Array.from(set), facet.color);
+    }
+    Radio._changed();
+  };
+  Radio.removeFacet = function (kind) {
+    Radio.wheel.facets = Radio.wheel.facets.filter(f => f.kind !== kind);
+    Radio._changed();
+  };
+  // D3.1: a click on the wheel background clears the station to "Whole wheel".
+  Radio.onWheelBackground = function () {
+    if (!Radio.on || !Radio.wheel.facets.length) return;
+    Radio.wheel.facets = [];
+    Radio._changed();
+  };
+
+  // ── D9: the dial and the needle ────────────────────────────────────────────
+  // Per-mela track counts in the live wheel pool, for the dial's tick lengths.
+  Radio.dialData = function () {
+    if (!Radio.on) return null;
+    const counts = {};
+    let max = 0;
+    wheelPool(Radio.wheel.facets).forEach(e => {
+      const m = e.facets.melaNum;
+      counts[m] = (counts[m] || 0) + 1;
+      if (counts[m] > max) max = counts[m];
+    });
+    return { melas: Radio.facetMelas(), counts, max };
+  };
+
+  // The mela (1..72) of a queue item, from its raga; 0 when it has none.
+  Radio.melaOfItem = function (item) {
+    return melaOfRaga(item && item.meta && item.meta.ragaId);
+  };
+  // What the needle should show: { mela, playing } or null.
+  Radio.needleState = function () {
+    if (typeof MediaQueue === 'undefined' || !MediaQueue.active || MediaQueue.index < 0) return null;
+    const mela = Radio.melaOfItem(MediaQueue.items[MediaQueue.index]);
+    if (!mela) return null;
+    return { mela, playing: typeof _isCurrentPlaying === 'function' ? !!_isCurrentPlaying() : false };
+  };
+
   // ── D7: tune in — append a seeded draw to the queue ────────────────────────
   function queueKey(it) {
     return (it.media ? mediaKey(it.media) : '') + '@' + (it.startSeconds || 0);
@@ -252,6 +416,7 @@
   // ── D8: keep tuned — top up from the last station as the queue runs down ───
   let _topping = false;
   Radio.onQueueChange = function () {
+    if (typeof window.updateRadioNeedle === 'function') window.updateRadioNeedle();
     if (_topping || !Radio.keepTuned || !Radio.lastStation) return;
     if (typeof MediaQueue === 'undefined' || !MediaQueue.active) return;
     const remaining = MediaQueue.items.length - MediaQueue.index - 1;
