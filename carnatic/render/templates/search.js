@@ -125,6 +125,35 @@ function normText(s) {
     };
   }
 
+  // ADR-206 D5: the frozen per-track facet record radio samples from. Computed
+  // once per entry from the same ids the match surface already resolved.
+  function _melaOf(ragaId) {
+    if (!ragaId || typeof ragas === 'undefined') return 0;
+    const raga = ragas.find(r => r.id === ragaId);
+    if (!raga) return 0;
+    if (raga.melakarta) return raga.melakarta;
+    const parent = raga.parent_raga ? ragas.find(r => r.id === raga.parent_raga) : null;
+    return (parent && parent.melakarta) || 0;
+  }
+  function _makeFacets(item, lead, performerIds, ragaId, compositionId, composerId, concertKey) {
+    const seen = new Set();
+    const performers = [];
+    [lead].concat(performerIds).forEach(id => {
+      if (id && !seen.has(id)) { seen.add(id); performers.push(id); }
+    });
+    const mk = (typeof mediaKey === 'function' && item.media) ? mediaKey(item.media) : '';
+    return Object.freeze({
+      lead:          lead || null,
+      performers:    Object.freeze(performers),
+      ragaId:        ragaId || null,
+      melaNum:       _melaOf(ragaId),
+      compositionId: compositionId || null,
+      composerId:    composerId || null,
+      concertKey,
+      key:           mk + '@' + (item.startSeconds || 0),
+    });
+  }
+
   function _entryFromPerf(ref) {
     const tracks = _recTracks(ref.recording_id);
     const parts = [ref.display_title, ref.subject, ref.title, ref.short_title,
@@ -142,10 +171,15 @@ function normText(s) {
     if (raga) { parts.push(raga.name, raga.id); (raga.aliases || []).forEach(a => parts.push(a)); }
     if (comp) parts.push(comp.title, comp.id);
     const m = _makeMatch(parts);
+    const item = _itemFromPerf(ref, tracks);
+    const lead = _leadPerformer(ref);
     return {
       words: m.words, phrases: m.phrases,
       sortDate: ref.date || '', sortTitle: ref.title || '', sortOffset: ref.offset_seconds || 0,
-      item: _itemFromPerf(ref, tracks),
+      item,
+      facets: _makeFacets(item, lead && lead.musician_id,
+        (ref.performers || []).map(p => p.musician_id), ragaId,
+        ref.composition_id, composerId, 'rec:' + ref.recording_id),
     };
   }
 
@@ -165,10 +199,14 @@ function normText(s) {
     if (raga) { parts.push(raga.name, raga.id); (raga.aliases || []).forEach(a => parts.push(a)); }
     if (comp) parts.push(comp.title, comp.id);
     const m = _makeMatch(parts);
+    const item = _itemFromTrack(t, hostId, comp, ragaId, hostLabel);
+    const mk = t.media_key || (typeof mediaKey === 'function' ? mediaKey(t.media) : '');
     return {
       words: m.words, phrases: m.phrases,
       sortDate: t.year ? String(t.year) : '', sortTitle: t.label || '', sortOffset: 0,
-      item: _itemFromTrack(t, hostId, comp, ragaId, hostLabel),
+      item,
+      facets: _makeFacets(item, hostId, (t.performers || []).map(p => p.musician_id),
+        ragaId, t.composition_id, composerId, 'vid:' + mk),
     };
   }
 
@@ -205,6 +243,13 @@ function normText(s) {
     _index = entries;
     return _index;
   }
+
+  // ADR-206 D5: radio and search share this one catalogue. Same entries, same
+  // order, same media_key de-duplication; each entry carries `item` + `facets`.
+  window.TrackIndex = {
+    entries() { return _getIndex(); },
+    get(i)    { return _getIndex()[i]; },
+  };
 
   function _search(q) {
     const tokens = _normWords(q);
