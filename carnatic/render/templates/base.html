@@ -1538,23 +1538,50 @@
     border: 1px solid var(--border-strong); border-radius: 6px;
     overflow: hidden; background: var(--bg-input);
   }
-  /* The raga panel's header is a 3-row grid: the chip sits in the middle row so
-     it is flush with the hub's "opposite" key, and the subtitle hangs in the
-     bottom row beside the "down" key. Scoped to the raga panel — the child
-     cards keep the simple flex header. */
+  /* ── Uniform WDP header grid ─────────────────────────────────────────────────
+     The raga panel header is a clean 2×3 grid: the three left-column rows
+     (arohana strip, mela chip, mela info) mirror the three nav keys
+     (▲ / ⇄ / ▼) in the right column. All six cells take one row height —
+     --wdp-head-row — on desktop and mobile alike, so the header reads as a grid
+     instead of six independently-sized boxes. The key is a nested 3-row grid
+     using the same gap, and the rocker outline is painted by an overlaid
+     ::after rather than a border, so the border never eats into the track math
+     and each key lands exactly on its matching row. Scoped to the raga panel —
+     the child cards keep the simple flex header. */
+  #wheel-detail-panel { --wdp-head-row: 26px; --wdp-head-gap: 3px; }
   #wheel-detail-panel .wdp-header {
     display: grid;
     grid-template-columns: 1fr auto;
-    grid-template-rows: 1fr 1fr 1fr;
-    align-items: center;
-    gap: 3px 6px;
+    grid-template-rows: repeat(3, var(--wdp-head-row));
+    align-items: stretch;
+    gap: var(--wdp-head-gap) 6px;
   }
-  #wheel-detail-panel .wdp-title { grid-column: 1; grid-row: 2; min-width: 0; }
-  #wheel-detail-panel .wdp-subtitle { grid-column: 1; grid-row: 3; }
-  /* The hub fills the 3-row span so the keys are as tall as the chip row and no
-     space is left dangling under the subtitle. */
-  #wheel-detail-panel .wdp-nav { grid-column: 2; grid-row: 1 / span 3; align-self: stretch; }
-  #wheel-detail-panel .wdp-nav-btn { flex: 1 1 0; height: auto; }
+  #wheel-detail-panel .wdp-title {
+    grid-column: 1; grid-row: 2; min-width: 0;
+    display: flex; flex-direction: column; justify-content: center;
+  }
+  #wheel-detail-panel .wdp-title .wdp-chip { flex: 1 1 auto; }
+  #wheel-detail-panel .wdp-subtitle {
+    grid-column: 1; grid-row: 3;
+    display: flex; align-items: center;
+  }
+  /* The hub spans the 3-row block; its own rows use the same gap so each key is
+     exactly one --wdp-head-row tall (its border is the ::after overlay, not a
+     layout border, so the two grids line up to the pixel). */
+  #wheel-detail-panel .wdp-nav {
+    grid-column: 2; grid-row: 1 / span 3; align-self: stretch;
+    display: grid;
+    grid-template-rows: repeat(3, 1fr);
+    gap: var(--wdp-head-gap) 0;
+    position: relative;
+    border: none;
+  }
+  #wheel-detail-panel .wdp-nav::after {
+    content: ''; position: absolute; inset: 0;
+    border: 1px solid var(--border-strong); border-radius: 6px;
+    pointer-events: none;
+  }
+  #wheel-detail-panel .wdp-nav-btn { min-height: 0; }
   /* The arohana strip fills the header's top grid row, the free space beside
      the ▲ key. One equal cell per swara; each cell's colour is set inline from
      THEME.swara (the wheel's own decode palette) so the strip legends the lit
@@ -1565,7 +1592,7 @@
   }
   .wdp-nav-btn {
     display: inline-flex; align-items: center; justify-content: center;
-    width: 26px; height: 21px; padding: 0;
+    width: 26px; height: var(--wdp-head-row, 26px); padding: 0;
     background: transparent; border: none;
     border-bottom: 1px solid var(--border-strong);
     color: var(--fg-dim);
@@ -1583,7 +1610,7 @@
   /* Arohana swara cells — the top-row strip inside #wheel-detail-panel. Layout
      only; each cell's hue arrives inline from THEME.swara (never hardcoded). */
   .wdp-swara {
-    flex: 1 1 0; min-width: 0; height: 15px;
+    flex: 1 1 0; min-width: 0; height: var(--wdp-head-row, 26px);
     display: inline-flex; align-items: center; justify-content: center;
     border: 1px solid; border-radius: 3px;
     font-size: 0.55rem; font-weight: 600; line-height: 1;
@@ -4555,7 +4582,7 @@
     }
     /* Exclude circular icon buttons and inline tree toggles — they size themselves */
     /* .vp-btn excluded: same visual size as .filter-dropdown-btn (both are pill controls) */
-    button:not(.rec-play-btn):not(.mp-plus-btn):not(.tree-rec-toggle):not(.row-accordion-chevron):not(.filter-dropdown-btn):not(.filter-clear):not(.help-btn):not(.co-add-chip):not(.co-edit-chip):not(.panel-nav-btn):not(.vp-btn):not(.lineage-popup-btn):not(.section-play-btn):not(.section-enqueue-btn):not(.section-help-btn):not(.mp-playlist-info-btn):not(.mp-queue-play):not(.track-result-play):not(.track-result-enqueue) {
+    button:not(.rec-play-btn):not(.mp-plus-btn):not(.tree-rec-toggle):not(.row-accordion-chevron):not(.filter-dropdown-btn):not(.filter-clear):not(.help-btn):not(.co-add-chip):not(.co-edit-chip):not(.panel-nav-btn):not(.vp-btn):not(.lineage-popup-btn):not(.section-play-btn):not(.section-enqueue-btn):not(.section-help-btn):not(.mp-playlist-info-btn):not(.mp-queue-play):not(.track-result-play):not(.track-result-enqueue):not(.wdp-nav-btn) {
       min-height: 44px;
     }
     .view-btn {

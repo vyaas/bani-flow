@@ -376,7 +376,13 @@ mutated only via `_applyTransform()` (`window._wheelApplyTransform`).
 `_buildWdpNav`; the `.wdp-close` class survives for the composition and
 recordings child cards only. The arohana strip is `.wdp-swaras` (header grid
 row 1) + `.wdp-swara` cells — layout in `base.html`, swara hue set inline from
-`THEME.swara`.
+`THEME.swara`. The raga-panel header is a **uniform 2×3 grid**: the three
+left-column rows (arohana strip, mela chip, mela info) and the three nav keys
+take one shared height, `--wdp-head-row` (26px), on desktop and mobile alike.
+The nav hub is a nested 3-row grid with the same `--wdp-head-gap`, and its
+rocker outline is an inset `::after` overlay (not a border) so the two grids
+align to the pixel; the mobile 44px `button` touch-floor excludes
+`.wdp-nav-btn` so it cannot re-inflate the header on phones.
 
 **CSS hooks:** SVG colors from `THEME` (e.g. `THEME.bgPanel` via
 `getCakraColor`) and chip tokens via `_readChipTokens()` /

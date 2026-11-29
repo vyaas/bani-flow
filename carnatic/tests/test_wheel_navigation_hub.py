@@ -98,12 +98,32 @@ def test_nav_hub_has_styles():
     assert ".wdp-nav-btn:disabled" in html, "disabled walk keys must read as inert"
 
 
-def test_wdp_header_grid_floats_the_chip_onto_the_middle_key():
+def test_wdp_header_is_a_uniform_grid():
+    """All six header cells — arohana strip, mela chip, mela info and the three
+    nav keys — share one row height so the header reads as a 2×3 grid on desktop
+    and mobile alike. If this goes red, the nav keys have begun sizing
+    themselves again (the mobile 44px button floor is the usual culprit)."""
     html = BASE.read_text(encoding="utf-8")
     assert "#wheel-detail-panel .wdp-header" in html
-    assert "grid-template-rows: 1fr 1fr 1fr;" in html
-    assert "#wheel-detail-panel .wdp-title { grid-column: 1; grid-row: 2;" in html, (
+    assert "grid-template-rows: repeat(3, var(--wdp-head-row));" in html, (
+        "the header's three rows must take the shared --wdp-head-row"
+    )
+    assert "#wheel-detail-panel { --wdp-head-row:" in html, (
+        "--wdp-head-row is the single source of truth for the header grid"
+    )
+    assert "grid-column: 1; grid-row: 2;" in html, (
         "the chip must sit in the middle grid row, flush with the opposite key"
+    )
+    assert "grid-template-rows: repeat(3, 1fr);" in html, (
+        "the nav hub must be a nested 3-row grid so each key == one header row"
+    )
+    assert "height: var(--wdp-head-row, 26px);" in html, (
+        "the nav key and the arohana cell must take the shared row height"
+    )
+    # The mobile blanket 44px button floor must exclude the nav keys, or it
+    # re-inflates the whole header on phones.
+    assert "not(.wdp-nav-btn)" in html, (
+        "the mobile 44px touch-target rule must exclude .wdp-nav-btn"
     )
     # The subtitle is a direct header child so the grid can drop it to the last row.
     body = _fn(_wheel_src(), "_openWheelDetailPanel")
