@@ -166,6 +166,111 @@
   }
   #bundle-download-btn.bundle-pulse { animation: bundle-pulse 0.32s ease-out; }
 
+
+  /* ── ADR-206: radio mode — the station strip, reach menu, chips, mobile sheet.
+     The strip is a child of #canvas-wrap (ADR-176 non-overlap holds by
+     construction: it never moves the top wall). Tokens only (ADR-028):
+     off = --fg-muted, tuned = --accent, playing = --accent-sub. ── */
+  #radio-strip {
+    position: absolute; left: 12px; right: 12px; bottom: 12px; z-index: 90;
+    display: flex; align-items: center; gap: 8px; min-width: 0;
+    pointer-events: none;
+  }
+  #radio-strip > * { pointer-events: auto; }
+  #radio-strip.radio-on {
+    padding: 6px 8px; border-radius: 10px;
+    background: color-mix(in srgb, var(--bg-deep) 96%, transparent);
+    border: 1px solid var(--accent);
+  }
+  #radio-toggle {
+    display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+    padding: 4px 10px; border-radius: 10px; cursor: pointer;
+    font-size: 0.72rem; color: var(--fg-muted);
+    background: color-mix(in srgb, var(--bg-deep) 88%, transparent);
+    border: 1px solid var(--border-strong);
+  }
+  #radio-toggle:hover { color: var(--fg); border-color: var(--fg-sub); }
+  #radio-toggle[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); }
+  .radio-body { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
+  .radio-row { display: contents; }
+  #radio-strip:not(.radio-on) .radio-body { display: none; }
+  .radio-chips {
+    display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0;
+    overflow-x: auto; scrollbar-width: none;
+  }
+  .radio-chips::-webkit-scrollbar { display: none; }
+  .radio-chip {
+    display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0;
+    padding: 2px 4px 2px 8px; border-radius: 10px; white-space: nowrap;
+    font-size: 0.72rem; color: var(--fg);
+    background: var(--bg-panel); border: 1px solid var(--border-strong);
+    border-left: 3px solid var(--radio-chip-c, var(--border-strong));
+  }
+  .radio-chip-static { padding: 1px 8px; font-size: 0.68rem; }
+  .radio-chip-neutral { color: var(--fg-muted); padding-right: 8px; }
+  .radio-chip button {
+    all: unset; cursor: pointer; padding: 0 5px; color: var(--fg-muted); line-height: 1.2;
+    position: relative;
+  }
+  .radio-chip button::after { content: ''; position: absolute; inset: -8px -4px; }  /* hit expansion */
+  .radio-chip button:hover, .radio-chip button:focus-visible { color: var(--accent); }
+  .radio-count { font-size: 0.72rem; color: var(--fg-dim); white-space: nowrap; flex-shrink: 0; }
+  .radio-hint { font-size: 0.68rem; color: var(--fg-muted); }
+  .radio-size {
+    font-size: 0.72rem; color: var(--fg-dim); background: var(--bg-input);
+    border: 1px solid var(--border-strong); border-radius: 8px; padding: 2px 4px; flex-shrink: 0;
+  }
+  .radio-keep { display: inline-flex; align-items: center; gap: 4px; font-size: 0.72rem;
+    color: var(--fg-dim); white-space: nowrap; flex-shrink: 0; cursor: pointer; }
+  .radio-tune {
+    flex-shrink: 0; padding: 4px 12px; border-radius: 10px; cursor: pointer;
+    font-size: 0.72rem; font-weight: 600; color: var(--bg-deep);
+    background: var(--accent); border: 1px solid var(--accent);
+  }
+  .radio-tune:disabled { opacity: 0.35; cursor: default; }
+  .radio-reach-menu {
+    position: absolute; bottom: calc(100% + 6px); left: 12px; z-index: 5;
+    min-width: 280px; padding: 4px; border-radius: 8px; list-style: none; margin: 0;
+    background: var(--bg-panel); border: 1px solid var(--border-strong);
+    box-shadow: 0 4px 16px rgba(0,0,0,0.35);
+  }
+  .radio-reach-menu li {
+    display: flex; justify-content: space-between; gap: 16px; padding: 5px 8px;
+    border-radius: 6px; font-size: 0.72rem; color: var(--fg-dim); cursor: pointer;
+  }
+  .radio-reach-menu li:hover, .radio-reach-menu li:focus { background: var(--bg-hover); color: var(--fg); outline: none; }
+  .radio-reach-menu li[aria-selected="true"] { color: var(--accent); }
+  body.radio-on #bundle-download-btn {
+    bottom: calc(14px + var(--radio-strip-h, 0px) + 12px);
+  }
+  body.radio-on #mp-copy-toast { bottom: calc(24px + var(--radio-strip-h, 0px) + 12px); }
+  /* Mobile: the bay control is hidden; the tab bar's centre tab opens a sheet. */
+  #radio-sheet, #tab-radio { display: none; }
+  @media (max-width: 768px) {
+    #radio-strip { display: none; }
+    #tab-radio { display: flex; }
+    #tab-radio.radio-active { color: var(--accent); border-top: 2px solid var(--accent); }
+    #radio-sheet {
+      position: fixed; left: 0; right: 0; z-index: 215;   /* ADR-200: scrim 199 < sheet < drawers 220 */
+      bottom: calc(56px + env(safe-area-inset-bottom, 0px));
+      padding: 4px 12px 10px; flex-direction: column; gap: 8px;
+      background: var(--bg-panel); border-top: 1px solid var(--accent);
+      border-radius: 12px 12px 0 0; box-shadow: 0 -4px 16px rgba(0,0,0,0.35);
+    }
+    #radio-sheet.radio-sheet-open { display: flex; }
+    .radio-sheet-handle {
+      align-self: center; width: 100%; min-height: 24px; padding: 8px 0 4px;
+      background: none; border: 0; cursor: pointer; display: flex; justify-content: center;
+    }
+    .radio-sheet-handle span { width: 36px; height: 4px; border-radius: 2px; background: var(--border-strong); }
+    #radio-sheet .radio-body { flex-direction: column; align-items: stretch; flex: none; }
+    #radio-sheet .radio-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+    #radio-sheet .radio-tune, #radio-sheet .radio-size, #radio-sheet .radio-keep { min-height: 44px; }
+    #radio-sheet .radio-tune { margin-left: auto; }
+    body.radio-on #bundle-download-btn { bottom: 14px; }
+    body.radio-on #mp-copy-toast { bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
+  }
+
   /* ── canvas column (filter bar + graph) ── */
   #canvas-wrap {
     flex: 1; display: flex; flex-direction: column; overflow: hidden; position: relative;
@@ -3426,6 +3531,19 @@
   .playlist-editor .pe-hint {
     margin-left: auto; font-size: 0.68rem; color: var(--fg-muted);
   }
+  /* ADR-206 D10: the editor's command row — provenance, Shuffle, Re-tune. */
+  .playlist-editor .mp-queue-cmd {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px;
+    margin: -2px 0 10px; font-size: 0.72rem; color: var(--fg-muted);
+  }
+  .mp-queue-cmd-from { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-right: auto; }
+  .mp-queue-cmd-btn {
+    padding: 3px 10px; border-radius: 10px; font-size: 0.72rem; cursor: pointer;
+    color: var(--fg-dim); background: var(--bg-panel);
+    border: 1px solid var(--border-strong);
+  }
+  .mp-queue-cmd-btn:hover:not(:disabled) { color: var(--fg); border-color: var(--fg-sub); }
+  .mp-queue-cmd-btn:disabled { opacity: 0.4; cursor: default; }
   .playlist-editor .mp-queue-items {
     display: flex; flex-direction: column; gap: 6px;
   }
@@ -6413,6 +6531,12 @@
       <div id="wheel-detail-panel"></div>
       <div id="wheel-comp-panel"></div>
       <div id="wheel-rec-panel"></div>
+      <!-- ADR-206: radio — the pill that expands into the station strip (desktop;
+           radio.js mounts the strip body here, or in #radio-sheet on mobile) -->
+      <div id="radio-strip" role="group" aria-label="Radio station">
+        <button type="button" id="radio-toggle" class="mp-toggle-btn" aria-pressed="false"
+                title="Radio: turn what you are looking at into a queue"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"/><path d="M7.5 7.5a6.4 6.4 0 0 0 0 9M16.5 7.5a6.4 6.4 0 0 1 0 9"/></svg><span>Radio</span></button>
+      </div>
       <!-- ADR-135: layout-controls-float — single row: all layout + filter controls inline -->
       <div id="layout-controls-float">
         <div class="lc-row-layout">
@@ -6540,11 +6664,20 @@
     <span class="mobile-tab-icon">&#9776;</span>
     <span class="mobile-tab-label">Bani Flow</span>
   </button>
+  <button class="mobile-tab" id="tab-radio" aria-label="Radio" aria-pressed="false">
+    <span class="mobile-tab-icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"/><path d="M7.5 7.5a6.4 6.4 0 0 0 0 9M16.5 7.5a6.4 6.4 0 0 1 0 9"/></svg></span>
+    <span class="mobile-tab-label">Radio</span>
+  </button>
   <button class="mobile-tab" id="tab-musician" aria-label="Musician panel">
     <span class="mobile-tab-icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg></span>
     <span class="mobile-tab-label">Musician</span>
   </button>
 </nav>
+
+<!-- ADR-206: mobile radio sheet (above the tab bar, below the drawers) -->
+<div id="radio-sheet" role="group" aria-label="Radio station">
+  <button type="button" class="radio-sheet-handle" aria-label="Fold radio"><span></span></button>
+</div>
 
 <!-- ADR-027: reflective metadata inspector overlay -->
 <div id="meta-inspector" style="display:none">

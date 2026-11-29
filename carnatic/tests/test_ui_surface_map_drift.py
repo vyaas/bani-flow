@@ -50,6 +50,8 @@ CLAIMS: dict[str, list[str]] = {
         'id="pb-copy"', 'id="pb-share"', 'id="pb-watch"', 'id="pb-volume"',
         # §5 media player — ADR-186 film-strip video toggle
         'id="pb-video-toggle"',
+        # §5 — ADR-206 radio chrome (strip in the bay, mobile tab + sheet)
+        'id="radio-strip"', 'id="radio-toggle"', 'id="radio-sheet"', 'id="tab-radio"',
     ],
     "bani_flow.js": [
         # §1
@@ -120,7 +122,7 @@ CLAIMS: dict[str, list[str]] = {
         "function mountPlayer", "function openPlayer", "function closePlayer",
         "function resolveMedia",
         # §5 — queue model + UI
-        "const MediaQueue", "shuffle(rand)", "removeWhere(pred)", "window.startMediaQueue", "window.registerQueueItem",
+        "const MediaQueue", "shuffle(rand)", "removeWhere(pred)", "snapshot()", "function _renderQueueCmd", "mp-queue-cmd", "window.startMediaQueue", "window.registerQueueItem",
         "function collectQueueItems", "function buildQueuePanel",
         "function _renderQueuePanel", "function _refreshQueuePanels",
         # §5 — ADR-175 persistent Playlist Bar
@@ -182,6 +184,8 @@ CLAIMS: dict[str, list[str]] = {
         # §3 — ADR-206 graph stations
         "Radio.onGraphNode", "Radio.onGraphBackground", "Radio.setReach",
         "Radio.reaches", "Radio.graphView",
+        # §5 — ADR-206 chrome + editor commands
+        "Radio.provenance", "Radio.retune", "Radio.foldSheet",
         # §4 — ADR-206 wheel stations
         "Radio.onWheelFacet", "Radio.onWheelBackground",
     ],

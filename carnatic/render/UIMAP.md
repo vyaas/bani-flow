@@ -778,6 +778,28 @@ overlay), 018 (concert queue end boundary), 019 (trail end-seconds).
 
 ---
 
+**ADR-206 (radio mode, chrome):** desktop — `#radio-strip` (a child of
+`#canvas-wrap`, absolute along the bay's bottom edge, so ADR-176 non-overlap
+holds by construction) holds the pill `#radio-toggle` (`.mp-toggle-btn`,
+`aria-pressed`); turning radio on expands it into the **station strip**
+(`.radio-body`: `.radio-chips` ribbon · `.radio-count` (`aria-live`) ·
+`.radio-size` · `.radio-keep` · `.radio-tune`, **Tune in** / **Queue all N**).
+Chips: wheel facets (`×` → `Radio.removeFacet`), or the graph node chip (`▾`
+opens the `.radio-reach-menu` listbox from `Radio.reaches`, `×` → default
+station) plus era / instrument chips (`×` toggles the canvas dropdown item).
+`body.radio-on` lifts `#bundle-download-btn` and `#mp-copy-toast` by
+`--radio-strip-h` (published from the strip's measured height). Mobile (≤768px)
+— the bay control is hidden; `#tab-radio` is the centre of `#mobile-tab-bar`
+(Bani Flow · Radio · Musician): first tap = radio on + `#radio-sheet` (z 215,
+between scrim 199 and drawers 220; the same `.radio-body`, stacked, re-mounted by
+`mountBody`), the handle folds it, a tap on a folded sheet reopens it, a tap on an
+open one turns radio off; `setPanelState` folds it via `Radio.foldSheet()`. The
+Playlist Editor gains `.mp-queue-cmd` (`_renderQueueCmd`): provenance chips from
+`Radio.provenance()` (else "Built by hand"), **Shuffle** (`MediaQueue.shuffle()`
+→ undo) and, for a radio queue, **Re-tune** (`Radio.retune()`: redraws only the
+upcoming items tagged with the last station; `MediaQueue.snapshot()` /
+`restore()` back the Undo toast).
+
 **ADR-206 (radio mode, queue half):** `radio.js`'s `window.Radio` appends seeded
 draws to the queue — `Radio.tuneIn` → `Radio.sample` (the D6 hierarchy walk over
 `TrackIndex` entries) → `MediaQueue.addItems(items, {radio:true})`, each item

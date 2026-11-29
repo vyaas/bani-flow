@@ -115,6 +115,85 @@ scenario('track-index-facets-resolve-mela-and-keys', () => {
 });
 
 
+
+// ── A just-enough DOM: compound selectors, classList, events, text ───────────
+class FakeNode {
+  constructor(tag, text) {
+    this.tagName = (tag || '#text').toUpperCase(); this.nodeType = tag ? 1 : 3;
+    this._text = text || ''; this.children = []; this.parentNode = null;
+    this.attrs = {}; this._cls = new Set(); this.listeners = {}; this.disabled = false;
+    this.value = ''; this.checked = false; this.tabIndex = 0; this.offsetHeight = 40;
+    this.style = { _v: {}, setProperty(k, v) { this._v[k] = v; } };
+    const self = this;
+    this.classList = {
+      add: c => self._cls.add(c), remove: c => self._cls.delete(c),
+      contains: c => self._cls.has(c),
+      toggle: (c, f) => { if (f === undefined ? !self._cls.has(c) : f) self._cls.add(c); else self._cls.delete(c); },
+    };
+  }
+  get className() { return Array.from(this._cls).join(' '); }
+  set className(v) { this._cls = new Set(String(v).split(/\s+/).filter(Boolean)); }
+  get id() { return this.attrs.id || ''; }
+  get offsetParent() { return this; }
+  get firstChild() { return this.children[0] || null; }
+  get lastChild() { return this.children[this.children.length - 1] || null; }
+  get nextSibling() { const i = this.parentNode ? this.parentNode.children.indexOf(this) : -1; return i >= 0 ? this.parentNode.children[i + 1] || null : null; }
+  get previousSibling() { const i = this.parentNode ? this.parentNode.children.indexOf(this) : -1; return i > 0 ? this.parentNode.children[i - 1] : null; }
+  get textContent() { return this.nodeType === 3 ? this._text : this._text + this.children.map(c => c.textContent).join(''); }
+  set textContent(v) { this.children.forEach(c => { c.parentNode = null; }); this.children = []; this._text = String(v); }
+  set innerHTML(v) { this.textContent = ''; }
+  setAttribute(k, v) { this.attrs[k] = String(v); if (k === 'class') this.className = v; }
+  getAttribute(k) { return k in this.attrs ? this.attrs[k] : null; }
+  appendChild(c) { if (c.parentNode) c.remove(); c.parentNode = this; this.children.push(c); return c; }
+  insertBefore(c, ref) { if (c.parentNode) c.remove(); c.parentNode = this; const i = ref ? this.children.indexOf(ref) : -1; if (i < 0) this.children.push(c); else this.children.splice(i, 0, c); return c; }
+  remove() { if (this.parentNode) { this.parentNode.children.splice(this.parentNode.children.indexOf(this), 1); this.parentNode = null; } }
+  addEventListener(t, fn) { (this.listeners[t] = this.listeners[t] || []).push(fn); }
+  click() { (this.listeners.click || []).forEach(fn => fn({ target: this, stopPropagation() {}, preventDefault() {} })); }
+  focus() {}
+  closest() { return null; }
+  _matches(sel) {
+    return sel.split(',').some(one => {
+      one = one.trim();
+      const tag = (one.match(/^[a-z]+/i) || [''])[0];
+      if (tag && this.tagName !== tag.toUpperCase()) return false;
+      for (const m of one.matchAll(/\.([\w-]+)/g)) if (!this._cls.has(m[1])) return false;
+      for (const m of one.matchAll(/#([\w-]+)/g)) if (this.attrs.id !== m[1]) return false;
+      for (const m of one.matchAll(/\[([\w-]+)(?:="([^"]*)")?\]/g)) {
+        if (!(m[1] in this.attrs)) return false;
+        if (m[2] !== undefined && this.attrs[m[1]] !== m[2]) return false;
+      }
+      return true;
+    });
+  }
+  querySelectorAll(sel) {
+    const out = [];
+    const walk = n => n.children.forEach(c => { if (c.nodeType === 1 && c._matches(sel)) out.push(c); walk(c); });
+    walk(this);
+    return out;
+  }
+  querySelector(sel) { return this.querySelectorAll(sel)[0] || null; }
+}
+function fakeDocument() {
+  const root = new FakeNode('html');
+  const body = new FakeNode('body'); root.appendChild(body);
+  const doc = {
+    body, documentElement: root,
+    createElement: t => new FakeNode(t),
+    createTextNode: t => new FakeNode(null, t),
+    getElementById: id => { const hit = root.querySelectorAll('#' + id)[0]; return hit || null; },
+    querySelector: sel => root.querySelector(sel),
+    querySelectorAll: sel => root.querySelectorAll(sel),
+    addEventListener() {},
+  };
+  const mk = (tag, id, parent) => { const e = new FakeNode(tag); e.setAttribute('id', id); (parent || body).appendChild(e); return e; };
+  const strip = mk('div', 'radio-strip');
+  mk('button', 'radio-toggle', strip);
+  const sheet = mk('div', 'radio-sheet');
+  const handle = new FakeNode('button'); handle.className = 'radio-sheet-handle'; sheet.appendChild(handle);
+  mk('button', 'tab-radio');
+  return doc;
+}
+
 // ── The sampler + queue, on the real MediaQueue and radio.js ─────────────────
 function grab(src, a, b) {
   const i = src.indexOf(a), j = src.indexOf(b, i);
@@ -170,6 +249,9 @@ function host(entries, extra) {
     var window = globalThis;
     window.localStorage = { getItem: () => null, setItem() {} };
     window.TrackIndex = { entries: () => __entries };
+    var document = __document;
+    window.matchMedia = () => ({ matches: __mobile, addEventListener() {} });
+    var showCopyLinkToast;
     var currentView = typeof __view === 'string' ? __view : 'raga';
     var playerRegistry = new Map();
     function openOrFocusPlayer(media) {
@@ -179,7 +261,7 @@ function host(entries, extra) {
     }
     function _refreshQueuePanels() { if (window.Radio) window.Radio.onQueueChange(); }
     function refreshPlayingIndicators() {}
-    function showCopyLinkToast(msg, opts) { __toasts.push({ msg, opts }); }
+    showCopyLinkToast = function (msg, opts) { __toasts.push({ msg, opts }); };
     ${tpl('media_providers.js')}
     ${SLICE_RESOLVE}
     ${SLICE_QUEUE}
@@ -195,8 +277,8 @@ function host(entries, extra) {
     }
     ${tpl('radio.js')}
   `, Object.assign(sandbox, { __entries: entries, __toasts: calls.toasts,
-    __ragas: RAGAS_W, __comps: COMPS_W, __cakra: {}, __elements: [], __view: 'raga', THEME: { accent: '#a', fgMuted: '#m', swara: {} } }, extra || {}));
-  return { ctx: sandbox, Radio: sandbox.Radio, Q: sandbox.MediaQueue, toasts: calls.toasts };
+    __ragas: RAGAS_W, __comps: COMPS_W, __cakra: {}, __elements: [], __view: 'raga', __document: fakeDocument(), __mobile: false, THEME: { accent: '#a', fgMuted: '#m', swara: {} } }, extra || {}));
+  return { ctx: sandbox, Radio: sandbox.Radio, Q: sandbox.MediaQueue, toasts: calls.toasts, doc: sandbox.__document };
 }
 const ids = a => Array.from(a, e => e.facets.key);
 const RAGAS_W = [
@@ -553,6 +635,175 @@ scenario('graph-tune-in-tags-the-station-and-keeps-tuned-from-it', () => {
   assert.equal(Q.items.length, 3);
   assert.ok(Q.items.every(it => it.meta.radio === 'g:guru:bani::'));
   assert.equal(Radio.lastStation.node, 'guru');
+});
+
+
+// ── Chrome: strip, reach menu, mobile sheet, editor commands ─────────────────
+const byId = (doc, id) => doc.getElementById(id);
+const stripBody = doc => byId(doc, 'radio-strip').querySelector('.radio-body');
+const tuneBtn = doc => doc.querySelector('.radio-tune');
+
+scenario('strip-pill-turns-radio-on-and-shows-the-station', () => {
+  const { Radio, doc } = host(library({ 5: 80, 6: 70 }));
+  assert.equal(byId(doc, 'radio-toggle').getAttribute('aria-pressed'), 'false');
+  byId(doc, 'radio-toggle').click();
+  assert.equal(Radio.on, true);
+  assert.equal(byId(doc, 'radio-toggle').getAttribute('aria-pressed'), 'true');
+  assert.ok(doc.body.classList.contains('radio-on'));
+  assert.ok(byId(doc, 'radio-strip').classList.contains('radio-on'));
+  assert.ok(stripBody(doc), 'the body is mounted in the bay strip on desktop');
+  assert.match(doc.querySelector('.radio-chips').textContent, /Whole wheel/);
+  assert.equal(doc.querySelector('.radio-count').textContent, '150 tracks');
+  assert.equal(tuneBtn(doc).textContent, 'Tune in');
+  assert.equal(doc.querySelector('.radio-size').value, '100');
+  assert.equal(doc.querySelector('.radio-tune').disabled, false);
+});
+
+scenario('strip-offers-queue-all-when-the-pool-fits', () => {
+  const { Radio, doc } = host(library({ 5: 6 }));
+  Radio.toggle(true);
+  assert.equal(tuneBtn(doc).textContent, 'Queue all 6');
+  tuneBtn(doc).click();
+  assert.equal(Radio.lastStation.id, 'w:all');
+});
+
+scenario('strip-empty-pool-disables-tune-in-with-a-hint', () => {
+  const { Radio, doc } = host(library({ 5: 6 }));
+  Radio.toggle(true);
+  Radio.onWheelFacet('madhyama', 2);
+  assert.equal(doc.querySelector('.radio-count').textContent, 'Nothing recorded here yet');
+  assert.match(doc.querySelector('.radio-hint').textContent, /Widen the selection/);
+  assert.equal(tuneBtn(doc).disabled, true);
+});
+
+scenario('strip-facet-chip-x-removes-that-facet', () => {
+  const { Radio, doc } = host(library({ 5: 6 }));
+  Radio.toggle(true);
+  Radio.onWheelFacet('madhyama', 1);
+  Radio.onWheelFacet('riga', 0);
+  const chips = doc.querySelectorAll('.radio-chip');
+  assert.equal(chips.length, 2);
+  assert.match(chips[1].textContent, /R\u2081G\u2081/);
+  chips[1].querySelector('button').click();
+  assert.deepEqual(facetKinds(Radio), ['madhyama']);
+  assert.equal(doc.querySelectorAll('.radio-chip').length, 1);
+});
+
+scenario('strip-size-and-keep-tuned-controls-drive-radio', () => {
+  const { Radio, doc } = host(library({ 5: 80 }));
+  Radio.toggle(true);
+  const sel = doc.querySelector('.radio-size');
+  sel.value = '25';
+  (sel.listeners.change || []).forEach(fn => fn());
+  assert.equal(Radio.size, 25);
+  tuneBtn(doc).click();
+  assert.equal(Radio.lastStation.size, 25);
+  const keep = doc.querySelector('input');
+  keep.checked = true;
+  (keep.listeners.change || []).forEach(fn => fn());
+  assert.equal(Radio.keepTuned, true);
+});
+
+scenario('graph-strip-node-chip-reach-menu-and-filter-chips', () => {
+  const { Radio, ctx, doc } = graphHost();
+  // The strip chrome lives on graphHost's document.
+  const dd = new FakeNode('li'); dd.className = 'filter-dropdown-item';
+  dd.setAttribute('data-group', 'instrument'); dd.setAttribute('data-key', 'vocal'); dd.textContent = 'Vocal';
+  doc.body.appendChild(dd);
+  ctx.toggleFilterItem = item => { ctx.activeFilters.instrument.delete(item.getAttribute('data-key')); Radio._changed(); };
+  ctx.activeFilters.instrument.add('vocal');
+  Radio.onGraphNode('guru');
+  const chips = doc.querySelectorAll('.radio-chip');
+  assert.match(chips[0].textContent, /guru's bani/);
+  assert.match(chips[1].textContent, /Vocal/);
+  // reach menu
+  chips[0].querySelectorAll('button')[0].click();
+  const items = doc.querySelector('.radio-reach-menu').children;
+  assert.equal(items.length, 3);
+  assert.equal(items[1].getAttribute('aria-selected'), 'true');
+  items[2].click();
+  assert.equal(Radio.graph.reach, 'lineage');
+  assert.equal(doc.querySelector('.radio-reach-menu'), null, 'the menu closes on pick');
+  // filter chip ×
+  doc.querySelectorAll('.radio-chip')[1].querySelector('button').click();
+  assert.equal(ctx.activeFilters.instrument.size, 0);
+  assert.equal(doc.querySelectorAll('.radio-chip').length, 1);
+});
+
+scenario('mobile-tab-turns-radio-on-folds-reopens-and-turns-off', () => {
+  const { Radio, doc } = host(library({ 5: 30 }), { __mobile: true });
+  const tab = byId(doc, 'tab-radio'), sheet = byId(doc, 'radio-sheet');
+  assert.ok(sheet.querySelector('.radio-body'), 'on mobile the body is mounted in the sheet');
+  tab.click();
+  assert.equal(Radio.on, true);
+  assert.ok(sheet.classList.contains('radio-sheet-open'));
+  assert.ok(tab.classList.contains('radio-active'));
+  sheet.querySelector('.radio-sheet-handle').click();
+  assert.equal(sheet.classList.contains('radio-sheet-open'), false, 'the handle folds the sheet');
+  assert.equal(Radio.on, true, 'radio stays on while folded');
+  assert.ok(tab.classList.contains('radio-active'));
+  tab.click();
+  assert.ok(sheet.classList.contains('radio-sheet-open'), 'a tap with the sheet folded reopens it');
+  tab.click();
+  assert.equal(Radio.on, false, 'a tap with it open turns radio off');
+  assert.equal(tab.classList.contains('radio-active'), false);
+  Radio.toggle(true); tab.click();             // fold-by-drawer
+  Radio.foldSheet();
+  assert.equal(sheet.classList.contains('radio-sheet-open'), false);
+});
+
+scenario('retune-replaces-only-upcoming-station-items', () => {
+  const pool = library({ 5: 60, 6: 60 });
+  const { Radio, Q } = host(pool);
+  Q.start([{ media: 'youtube:HAND00000001', label: 'mine', meta: {} }], 0);
+  Radio.tuneIn({ size: 25, seed: 1 });
+  Q.addItem({ media: 'youtube:HAND00000002', label: 'later', meta: {} });
+  Q.jumpTo(5);
+  const before = Q.items.slice();
+  const keptHead = before.slice(0, 6);
+  Radio.retune();
+  assert.equal(Q.items.length, before.length, 'same size');
+  assert.deepEqual(Q.items.slice(0, 6).map(it => it.label), keptHead.map(it => it.label), 'played + current stay');
+  assert.ok(Q.items.some(it => it.label === 'mine'));
+  assert.ok(Q.items.some(it => it.label === 'later'), 'hand-added upcoming items stay');
+  const tail = Q.items.slice(6);
+  assert.ok(tail.some(it => it.meta.radio) && tail.filter(it => it.meta.radio).every(it => !before.includes(it)),
+    'upcoming station items were redrawn');
+});
+
+scenario('retune-undo-restores-the-queue', () => {
+  const pool = library({ 5: 60 });
+  const { Radio, Q, toasts } = host(pool);
+  Radio.tuneIn({ size: 25, seed: 1 });
+  const order = Q.items.map(it => it.label);
+  Radio.retune();
+  assert.notDeepEqual(Q.items.map(it => it.label), order);
+  toasts[toasts.length - 1].opts.action.onClick();
+  assert.deepEqual(Q.items.map(it => it.label), order);
+  assert.equal(Q.radioOk, true, 'the restored queue is pristine again');
+});
+
+scenario('shuffle-undo-restores-order', () => {
+  const { Q } = host([]);
+  const items = Array.from({ length: 6 }, (_, i) => ({ media: 'youtube:U' + String(i).padStart(10, '0'), label: 'u' + i, meta: {} }));
+  Q.start(items, 2);
+  const order = Q.items.map(it => it.label), cur = Q.items[Q.index];
+  const undo = Q.shuffle(() => 0.3);
+  assert.equal(typeof undo, 'function');
+  undo();
+  assert.deepEqual(Q.items.map(it => it.label), order);
+  assert.equal(Q.items[Q.index], cur, 'index follows the playing item back');
+});
+
+scenario('provenance-names-the-station-or-says-built-by-hand', () => {
+  const { Radio, Q } = host(library({ 5: 30 }));
+  assert.equal(Radio.provenance(), null);
+  Radio.toggle(true);
+  Radio.onWheelFacet('madhyama', 1);
+  Radio.tuneIn({ size: 25, seed: 1 });
+  assert.deepEqual(Array.from(Radio.provenance().chips, c => c.label), ['M\u2081']);
+  Q.removeWhere(it => !!it.meta.radio);
+  assert.equal(Radio.provenance(), null, 'no tagged items left: built by hand');
 });
 
 module.exports = { scenario, scenarios, tpl, vm, assert, root };

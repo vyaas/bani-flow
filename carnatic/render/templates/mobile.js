@@ -118,6 +118,10 @@
       if (mp) window._collapseMobilePlayer();
     }
 
+    // ADR-206: a drawer covers the radio sheet (z 220 > 215) — fold it so it is
+    // not left open behind the panel. Radio itself stays on.
+    if (newState !== 'IDLE' && window.Radio) window.Radio.foldSheet();
+
     // ADR-195: the Playlist Editor is a modal above the drawers, so opening a
     // panel no longer needs to fold anything (the ADR-175 mobile fold is gone).
     panelState = newState;

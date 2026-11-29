@@ -2153,10 +2153,28 @@ const MediaQueue = {
     _refreshQueuePanels();
   },
 
+  // ADR-206 D10: a restorable picture of the list (not of playback). Undo for
+  // shuffle / re-tune puts the order back around whichever item is current.
+  snapshot() {
+    return { items: this.items.slice(), index: this.index,
+             playlistId: this.playlistId, radioOk: this.radioOk };
+  },
+  restore(snap) {
+    const cur = this.active ? this.items[this.index] : null;
+    this.items = snap.items.slice();
+    const i = cur ? this.items.indexOf(cur) : -1;
+    this.index = i >= 0 ? i : Math.min(snap.index, this.items.length - 1);
+    this.playlistId = snap.playlistId;
+    this.radioOk = snap.radioOk;
+    _refreshQueuePanels();
+  },
+
   // ADR-206 D10: shuffle the queue. The current item moves to the front and
   // keeps playing; the rest are shuffled (Fisher–Yates; `rand` is injectable).
+  // Returns an undo function (or null when there was nothing to shuffle).
   shuffle(rand) {
-    if (this.items.length < 2) return;
+    if (this.items.length < 2) return null;
+    const snap = this.snapshot();
     const rnd = typeof rand === 'function' ? rand : Math.random;
     const cur = (this.active && this.index >= 0) ? this.items[this.index] : null;
     const rest = this.items.filter(it => it !== cur);
@@ -2169,6 +2187,7 @@ const MediaQueue = {
     this.playlistId = null;
     this.radioOk = false;
     _refreshQueuePanels();
+    return () => this.restore(snap);
   },
 
   // ADR-206 D7/D10: drop every item matching `pred(item, i)` in one pass. The
@@ -2498,9 +2517,53 @@ function _qDropIndex(from, hoverIndex, rect, clientY) {
   return to;
 }
 
+// ADR-206 D10: the editor's one-line command row — where the queue came from
+// (radio provenance chips, else "Built by hand") plus Shuffle and, for a radio
+// queue, Re-tune. Plain buttons: they hold no state, so no toggle primitive.
+function _renderQueueCmd(panel) {
+  let row = panel.querySelector('.mp-queue-cmd');
+  if (!row) {
+    row = document.createElement('div');
+    row.className = 'mp-queue-cmd';
+    const head = panel.querySelector('.pe-head');
+    if (head && head.nextSibling) panel.insertBefore(row, head.nextSibling);
+    else panel.insertBefore(row, panel.firstChild);
+  }
+  row.innerHTML = '';
+  const prov = window.Radio ? Radio.provenance() : null;
+  const from = document.createElement('span');
+  from.className = 'mp-queue-cmd-from';
+  from.appendChild(document.createTextNode(prov ? 'Radio:' : 'Built by hand'));
+  if (prov) prov.chips.forEach(c => {
+    const chip = document.createElement('span');
+    chip.className = 'radio-chip radio-chip-static';
+    if (c.color) chip.style.setProperty('--radio-chip-c', c.color);
+    chip.textContent = c.label;
+    from.appendChild(chip);
+  });
+  row.appendChild(from);
+  const mk = (cls, glyph, label, title, onClick) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'mp-queue-cmd-btn ' + cls;
+    b.textContent = glyph + ' ' + label; b.title = title;
+    b.addEventListener('click', onClick);
+    row.appendChild(b);
+    return b;
+  };
+  const shuffle = mk('mp-queue-shuffle', '\u2924', 'Shuffle',
+    'Shuffle the queue (the playing track stays first)', () => {
+      const undo = MediaQueue.shuffle();
+      if (undo) showCopyLinkToast('Shuffled', { action: { label: 'Undo', onClick: undo } });
+    });
+  shuffle.disabled = MediaQueue.items.length < 2;
+  if (prov) mk('mp-queue-retune', '\u21bb', 'Re-tune',
+    'Replace the upcoming radio tracks with a fresh draw', () => Radio.retune());
+}
+
 function _renderQueuePanel(panel) {
   const ul = panel.querySelector('.mp-queue-items');
   if (!ul) return;
+  _renderQueueCmd(panel);
   ul.innerHTML = '';
   const total = MediaQueue.items.length;
   const peCount = panel.querySelector('.pe-count');

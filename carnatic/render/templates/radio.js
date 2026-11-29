@@ -480,6 +480,11 @@
   };
   Radio.removeFacet = function (kind) {
     Radio.wheel.facets = Radio.wheel.facets.filter(f => f.kind !== kind);
+    if (!Radio.wheel.facets.length && typeof window._clearWheelLightUp === 'function') {
+      window._clearWheelLightUp();
+    } else {
+      Radio.relightWheel();
+    }
     Radio._changed();
   };
   // D3.1: a click on the wheel background clears the station to "Whole wheel".
@@ -589,6 +594,275 @@
     } finally { _topping = false; }
     toast('Kept tuned: added ' + picked.length + ' from ' + st.label);
   };
+
+  // ── D10: provenance + re-tune ──────────────────────────────────────────────
+  // The chips the editor shows for the queue's radio origin; null for a queue
+  // built by hand.
+  Radio.provenance = function () {
+    const st = Radio.lastStation;
+    if (!st || typeof MediaQueue === 'undefined') return null;
+    if (!MediaQueue.items.some(it => it.meta && it.meta.radio)) return null;
+    return { chips: stationChips(st).map(c => ({ label: c.label, color: c.color })) };
+  };
+
+  // Replace the UPCOMING items drawn by the last station with a fresh draw of
+  // the same size and a new seed. The current item, earlier items and untagged
+  // hand-added items stay where they are.
+  Radio.retune = function () {
+    const st = Radio.lastStation;
+    if (!st || typeof MediaQueue === 'undefined' || !MediaQueue.active) return [];
+    const cur = MediaQueue.index;
+    const mine = (it, i) => i > cur && it.meta && it.meta.radio === st.id;
+    const n = MediaQueue.items.filter(mine).length;
+    if (!n) return [];
+    const snap = MediaQueue.snapshot();
+    MediaQueue.removeWhere(mine);
+    const seed = freshSeed();
+    const picked = sample(Radio.pool(st), n, seed, st.view, queueContext());
+    st.seed = seed; st.round = 0;
+    const drawId = 'd' + (++_draws) + '-' + seed;
+    if (picked.length) MediaQueue.addItems(tagged(picked, st, drawId), { radio: true });
+    toast('Re-tuned: replaced ' + n + ' with ' + picked.length + ' from ' + st.label,
+          () => MediaQueue.restore(snap));
+    return picked;
+  };
+
+  // ── D2: chrome — the pill/strip (desktop) and the sheet (mobile) ───────────
+  // One body (chips · count · size · keep tuned · action), mounted in
+  // #radio-strip on desktop and #radio-sheet on mobile.
+  function stationChips(st) {
+    if (st.view === 'wheel') {
+      return (st.facets || []).map(f => ({ kind: 'facet', key: f.kind, label: f.label, color: f.color }));
+    }
+    const out = [];
+    if (st.node) out.push({ kind: 'node', label: stationLabel('graph', null, st), color: null });
+    const dd = (group, key) => document.querySelector(
+      '.filter-dropdown-item[data-group="' + group + '"][data-key="' + key + '"]');
+    (st.era || []).forEach(k => {
+      const item = dd('era', k);
+      out.push({ kind: 'filter', group: 'era', key: k,
+                 label: item ? item.textContent.trim() : k,
+                 color: (typeof THEME !== 'undefined' && THEME.eraTintCss) ? THEME.eraTintCss(k).border : null });
+    });
+    (st.instr || []).forEach(k => {
+      const item = dd('instrument', k);
+      out.push({ kind: 'filter', group: 'instrument', key: k, label: item ? item.textContent.trim() : k, color: null });
+    });
+    return out;
+  }
+
+  const ui = { strip: null, sheet: null, toggle: null, tab: null, body: null,
+               chips: null, count: null, hint: null, size: null, keep: null, tune: null,
+               menu: null, sheetOpen: false, mq: null };
+
+  function el(tag, cls, text) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+
+  function buildBody() {
+    const body = el('div', 'radio-body');
+    ui.chips = el('div', 'radio-chips');
+    ui.chips.setAttribute('role', 'list');
+    ui.count = el('span', 'radio-count');
+    ui.count.setAttribute('aria-live', 'polite');
+    ui.hint = el('span', 'radio-hint');
+    ui.size = el('select', 'radio-size');
+    ui.size.setAttribute('aria-label', 'Tracks per tune-in');
+    SIZES.forEach(n => {
+      const o = el('option', '', 'Queue ' + n);
+      o.value = String(n);
+      ui.size.appendChild(o);
+    });
+    ui.size.value = String(Radio.size);
+    ui.size.addEventListener('change', () => { Radio.setSize(parseInt(ui.size.value, 10)); renderStrip(); });
+    const keep = el('label', 'radio-keep');
+    ui.keep = el('input');
+    ui.keep.type = 'checkbox';
+    ui.keep.addEventListener('change', () => { Radio.keepTuned = ui.keep.checked; });
+    keep.appendChild(ui.keep);
+    keep.appendChild(document.createTextNode('Keep tuned'));
+    ui.tune = el('button', 'radio-tune');
+    ui.tune.type = 'button';
+    ui.tune.addEventListener('click', () => Radio.tuneIn());
+    const row = el('div', 'radio-row');
+    [ui.count, ui.hint, ui.size, keep, ui.tune].forEach(x => row.appendChild(x));
+    // desktop: chips and the row share one flex line; mobile stacks them
+    body.appendChild(ui.chips);
+    body.appendChild(row);
+    return body;
+  }
+
+  function chipEl(c) {
+    const chip = el('span', 'radio-chip');
+    chip.setAttribute('role', 'listitem');
+    if (c.color) chip.style.setProperty('--radio-chip-c', c.color);
+    chip.appendChild(document.createTextNode(c.label));
+    const x = (title, onClick) => {
+      const b = el('button', '', '\u00d7');
+      b.type = 'button'; b.title = title; b.setAttribute('aria-label', title);
+      b.addEventListener('click', onClick);
+      chip.appendChild(b);
+    };
+    if (c.kind === 'facet') {
+      x('Remove ' + c.label, () => { Radio.removeFacet(c.key); });
+    } else if (c.kind === 'node') {
+      const menu = el('button', '', '\u25be');
+      menu.type = 'button'; menu.title = 'Choose reach';
+      menu.setAttribute('aria-haspopup', 'listbox');
+      menu.setAttribute('aria-label', 'Choose reach');
+      menu.addEventListener('click', e => { e.stopPropagation(); toggleReachMenu(chip); });
+      chip.appendChild(menu);
+      x('Back to the default station', () => Radio.onGraphBackground());
+    } else if (c.kind === 'filter') {
+      x('Clear ' + c.label, () => {
+        const item = document.querySelector(
+          '.filter-dropdown-item[data-group="' + c.group + '"][data-key="' + c.key + '"]');
+        if (item && typeof toggleFilterItem === 'function') toggleFilterItem(item);
+      });
+    }
+    return chip;
+  }
+
+  function closeReachMenu() {
+    if (ui.menu) { ui.menu.remove(); ui.menu = null; }
+  }
+  function toggleReachMenu(anchor) {
+    if (ui.menu) { closeReachMenu(); return; }
+    const st = Radio.station();
+    if (!st.node) return;
+    const menu = el('ul', 'radio-reach-menu');
+    menu.setAttribute('role', 'listbox');
+    menu.setAttribute('aria-label', 'Reach');
+    Radio.reaches(st.node).forEach(r => {
+      const li = el('li');
+      li.setAttribute('role', 'option');
+      li.tabIndex = -1;
+      li.setAttribute('aria-selected', String(r.id === st.reach));
+      li.appendChild(el('span', '', r.label));
+      li.appendChild(el('span', '', String(r.count)));
+      const pick = () => { closeReachMenu(); Radio.setReach(r.id); };
+      li.addEventListener('click', pick);
+      li.addEventListener('keydown', e => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); }
+        else if (e.key === 'ArrowDown') { e.preventDefault(); (li.nextSibling || menu.firstChild).focus(); }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); (li.previousSibling || menu.lastChild).focus(); }
+        else if (e.key === 'Escape') { e.preventDefault(); closeReachMenu(); }
+      });
+      menu.appendChild(li);
+    });
+    (ui.sheetOpen ? ui.sheet : ui.strip).appendChild(menu);
+    ui.menu = menu;
+    const sel = menu.querySelector('[aria-selected="true"]') || menu.firstChild;
+    if (sel) sel.focus();
+  }
+
+  function renderStrip() {
+    if (!ui.body) return;
+    closeReachMenu();
+    const st = Radio.station();
+    const pool = Radio.pool(st);
+    ui.chips.innerHTML = '';
+    const chips = stationChips(st);
+    if (st.view === 'wheel' ? !st.facets.length : !st.node) {
+      const neutral = el('span', 'radio-chip radio-chip-neutral', st.label);   // "Whole wheel" etc.
+      neutral.setAttribute('role', 'listitem');
+      ui.chips.appendChild(neutral);
+    }
+    chips.forEach(c => ui.chips.appendChild(chipEl(c)));
+    const n = pool.length;
+    ui.count.textContent = n ? n + (n === 1 ? ' track' : ' tracks') : 'Nothing recorded here yet';
+    ui.hint.textContent = n ? '' : 'Widen the selection: remove a chip or click a coarser ring.';
+    ui.tune.disabled = !n;
+    ui.tune.textContent = (n && n <= Radio.size) ? 'Queue all ' + n : 'Tune in';
+    ui.size.value = String(Radio.size);
+    ui.keep.checked = Radio.keepTuned;
+    publishStripHeight();
+  }
+
+  function publishStripHeight() {
+    const h = (Radio.on && ui.strip && ui.strip.offsetParent !== null) ? ui.strip.offsetHeight : 0;
+    document.documentElement.style.setProperty('--radio-strip-h', h + 'px');
+  }
+
+  // Mount the body where the viewport says it belongs.
+  function mountBody() {
+    if (!ui.body || !ui.mq) return;
+    const host = ui.mq.matches ? ui.sheet : ui.strip;
+    if (ui.body.parentNode !== host) host.appendChild(ui.body);
+    publishStripHeight();
+  }
+
+  function setSheetOpen(open) {
+    ui.sheetOpen = !!open && Radio.on;
+    if (ui.sheet) ui.sheet.classList.toggle('radio-sheet-open', ui.sheetOpen);
+    closeReachMenu();
+  }
+  // Opening a drawer folds the sheet (mobile.js setPanelState).
+  Radio.foldSheet = function () { setSheetOpen(false); };
+
+  function syncChrome() {
+    document.body.classList.toggle('radio-on', Radio.on);
+    if (ui.strip) ui.strip.classList.toggle('radio-on', Radio.on);
+    if (ui.toggle) ui.toggle.setAttribute('aria-pressed', String(Radio.on));
+    if (ui.tab) {
+      ui.tab.classList.toggle('radio-active', Radio.on);
+      ui.tab.setAttribute('aria-pressed', String(Radio.on));
+    }
+    if (!Radio.on) setSheetOpen(false);
+    renderStrip();
+  }
+
+  const _baseChanged = Radio._changed;
+  Radio._changed = function () {
+    _baseChanged();
+    renderStrip();
+  };
+  const _baseToggle = Radio.toggle;
+  Radio.toggle = function (on) {
+    const v = _baseToggle(on);
+    syncChrome();
+    return v;
+  };
+
+  function initChrome() {
+    ui.strip = document.getElementById('radio-strip');
+    ui.sheet = document.getElementById('radio-sheet');
+    ui.toggle = document.getElementById('radio-toggle');
+    ui.tab = document.getElementById('tab-radio');
+    if (!ui.strip || !ui.sheet) return;
+    ui.mq = window.matchMedia('(max-width: 768px)');
+    ui.body = buildBody();
+    mountBody();
+    if (ui.mq.addEventListener) ui.mq.addEventListener('change', mountBody);
+    if (ui.toggle) ui.toggle.addEventListener('click', () => Radio.toggle());
+    const handle = ui.sheet.querySelector('.radio-sheet-handle');
+    if (handle) handle.addEventListener('click', () => setSheetOpen(false));
+    if (ui.tab) {
+      // First tap: radio on + sheet. Tap with the sheet folded: reopen. Tap with
+      // it open: radio off. (No long-press: it already opens the meta inspector.)
+      ui.tab.addEventListener('click', () => {
+        if (!Radio.on) {
+          if (typeof window.setPanelState === 'function') window.setPanelState('IDLE');
+          Radio.toggle(true);
+          setSheetOpen(true);
+        } else if (!ui.sheetOpen) {
+          if (typeof window.setPanelState === 'function') window.setPanelState('IDLE');
+          setSheetOpen(true);
+        } else {
+          Radio.toggle(false);
+        }
+      });
+    }
+    document.addEventListener('click', e => {
+      if (ui.menu && !e.target.closest('.radio-reach-menu, .radio-chip')) closeReachMenu();
+    });
+    if (typeof ResizeObserver === 'function') new ResizeObserver(publishStripHeight).observe(ui.strip);
+    syncChrome();
+  }
+  initChrome();
 
   Radio._roundSeed = roundSeed;
   window.Radio = Radio;
