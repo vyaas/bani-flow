@@ -566,7 +566,9 @@
     const drawId = 'd' + (++_draws) + '-' + seed;
     const items = tagged(picked, station, drawId);
     Radio.lastStation = Object.assign({}, station, { seed, size, round: 0, fresh: wasEmpty });
-    MediaQueue.addItems(items, { radio: true });
+    // Only a tune-in that STARTS the queue is reproducible from (seed, size): a
+    // second tune-in appends a draw the `r` block cannot describe (D11).
+    MediaQueue.addItems(items, { radio: wasEmpty });
     toast(wasEmpty
       ? 'Tuned in to ' + station.label + ': ' + items.length + ' tracks'
       : 'Added ' + items.length + ' from ' + station.label, () => undoDraw(drawId));
@@ -593,6 +595,73 @@
       MediaQueue.addItems(tagged(picked, st, 'k' + round + '-' + st.seed), { radio: true });
     } finally { _topping = false; }
     toast('Kept tuned: added ' + picked.length + ' from ' + st.label);
+  };
+
+  // ── D11: sharing a station ─────────────────────────────────────────────────
+  // A queue that is exactly one station's output travels as a seeded recipe, not
+  // as items: { v:'w'|'g', …station, s: seed, n: size, k: keep-tuned rounds,
+  // i: cursor }. The reader rebuilds the pool from the current library and
+  // replays the draws, so a changed library may change the queue (accepted).
+  function stationFromShare(r) {
+    if (!r) return null;
+    if (r.v === 'w') {
+      const facets = (r.f || []).map(f => makeFacet(f[0], f[1])).filter(Boolean);
+      if (facets.length !== (r.f || []).length) return null;
+      const st = { view: 'wheel', facets };
+      st.id = stationId('wheel', facets); st.label = stationLabel('wheel', facets);
+      return st;
+    }
+    if (r.v === 'g') {
+      const st = { view: 'graph', facets: [], node: r.node || null, reach: r.reach || null,
+                   era: r.era || [], instr: r.instr || [] };
+      st.id = stationId('graph', null, st); st.label = stationLabel('graph', null, st);
+      return st;
+    }
+    return null;
+  }
+  // The entries a share block stands for: the initial draw from an empty queue,
+  // then k keep-tuned rounds, each seeing the list so far as its context.
+  function replayShare(r, st) {
+    const pool = Radio.pool(st);
+    let out = sample(pool, r.n, r.s >>> 0, st.view, {});
+    for (let round = 1; round <= (r.k || 0); round++) {
+      const tail = out.slice(-SPACING_WINDOW);
+      out = out.concat(sample(pool, KEEP_TUNED_ADD, roundSeed(r.s, round), st.view, {
+        comps: tail.map(e => e.facets.compositionId),
+        lead: out.length ? out[out.length - 1].facets.lead : null,
+        queued: out.map(e => e.facets.key),
+      }));
+    }
+    return out;
+  }
+  // The `r` block for the running queue, or null when it is not a pristine
+  // station (any edit, a second tune-in, a shuffle … drops `radioOk`).
+  Radio.shareState = function () {
+    const st = Radio.lastStation;
+    if (!st || typeof MediaQueue === 'undefined' || !MediaQueue.radioOk || !st.fresh ||
+        !MediaQueue.active || !MediaQueue.items.length) return null;
+    const base = { s: st.seed, n: st.size, k: st.round, i: MediaQueue.index };
+    const r = st.view === 'wheel'
+      ? Object.assign({ v: 'w', f: st.facets.map(f => [f.kind, f.val]) }, base)
+      : Object.assign({ v: 'g', node: st.node || null, reach: st.reach || null,
+                        era: st.era || [], instr: st.instr || [] }, base);
+    // Self-check: the recipe must reproduce what is actually queued.
+    const again = stationFromShare(r);
+    const keys = again ? replayShare(r, again).map(e => e.facets.key) : [];
+    const have = MediaQueue.items.map(queueKey);
+    return (keys.length === have.length && keys.every((k, j) => k === have[j])) ? r : null;
+  };
+  // permalink.js: rebuild a shared station → { items, index } (and adopt it as
+  // the last station so Re-tune / Keep tuned carry on). null when it cannot.
+  Radio.restore = function (r) {
+    const st = stationFromShare(r);
+    if (!st) return null;
+    const entries = replayShare(r, st);
+    if (!entries.length) return null;
+    const drawId = 'r-' + (r.s >>> 0);
+    Radio.lastStation = Object.assign({}, st, { seed: r.s >>> 0, size: r.n, round: r.k || 0, fresh: true });
+    const items = tagged(entries, st, drawId);
+    return { items, index: Math.max(0, Math.min(r.i || 0, items.length - 1)) };
   };
 
   // ── D10: provenance + re-tune ──────────────────────────────────────────────

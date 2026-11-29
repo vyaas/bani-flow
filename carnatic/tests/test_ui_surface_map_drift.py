@@ -186,6 +186,8 @@ CLAIMS: dict[str, list[str]] = {
         "Radio.reaches", "Radio.graphView",
         # §5 — ADR-206 chrome + editor commands
         "Radio.provenance", "Radio.retune", "Radio.foldSheet",
+        # §5 — ADR-206 sharing
+        "Radio.shareState", "Radio.restore",
         # §4 — ADR-206 wheel stations
         "Radio.onWheelFacet", "Radio.onWheelBackground",
     ],

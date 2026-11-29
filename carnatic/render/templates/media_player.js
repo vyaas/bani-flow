@@ -223,7 +223,14 @@ async function encodePermalink(instance) {
     // position offset stays in the top-level `t`; q carries only the sequence
     // + cursor. Persistent playlists share by id; ephemeral queues inline.
     let notice = null;
-    if (window.MediaQueue && MediaQueue.active && MediaQueue.items.length) {
+    // ADR-206 D11: a queue that is exactly one radio station's output travels as
+    // a seeded `r` recipe INSTEAD of `q` (a 100-track draw cannot inline).
+    const radioShare = (window.MediaQueue && MediaQueue.active && window.Radio)
+      ? Radio.shareState() : null;
+    if (radioShare) {
+      state.r = radioShare;
+      notice = 'rebuilds this station';
+    } else if (window.MediaQueue && MediaQueue.active && MediaQueue.items.length) {
       if (MediaQueue.playlistId) {
         state.q = { pl: MediaQueue.playlistId, i: MediaQueue.index };
       } else {

@@ -800,6 +800,18 @@ Playlist Editor gains `.mp-queue-cmd` (`_renderQueueCmd`): provenance chips from
 upcoming items tagged with the last station; `MediaQueue.snapshot()` /
 `restore()` back the Undo toast).
 
+**ADR-206 (radio mode, sharing):** `encodePermalink` emits an optional `r` block on
+v:2 **instead of** `q` when `Radio.shareState()` returns a recipe — i.e.
+`MediaQueue.radioOk` (the queue is exactly one station's output: the first
+tune-in started it from empty, only Keep-tuned rounds since, no edit / second
+tune-in / shuffle / re-tune) *and* replaying the seeded draws reproduces the queue
+key-for-key. `r = {v:'w', f:[[kind,val]…], s, n, k, i}` (wheel) or `{v:'g', node,
+reach, era, instr, s, n, k, i}` (graph). `permalink.js` calls `Radio.restore(r)`,
+which rebuilds the pool from the current library, replays the initial draw plus
+`k` rounds and starts the queue at `i` (a changed library may change the queue —
+the share toast says "rebuilds this station"). An ineligible queue falls back to
+the capped `q` block unchanged.
+
 **ADR-206 (radio mode, queue half):** `radio.js`'s `window.Radio` appends seeded
 draws to the queue — `Radio.tuneIn` → `Radio.sample` (the D6 hierarchy walk over
 `TrackIndex` entries) → `MediaQueue.addItems(items, {radio:true})`, each item

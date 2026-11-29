@@ -118,7 +118,20 @@
       //    cursor (`q.i`) is clamped and the top-level `t` seeks mid-item.
       //    Any failure falls through to the single-item restore below.
       var queueRestored = false;
-      if (state.q && window.MediaQueue) {
+      // ADR-206 D11: a radio station rides as a seeded recipe (`r`) — rebuilt
+      // from the current library, then played from the shared cursor.
+      if (state.r && window.MediaQueue && window.Radio) {
+        try {
+          var rebuilt = Radio.restore(state.r);
+          if (rebuilt) {
+            MediaQueue.start(rebuilt.items, rebuilt.index, { radio: true, seekSeconds: state.t || 0 });
+            queueRestored = true;
+          }
+        } catch (e) {
+          console.warn('[permalink] radio restore skipped:', e);
+        }
+      }
+      if (!queueRestored && state.q && window.MediaQueue) {
         try {
           if (state.q.pl) {
             var pl = (typeof playlists !== 'undefined' && typeof _playlistToQueueItems === 'function')
