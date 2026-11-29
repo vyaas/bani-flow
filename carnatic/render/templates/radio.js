@@ -271,22 +271,7 @@
     return out;
   };
 
-  // The ids the canvas should mark: lead artists in the pool, the people the
-  // reach follows (for edge emphasis) and the node sounding now (D4.5, D9.3).
-  Radio.graphView = function () {
-    if (!Radio.on) return null;
-    const st = Radio.station();
-    const leads = new Set();
-    graphPool(st).forEach(e => { if (e.facets.lead) leads.add(e.facets.lead); });
-    let reach = null;
-    if (st.node) reach = reachSet(st.node, st.reach);
-    else reach = reachSet(DEFAULT_ANCHOR, 'bani');
-    const cur = (typeof MediaQueue !== 'undefined' && MediaQueue.active && MediaQueue.index >= 0)
-      ? MediaQueue.items[MediaQueue.index] : null;
-    return { node: st.node, leads, reach: reach || new Set(),
-             playing: (cur && cur.meta && cur.meta.nodeId) || null };
-  };
-  // The node the halo marks, radio on or off.
+  // The node the halo marks (the current queue item's lead), radio on or off.
   Radio.playingNode = function () {
     const cur = (typeof MediaQueue !== 'undefined' && MediaQueue.active && MediaQueue.index >= 0)
       ? MediaQueue.items[MediaQueue.index] : null;
@@ -447,9 +432,8 @@
   // Everything that depends on the station redraws through here.
   Radio._changed = function () {
     if (typeof window.renderRadioDial === 'function') window.renderRadioDial();
-    if (typeof window.renderRadioGraph === 'function') window.renderRadioGraph();
   };
-  // switchView: each view keeps its own station; re-mark the canvas for this one.
+  // switchView: each view keeps its own station; redraw the strip for this one.
   Radio.onViewChange = function () { Radio._changed(); };
 
   // A wheel redraw (view refit, player dock) resets the light-up; put the

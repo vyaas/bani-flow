@@ -269,13 +269,10 @@ make good stations, through `compositions` reach.
 `activeBaniFilter`. The existing chip-filter ↔ bani-filter mutual exclusion is
 unchanged.
 
-**D4.5 — On-canvas feedback (radio on).**
-- Lead artists present in the pool get the bani-match rim (`accentMatch`).
-- Out-of-pool nodes take the `chip-faded` treatment.
-- Edges inside the followed reach (bani/lineage set) take `accent`.
-
-All of this uses cy classes (`radio-pool`, `radio-reach`) styled in the cy
-stylesheet from THEME tokens.
+**D4.5 — No on-canvas feedback (revised after review).** Radio mode does not
+restyle the graph: no pool rim, no fading of out-of-pool nodes, no accent edges.
+The strip carries the station; the canvas looks the same with radio on or off.
+The only canvas mark is the D9.3 playing halo.
 
 ### D5 — One catalogue: `window.TrackIndex`
 
@@ -540,7 +537,7 @@ carnatic/tests/` and its own commit.
 | P1 Catalogue + helper | bani-coder | `window.TrackIndex` + `facets` (D5); `window.melasForFacet` (D3.6), adopted by ring handlers and `applyBaniFilter` swara branches; da-ni light-up = 12 melas (D3.4). | `tool(toolchain): expose TrackIndex and melasForFacet` |
 | P2 Sampler + queue | bani-player | `radio.js` skeleton with `Radio.sample` (D6) and `Radio.tuneIn` append (D7); `MediaQueue.shuffle()` (D10); `meta.radio` tags; provenance flag dropped on edit; `_refreshQueuePanels` → `Radio.onQueueChange` (D9.4). | `render(player): add radio sampler, append tune-in and shuffle` |
 | P3 Wheel station | bani-wheel | Facet hooks + narrow-or-restart (D3); background clear; programmatic-click guard (D3.3); `#radio-dial` (D9.1); `#radio-needle` (D9.2). | `render(wheel): tune wheel selections into radio stations` |
-| P4 Graph station | bani-graph-view | Node hook, reach menu, default canonical station, filter chips (D4); `radio-pool` / `radio-reach` / `radio-playing` cy classes (D4.5, D9.3). | `render(graph-view): tune nodes and filters into radio stations` |
+| P4 Graph station | bani-graph-view | Node hook, reach menu, default canonical station, filter chips (D4); `radio-playing` cy class (D9.3). | `render(graph-view): tune nodes and filters into radio stations` |
 | P5 Chrome | bani-player + bani-wheel | `#radio-toggle` / `#radio-strip` in `#canvas-wrap` (D2); Patch-button lift; mobile `#tab-radio` + `#radio-sheet`; editor `.mp-queue-cmd` with Shuffle / Re-tune (D10); Keep tuned (D8). | `render(player): add radio strip, mobile tab and editor commands` |
 | P6 Sharing | bani-coder | Permalink `r` block (D11) + reader. | `render(player): share radio stations as seeded permalinks` |
 | P7 Docs | — | UIMAP §3 / §4 / §5 / §6.1 / §6.2 entries + a recipe "R5 — add a radio facet"; status → Accepted / Implemented; LEARNINGS line if a pitfall surfaces. | `chore(plans): document radio mode in UIMAP` |
@@ -611,8 +608,9 @@ Built as planned, with these deviations and findings:
   (`MediaQueue.removeWhere`); Shuffle and Re-tune restore through
   `MediaQueue.snapshot()` / `restore()`. `MediaQueue.shuffle()` returns the undo
   function.
-- **Out-of-pool dimming** uses its own cy class `radio-out`, not `chip-faded`
-  (`applyZoomLabels` owns that class in the default view).
+- **D4.5 is withdrawn (user, post-review).** Radio mode no longer restyles the
+  graph at all: the pool rim (`radio-pool`), out-of-pool fade (`radio-out`) and
+  accent edges (`radio-reach`) were removed. Only the D9.3 playing halo remains.
 - **Open question 2** (composition facet vs the row's leaf toggle): confirmed in
   a browser — opening the leaf and editing the facet do not fight.
   Questions 1, 3, 4 and 5 stay open as written.

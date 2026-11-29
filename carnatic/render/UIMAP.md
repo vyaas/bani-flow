@@ -243,11 +243,11 @@ Trinity's compositions plus Veenai Dhanammal's bani. Era / Instrument
 (`activeFilters`) AND in and match the **lead** performer; `toggleFilterItem`,
 `clearGroupFilter` and `clearAllChipFilters` call `Radio._changed()`; a background
 tap calls `Radio.onGraphBackground()` (the station never touches
-`activeBaniFilter`). Canvas feedback is `window.renderRadioGraph()` — cy classes
-`radio-pool` (lead artists in the pool: bani-match rim), `radio-out` (everyone
-else recedes), `radio-reach` (edges inside the followed reach: `THEME.accent`) —
-and `window.updateRadioHalo()` (`radio-playing`: pulsing `accentSub` underlay on
-the current item's lead node, a forced label, static under reduced motion).
+`activeBaniFilter`). **Radio mode never restyles the canvas** — no rims, fading or
+accent edges for the station (the strip alone shows it). The one canvas mark is
+the playing halo, `window.updateRadioHalo()` (`radio-playing`: pulsing `accentSub`
+underlay on the current item's lead node, a forced label, static under reduced
+motion), driven by the queue, radio on or off.
 
 **State globals:** `cy`; `currentLayout` ('trinity'|'timeline', declared in
 timeline_view.js, read by raga_wheel.js's `switchView`);

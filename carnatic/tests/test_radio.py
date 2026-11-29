@@ -44,3 +44,14 @@ def test_radio_chrome_contract() -> None:
         "tab order is Bani Flow · Radio · Musician"
     )
     assert "--radio-strip-h" in html, "the Patch button lifts by the published strip height"
+
+
+def test_radio_mode_never_restyles_the_graph() -> None:
+    """Radio on must leave the canvas looking exactly as it does with radio off.
+
+    The only canvas mark radio owns is the queue-driven playing halo (D9.3).
+    """
+    src = (PROJECT_ROOT / "carnatic" / "render" / "templates" / "graph_view.js").read_text(encoding="utf-8")
+    for cls in ("radio-pool", "radio-out", "radio-reach"):
+        assert cls not in src, f"graph_view.js must not style {cls}: radio mode leaves the graph alone"
+    assert "radio-playing" in src

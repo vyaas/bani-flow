@@ -274,14 +274,8 @@ const cy = cytoscape({
     // (element+class specificity beats class-only, so these always win)
     { selector: 'edge.faded',      style: { 'opacity': 0 } },
     { selector: 'edge.chip-faded', style: { 'opacity': 0 } },
-    // ADR-206 D4.5 / D9.3: radio on the canvas. Lead artists in the station's pool
-    // wear the bani-match rim, everyone else recedes, edges inside the followed
-    // reach take the accent, and the node sounding now carries a pulsing halo.
-    // Declared after the fade rules so the edge rule wins on equal specificity.
-    { selector: 'node.radio-pool', style: { 'border-color': THEME.nodeBaniMatch, 'border-width': '3.5px' } },
-    { selector: 'node.radio-out',  style: { 'opacity': THEME.opacityFaded } },
-    { selector: 'edge.radio-reach', style: {
-        'line-color': THEME.accent, 'target-arrow-color': THEME.accent, 'opacity': 1.0 } },
+    // ADR-206 D9.3: the node sounding now carries a pulsing halo. Radio mode
+    // itself never restyles the canvas.
     { selector: 'node.radio-playing', style: {
         'underlay-color': THEME.accentSub, 'underlay-padding': 9,
         'underlay-opacity': 0.5, 'underlay-shape': 'ellipse' } },
@@ -765,7 +759,7 @@ function _syncOverlayChipPositions() {
     const chip = _cyChipMap.get(n.id());
     if (!chip) return;
     // Faded state mirrors cy's `.faded` class (set by selectNode etc).
-    chip.classList.toggle('chip-faded', n.hasClass('faded') || n.hasClass('radio-out'));
+    chip.classList.toggle('chip-faded', n.hasClass('faded'));
     if (chip.classList.contains('chip-hidden')) return;
     const p = n.renderedPosition();
     const h = n.renderedHeight();
@@ -1603,25 +1597,8 @@ cy.on('tap', 'edge', evt => {
   });
 }());
 
-// ── ADR-206 D4.5 / D9.3: radio on the canvas ────────────────────────────────
-// A function of state (Radio's station + the current queue item); radio.js
-// re-runs both on every station, filter, view or queue change.
-window.renderRadioGraph = function () {
-  const v = (currentView === 'graph' && window.Radio) ? Radio.graphView() : null;
-  cy.batch(() => {
-    cy.elements().removeClass('radio-pool radio-out radio-reach');
-    if (!v) return;
-    cy.nodes().forEach(n => {
-      if (v.leads.has(n.id())) n.addClass('radio-pool');
-      else if (n.id() !== v.node) n.addClass('radio-out');
-    });
-    cy.edges().forEach(e => {
-      if (v.reach.has(e.data('source')) && v.reach.has(e.data('target'))) e.addClass('radio-reach');
-    });
-  });
-  scheduleCyChipSync();
-};
-
+// ── ADR-206 D9.3: the playing halo ───────────────────────────────────────────
+// A function of the current queue item; radio.js re-runs it on every queue change.
 function _pulseHalo(n, up) {
   if (!n.hasClass('radio-playing')) return;
   n.animate({ style: { 'underlay-opacity': up ? 0.55 : 0.15 } },

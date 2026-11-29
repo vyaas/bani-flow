@@ -99,7 +99,7 @@ function switchView(name) {
     // The cache is IIFE-private, so readiness is published as a window flag.
     if (!window._wdpDataReady) drawRagaWheel();
   }
-  // ADR-206: each view keeps its own station; re-mark the canvas for this one.
+  // ADR-206: each view keeps its own station; redraw the strip for this one.
   if (window.Radio) Radio.onViewChange();
 }
 
