@@ -1,7 +1,7 @@
 # ADR-206 — Radio mode: tune the wheel and the parampara into a queue
 
-**Status**: Proposed — design choices confirmed by user 2026-11-29; flip to
-Accepted once this text is reviewed.
+**Status**: Implemented — design choices confirmed by user 2026-11-29; built on
+branch `adr/206-radio-mode` in phases P1–P7 (see *Implementation notes* below).
 **Date**: 2026-11-29
 **Author**: pi (`frontend-design` + `bani-wheel` + `bani-graph-view` brainstorm)
 **Depends on**: ADR-023 (view selector), ADR-025 (bani ↔ wheel sync), ADR-055
@@ -591,3 +591,31 @@ Plus:
    no; revisit with real use.
 5. **Weighting knob.** Is a "weight by library" (uniform) setting worth exposing
    later as an advanced option? Not in this ADR.
+
+---
+
+## Implementation notes (2026-11-29)
+
+Built as planned, with these deviations and findings:
+
+- **P4 / P5 split.** The graph station's *logic* (reach menu data
+  `Radio.reaches`, `Radio.setReach`, filter reading) landed in P4; the strip's
+  *rendering* of the node chip, reach listbox and era/instrument chips landed
+  with the rest of the chrome in P5, since there is no strip before then.
+- **Eligibility.** A second tune-in passes `{radio:false}` to `addItems`, so it
+  drops `MediaQueue.radioOk` (D11: one `(seed, size)` cannot describe two
+  draws). `Radio.shareState()` also replays the recipe and compares it
+  key-for-key with the live queue before emitting `r`; a mismatch falls back to
+  `q`.
+- **Undo.** Tune-in's Undo removes its draw by `meta.radioDraw`
+  (`MediaQueue.removeWhere`); Shuffle and Re-tune restore through
+  `MediaQueue.snapshot()` / `restore()`. `MediaQueue.shuffle()` returns the undo
+  function.
+- **Out-of-pool dimming** uses its own cy class `radio-out`, not `chip-faded`
+  (`applyZoomLabels` owns that class in the default view).
+- **Open question 2** (composition facet vs the row's leaf toggle): confirmed in
+  a browser — opening the leaf and editing the facet do not fight.
+  Questions 1, 3, 4 and 5 stay open as written.
+- **Tests:** `carnatic/tests/js/radio_behaviour.js` (44 scenarios, run by
+  `test_radio.py`), four `r`-block scenarios in `queue_permalink_behaviour.js`,
+  and the UIMAP drift claims.

@@ -860,7 +860,12 @@ permalink.js    LAST — restores state using every global above
    §1, §2, §4 ── registerQueueItem / openOrFocusPlayer ─► §5 Player+Queue
    permalink.js ── restores ──► §1 filter, §2 panel, §4 WDP, §5 player
    mobile.js setPanelState ── shows/hides ──► §1, §2 drawers
+   §3 tap / §4 click ── Radio.onGraphNode / onWheelFacet ──► radio.js station
+   radio.js ── Radio.tuneIn → MediaQueue.addItems(meta.radio) ──► §5 queue
+   §5 _refreshQueuePanels ── Radio.onQueueChange ──► needle (§4), halo (§3), keep tuned
 ```
+radio.js never owns a second catalogue (`TrackIndex`, search.js) or a second queue
+(`MediaQueue`); the views reach it only through guarded `window.Radio && …` hooks.
 
 ### 6.3 Theme & look-and-feel (single sources)
 
@@ -988,6 +993,20 @@ Use `buildSection({headerChip, count, playable:true})` from
 `panel_components.js` — `playable:true` yields the ▶/+ play-acts pair and
 `count` is the empty-state signal (it is not rendered, ADR-199); register rows
 with `registerQueueItem` so they enqueue like everything else.
+
+### R5 — "Add a radio facet" (ADR-206)
+
+1. Mela set: add the kind to `window.melasForFacet` (`raga_wheel.js`) — the one
+   helper the ring handlers, `applyBaniFilter` and radio share.
+2. Facet: add a branch to `makeFacet` and a slot in `SLOT` (`radio.js`) — kinds
+   that refine each other share a slot (`mrc`); a disjoint intersection restarts.
+3. Hook: call `window.Radio && Radio.onWheelFacet(kind, val)` from the click
+   handler (user clicks only — never from code that runs under
+   `_wheelPreviewNoPanel`).
+4. Pool restriction (like `ragaId` / `compId`): extend `wheelPool`; the share
+   recipe (`r.f`) then round-trips for free.
+5. Gate: `bani-render` → `pytest carnatic/tests/` (`test_radio.py`,
+   `test_queue_permalink.py`, `test_ui_surface_map_drift.py`).
 
 ### R4 — "Change the look and feel"
 
