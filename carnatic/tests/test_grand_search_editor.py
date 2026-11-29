@@ -11,8 +11,8 @@ Pins the architecture the ADR introduces:
 * Only the playing playlist row owns copy/permalink/watch (ADR-197 retires
   ADR-184's per-row clause); no row carries a self-enqueue `+`, and the
   retired per-row chevron / "Up Next" head are gone.
-* `_syncNowPlayingOverlays()` paints `.mp-now-playing` (sibling of `.plyr`, so
-  fullscreen hides it) from `_refreshQueuePanels`.
+* `#pb-now-playing` paints the current item/chapter into the persistent bar;
+  `_syncPlayerOps()` maintains only the video's external/copy/share operators.
 
 Failure means the surface drifted; update UIMAP §5 in the same commit.
 """
@@ -112,21 +112,19 @@ def test_only_the_playing_row_owns_the_operator_set():
     assert "mp-queue-op-phantom" not in src
 
 
-# ── the now-playing overlay ───────────────────────────────────────────────────
+# ── now-playing identity and video operators ──────────────────────────────────
 
 
-def test_now_playing_overlay_present_and_refreshed():
+def test_now_playing_is_in_the_bar_and_the_video_placard_is_retired():
     css = _base()
-    assert ".mp-now-playing" in css
-    assert re.search(r"\.mp-now-playing\s*\{[^}]*position:\s*absolute", css, re.DOTALL)
     src = _mp()
-    assert "function _syncNowPlayingOverlays" in src
-    # createPlayer + mobile mount both append it to the video wrap.
-    assert src.count("className = 'mp-now-playing'") >= 2
-    # Refreshed from the single mutation funnel.
+    assert 'id="pb-now-playing"' in css
+    assert "function _syncPlayerOps" in src
+    assert ".mp-now-playing" not in css
+    assert ".mp-now-playing" not in src
     assert re.search(
-        r"function _refreshQueuePanels\(\)[\s\S]*?_syncNowPlayingOverlays\(\)", src
-    ), "_refreshQueuePanels must paint the overlays"
+        r"function _refreshQueuePanels\(\)[\s\S]*?_syncPlayerOps\(\)", src
+    ), "_refreshQueuePanels must maintain the video operator rails"
 
 
 # ── the grand search ──────────────────────────────────────────────────────────
@@ -212,7 +210,7 @@ def test_rendered_graph_contains_the_new_surface():
     html = GRAPH_HTML.read_text(encoding="utf-8")
     for needle in (
         'id="search-bar"', 'id="track-search-input"', 'id="track-search-dropdown"',
-        "function _syncNowPlayingOverlays", "mp-now-playing",
+        'id="pb-now-playing"', "function _syncPlayerOps",
         "function _getIndex", "function _entryFromTrack",
     ):
         assert needle in html, f"rendered graph.html missing {needle!r}"

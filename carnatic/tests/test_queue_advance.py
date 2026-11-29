@@ -93,6 +93,6 @@ class TestQueueAdvanceInRenderedOutput:
         assert "activeChapter" in _html()
 
     def test_row_bar_consume_active_chapter(self):
-        """Both the editor row and the bar summary read the override."""
+        """Both the editor row and the persistent bar rail read the override."""
         assert "_buildQueueRowChips(item, isCurrent ? MediaQueue.activeChapter : null)" in _html()
-        assert "_buildQueueRowChips(item, MediaQueue.activeChapter)" in _html()
+        assert "_buildQueueRowChips(item, chapter)" in _html()

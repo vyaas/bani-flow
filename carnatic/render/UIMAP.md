@@ -459,9 +459,9 @@ bottom-sheet `.media-player.full-mobile`
 opens upward `bottom:100%`), the Playlist Editor modal
 (`.mp-queue.playlist-editor`, hosted by `#help-dialog` — ADR-195), video wrap
 (`.mp-video-wrap`), copy toast
-`#mp-copy-toast`. **ADR-184:** the now-playing overlay
-`.mp-now-playing` is a sibling of `.plyr` inside `.mp-video-wrap` (so the
-Fullscreen API hides it automatically); the grand search is the static
+`#mp-copy-toast`. **Now-playing:** `#pb-now-playing` is the live chip rail in
+the persistent Playlist Bar; the retired `.mp-now-playing` video placard is
+gone. The grand search is the static
 `#search-bar` (`#track-search-input` + `#track-search-dropdown`) at the top of
 the viewport.
 
@@ -571,10 +571,14 @@ with `#pb-prev` / `#pb-play` / `#pb-next` / `#pb-stop` (`#pb-transport`),
 **`#pb-count`** (`x / y`, a `<button>` that toggles the Playlist Editor modal —
 the only editor control; the chevron `#pb-editor-toggle` is retired), and the
 current item's operators `#pb-copy` / `#pb-share` / `#pb-watch` /
-`#pb-video-toggle` / `#pb-volume`. **ADR-205:** the ADR-175 chip summary
-(`#pb-summary`) is retired — the bar carries controls, not identity (the editor
-and the video placard own now-playing), so the strip centres on desktop and
-`space-between`s across the freed width on mobile. The volume slider sets the
+`#pb-video-toggle` / `#pb-volume`. **`#pb-now-playing`** carries the current
+item's chips between the fixed transport and operator groups. It is the only
+flexible child, uses a single-line horizontal scrollbar, and leaves every
+button statically placed. On mobile it wraps into a thin, full-width second
+row below the controls. `_renderPlaylistBar()` rebuilds it from
+`_buildQueueRowChips(item, activeChapter)` only when the item/chapter changes,
+so unrelated refreshes preserve the reader's scroll position. The old
+`#pb-summary` and video chip placard remain retired. The volume slider sets the
 current player's output level via
 `_setPlayerVolume` and is persisted across queue items (`_volumeLevel`);
 `_syncVolumeControls` mirrors it between bar and editor row and disables it for
@@ -602,35 +606,33 @@ current item a metadata row + action row, while a non-current item's smaller set
 stays inline (one row); `.mp-queue-reorder` lies flat so its 44px touch targets
 do not stack.
 
-**ADR-184: the now-playing overlay.** `_syncNowPlayingOverlays()` (called from
-`_refreshQueuePanels`) paints `_buildQueueRowChips(item, activeChapter)` into
-every mounted player's `.mp-now-playing`, so the video itself always names the
-sounding track — even with the editor folded. It is refreshed on queue advance
-and ADR-176 `activeChapter` changes.
+**Now-playing identity (supersedes ADR-205's bar-summary retirement).**
+`#pb-now-playing` names the sounding track even when the docked video is
+minimized. It shares the queue row's chip builder and follows
+`MediaQueue.activeChapter`; desktop keeps it inline and scrollable, while
+mobile places it below the controls. Identity chips are no longer mounted on
+the video surface.
 
-**ADR-194: the placard + operator rail (supersedes ADR-186's top-row strip).**
-`.mp-now-playing` and `.mp-player-ops` are now children of `.mp-video-wrap`
-(siblings of `.plyr`, so the Fullscreen API still hides them) and anchor to the
-frame's **bottom edge, just above Plyr's control row**. The placard is a large,
-clickable chip strip on a semitransparent, theme-derived scrim (`--bg-deep`
-mixed toward transparent) so chip text stays legible over any frame; its bottom
-offset is the measured control-bar height (`--mp-controls-h`, published by
-`_syncPlayerOverlayInset`). The operator rail stacks the sounding row's
-external-play · copy-YouTube-link · copy-permalink buttons vertically at the
-bottom-right edge (`_buildPlayerOps`, rebuilt per advance so every button acts
-on the current item). Every player-chrome button — the rail, minimize and
-close — speaks **Plyr's control language**: borderless, an 18px `currentColor`
-glyph on a 4px-radius hit target, accent hover (`--accent` chip, `--bg-deep`
-glyph). The external-play button is the vendored Plyr sprite's own
-`#plyr-logo-youtube` symbol (`_ICON_PLAYER_WATCH`), so the overlay is literally
-part of the player's icon set. The same placard and operator rail are built on
-the mobile sheet (`_openMobilePlayer`), so external-play / copy / permalink are
-present there too. On a fine pointer both surfaces are
-hover-revealed (YouTube-style) and also shown on `:focus-within`; touch/coarse
-pointers keep them visible. The window's own minimize/close stay in
-`.mp-player-controls` grouped at the **top-right** (minimize · close, the
-usual OS title-bar pair; ADR-183: always reachable) on a top gradient
-mirroring Plyr's control-bar gradient.
+**ADR-194: the operator rail (supersedes ADR-186's top-row strip).**
+`.mp-player-ops` is a child of `.mp-video-wrap` (a sibling of `.plyr`, so the
+Fullscreen API still hides it) and anchors to the frame's **bottom edge, just
+above Plyr's control row**. Its bottom offset is the measured control-bar
+height (`--mp-controls-h`, published by `_syncPlayerOverlayInset`). The rail
+stacks the sounding row's external-play · copy-YouTube-link · copy-permalink
+buttons vertically at the bottom-right edge (`_buildPlayerOps`, rebuilt per
+advance so every button acts on the current item). Every player-chrome button
+— the rail, minimize and close — speaks **Plyr's control language**: borderless,
+an 18px `currentColor` glyph on a 4px-radius hit target, accent hover
+(`--accent` chip, `--bg-deep` glyph). The external-play button is the vendored
+Plyr sprite's own `#plyr-logo-youtube` symbol (`_ICON_PLAYER_WATCH`), so the
+overlay is literally part of the player's icon set. The same operator rail is
+built on the mobile sheet (`_openMobilePlayer`), so external-play / copy /
+permalink are present there too. On a fine pointer it is hover-revealed
+(YouTube-style) and also shown on `:focus-within`; touch/coarse pointers keep
+it visible. The window's own minimize/close stay in `.mp-player-controls`
+grouped at the **top-right** (minimize · close, the usual OS title-bar pair;
+ADR-183: always reachable) on a top gradient mirroring Plyr's control-bar
+gradient.
 
 **ADR-186: the film-strip video toggle.** Minimizing a content player hides the
 whole docked window (`display:none`); the Playlist Bar's `#pb-video-toggle` and
@@ -678,7 +680,7 @@ registry: `parseMediaUrl`, `mediaKey`, `embedSource`, `resolveMedia` — ADR-154
   (`_normalize`) or `currentKey` silently breaks.
 - Queue UI: `buildQueuePanel()` / `_renderQueuePanel(panel)` /
   `_refreshQueuePanels()` (two-way binding — call after every mutation) /
-  `_syncNowPlayingOverlays()` (ADR-184: paints `.mp-now-playing`) /
+  `_syncPlayerOps()` (ADR-194: fills `.mp-player-ops`) /
   `_buildPlayerOps(item)` (ADR-194: fills `.mp-player-ops`) /
   `_syncPlayerOverlayInset(el)` / `_pollPlayerOverlayInset(el)` (ADR-194:
   publish `--mp-controls-h`, polling past Plyr's async control-bar build).
@@ -702,8 +704,7 @@ registry: `parseMediaUrl`, `mediaKey`, `embedSource`, `resolveMedia` — ADR-154
   **compulsory only when another item follows** (the last item runs on into the
   concert). While a last item runs past its own start, `_updateActiveSegment`
   publishes `MediaQueue.activeChapter`, which `_buildQueueRowChips(item,
-  activeChapter)` renders into each editor row (the bar's `#pb-summary` is
-  retired by ADR-205).
+  activeChapter)` renders into each editor row and `#pb-now-playing`.
 - Row registration: `window.registerQueueItem(rowEl, getItem)` — how bani
   trail and recording rows become queueable; `collectQueueItems(rootEl)`.
 - Chrome: `buildPlayerBar(...)` (transport buttons — new buttons go here),
@@ -760,18 +761,16 @@ queue), 163 (playlists), 164 (queue permalinks), 165, 168, 170 (permalink),
 176 (app-level non-overlap contract), 179 (single-line rows + shared action
 column), 180 (ribbon rows, chevrons retired), 181 (transport buttons + left-aligned meta chips),
 182 (themeable meta badges), 183 (fixed docked player; no drag/resize, editor
-height cap), 184 (grand track search, thin editor bar, now-playing overlay),
+height cap), 184 (grand track search, thin editor bar),
 185 (ephemeral Playlist Bar — hidden when empty, second band reclaimed),
 189 (context-scoped playlist rows + ⓘ info dialog), 190 (shared search-field
-shell, now grand-only), 194 (bottom placard + vertical operator rail
-on the video surface), 195 (Playlist Editor is a modal form — bar chevron
+shell, now grand-only), 194 (vertical operator rail on the video surface), 195 (Playlist Editor is a modal form — bar chevron
 retired, `#pb-count` opens it; draggable rows), 196 (playlist rows capped at two
 lines — meta + actions groups, chips scroll, mobile current wraps), 198 (panel
 searches retired; nav/add move into the content-filter command row), 200
 (mobile chrome line — drawers and the Playlist Bar ride the search bar's bottom
 edge; a drawer covers the bar; the canvas still clears a live bar), 205
-(Playlist Bar retires the chip summary; compact search rows + scrollbar on
-inquiry).
+(compact search rows + scrollbar on inquiry).
 AUDITs: 013 (chip pencil
 leak), 014 (player-source coupling), 015 (mute click-pause), 016 (playlist
 overlay), 018 (concert queue end boundary), 019 (trail end-seconds).

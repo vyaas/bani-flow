@@ -840,9 +840,9 @@ function _syncPlayerControls(el) {
   overlay.style.display = 'flex';
 }
 
-// ADR-194: the now-playing placard floats just above Plyr's control row.
-// Measure the real control-bar height and publish it as --mp-controls-h on the
-// player so the offset survives Plyr's responsive padding changes. Called after
+// ADR-194: the operator rail floats just above Plyr's control row. Measure the
+// real control-bar height and publish it as --mp-controls-h on the player so
+// the offset survives Plyr's responsive padding changes. Called after
 // mount and from every reflow path; a zero measurement (minimized/hidden) is
 // ignored so the last good value sticks.
 function _syncPlayerOverlayInset(el) {
@@ -1570,7 +1570,7 @@ function mountPlayer(videoWrap, media, startSeconds, markerPoints) {
           wrap.appendChild(catcher);
         }
         // ADR-194: now that Plyr has built its control bar, publish its height
-        // so the now-playing placard clears it (covers slow/async embeds the
+        // so the operator rail clears it (covers slow/async embeds the
         // bounded poll may have given up on).
         const mpRoot = videoWrap.closest('.media-player');
         if (mpRoot && typeof _syncPlayerOverlayInset === 'function') _syncPlayerOverlayInset(mpRoot);
@@ -1764,15 +1764,9 @@ function createPlayer(media, trackLabel, artistName, startSeconds, concertTitle,
   // IFrame API needs the target element attached to initialise.
   document.getElementById('main').appendChild(el);
   const controller = mountPlayer(videoWrap, media, startSeconds, markerPointsFromTracks(tracks));
-  // ADR-194: the now-playing placard. Appended into .mp-video-wrap below (as a
-  // sibling of .plyr) so the Fullscreen API hides it and it anchors to the
-  // frame's bottom edge, just above Plyr's own control row.
-  const nowPlaying = document.createElement('div');
-  nowPlaying.className = 'mp-now-playing';
-
   // ADR-194: the operator rail — the sounding row's external-play / copy /
   // permalink actions, stacked vertically at the player's bottom-right edge.
-  // Filled by _syncNowPlayingOverlays so each button acts on the current item.
+  // Filled by _syncPlayerOps so each button acts on the current item.
   const ops = document.createElement('div');
   ops.className = 'mp-player-ops';
 
@@ -1799,11 +1793,10 @@ function createPlayer(media, trackLabel, artistName, startSeconds, concertTitle,
   controls.appendChild(minBtn);
   controls.appendChild(closeBtn);
   el.appendChild(controls);
-  videoWrap.appendChild(nowPlaying);
   videoWrap.appendChild(ops);
   _syncPlayerControls(el);
   // ADR-194: the control bar has no height until Plyr builds it; poll until the
-  // placard's offset lands above the real controls.
+  // operator rail's offset lands above the real controls.
   _pollPlayerOverlayInset(el);
 
   const instance = {
@@ -2657,7 +2650,7 @@ function _renderQueuePanel(panel) {
     // ADR-197: the copy · permalink · watch operators belong to the playing
     // row only. On a non-playing row they were three buttons of noise over the
     // playlist contents on a phone; acting on an idle track is a bar/rail job
-    // (the Playlist Bar and the placard rail already carry the current item's
+    // (the Playlist Bar already carries the current item's identity and
     // set). The volume slider stays the current item's last operator (it
     // controls the live player) and is inherited by the editor bar when the
     // editor folds (ADR-175).
@@ -2774,28 +2767,18 @@ function buildQueuePanel() {
   return panel;
 }
 
-// ADR-184: paint the sounding track's chips onto every mounted player's video
-// overlay. Read-only; refreshed from _refreshQueuePanels so queue advances and
-// ADR-176 activeChapter changes both land. The overlay is a sibling of .plyr,
-// so the Fullscreen API hides it when the video is maximized.
-function _syncNowPlayingOverlays() {
+// Keep every mounted player's operator rail on the sounding queue item.
+// Identity chips live in the persistent Playlist Bar, not over the video.
+// Refreshed from _refreshQueuePanels so queue advances and activeChapter
+// changes both land.
+function _syncPlayerOps() {
   const item = (MediaQueue.active && MediaQueue.index >= 0)
     ? MediaQueue.items[MediaQueue.index] : null;
   playerRegistry.forEach(inst => {
     const el = inst && inst.el;
     if (!el) return;
-    const ov = el.querySelector('.mp-now-playing');
     const ops = el.querySelector('.mp-player-ops');
     const isCurrent = !!(item && MediaQueue.currentKey && inst.mediaKey === MediaQueue.currentKey);
-    if (ov) {
-      ov.innerHTML = '';
-      if (isCurrent) {
-        ov.appendChild(_buildQueueRowChips(item, MediaQueue.activeChapter));
-        ov.style.display = 'flex';
-      } else {
-        ov.style.display = 'none';
-      }
-    }
     // ADR-194: the operator rail mirrors the current row's operator set, so the
     // video surface itself can play externally / copy / permalink the item.
     if (ops) {
@@ -2813,7 +2796,7 @@ function _syncNowPlayingOverlays() {
 // ADR-194: the player's operator rail — the current row's external-play,
 // copy-YouTube-link and copy-permalink actions, stacked vertically at the
 // video's bottom-right edge. Rebuilt on every queue advance by
-// _syncNowPlayingOverlays, so each button always acts on the sounding item
+// _syncPlayerOps, so each button always acts on the sounding item
 // (mirrors the row's own operator set, ADR-184).
 function _buildPlayerOps(item) {
   const frag = document.createDocumentFragment();
@@ -2849,8 +2832,8 @@ function _refreshQueuePanels() {
   if (MediaQueue.panelOpen && _playlistEditorEl) _renderQueuePanel(_playlistEditorEl);
   // ADR-175: the app-level Playlist Bar mirrors every MediaQueue mutation.
   _renderPlaylistBar();
-  // ADR-184: keep the video's now-playing overlay truthful.
-  _syncNowPlayingOverlays();
+  // Keep the video's operator rail on the sounding item.
+  _syncPlayerOps();
   // ADR-206 D9.4: the one coupling to radio.js (needle, halo, keep-tuned).
   if (window.Radio) window.Radio.onQueueChange();
   // Keep the current player docked under the always-on Playlist Bar.
@@ -3148,6 +3131,23 @@ function _renderPlaylistBar() {
   const watchBtn = bar.querySelector('#pb-watch');
   const videoBtn = bar.querySelector('#pb-video-toggle');
   const volume = bar.querySelector('#pb-volume');
+  const nowPlaying = bar.querySelector('#pb-now-playing');
+
+  if (nowPlaying) {
+    const item = has ? _pbCurrentItem() : null;
+    const chapter = item ? MediaQueue.activeChapter : null;
+    // Rebuild only when the sounding item/chapter changes. Pause, editor and
+    // video-toggle refreshes therefore preserve the reader's scroll position.
+    const identity = item
+      ? MediaQueue.index + ':' + mediaKey(item.media) + ':' + (chapter ? (chapter.offset_seconds || 0) : 'item')
+      : '';
+    if (nowPlaying.dataset.identity !== identity) {
+      nowPlaying.innerHTML = '';
+      if (item) nowPlaying.appendChild(_buildQueueRowChips(item, chapter));
+      nowPlaying.dataset.identity = identity;
+      nowPlaying.scrollLeft = 0;
+    }
+  }
 
   if (count) {
     count.textContent = has ? (MediaQueue.index + 1) + ' / ' + MediaQueue.items.length : '';
@@ -5796,13 +5796,9 @@ function _openMobilePlayer(mediaArg, trackLabel, artistName, startSeconds, conce
   const controller = mountPlayer(mp.videoWrap, media, startSeconds, markerPointsFromTracks(mp.tracks));
   mp.controller = controller;
   mp.iframe = controller.iframe;   // null when Plyr-backed
-  // ADR-184: now-playing chip overlay on the mobile video surface too.
-  const mpNowPlaying = document.createElement('div');
-  mpNowPlaying.className = 'mp-now-playing';
-  mp.videoWrap.appendChild(mpNowPlaying);
   // ADR-194: the operator rail travels with the video on mobile too — the
   // external-play / copy-YouTube-link / copy-permalink set the desktop player
-  // shows. Filled by _syncNowPlayingOverlays for the current queue item.
+  // shows. Filled by _syncPlayerOps for the current queue item.
   const mpOps = document.createElement('div');
   mpOps.className = 'mp-player-ops';
   mp.videoWrap.appendChild(mpOps);
@@ -5881,7 +5877,7 @@ function _openMobilePlayer(mediaArg, trackLabel, artistName, startSeconds, conce
   refreshPlayingIndicators();
   mp.el.style.display = '';
   _expandMobilePlayer();
-  // ADR-194: size the placard's bottom offset to this player's control row.
+  // ADR-194: size the operator rail's bottom offset to this player's control row.
   _pollPlayerOverlayInset(mp.el);
 }
 

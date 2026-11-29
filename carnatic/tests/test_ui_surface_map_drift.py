@@ -45,7 +45,7 @@ CLAIMS: dict[str, list[str]] = {
         # §5 media player — ADR-184 grand track search
         'id="search-bar"', 'id="track-search-input"', 'id="track-search-dropdown"',
         # §5 media player — ADR-175 persistent Playlist Bar + ADR-195 editor
-        'id="playlist-bar"', 'id="pb-count"',
+        'id="playlist-bar"', 'id="pb-count"', 'id="pb-now-playing"',
         'id="pb-prev"', 'id="pb-next"', 'id="pb-play"', 'id="pb-stop"',
         'id="pb-copy"', 'id="pb-share"', 'id="pb-watch"', 'id="pb-volume"',
         # §5 media player — ADR-186 film-strip video toggle
@@ -144,8 +144,8 @@ CLAIMS: dict[str, list[str]] = {
         "function _toggleVideoVisibility",
         "function _onPlaylistBarClick", "function _isPlaylistBarControl",
         "function _copyMediaLink", "function _copyMediaPermalink", "function _openMediaOnYouTube",
-        "function _syncNowPlayingOverlays",
-        # §5 — ADR-194 bottom placard + vertical operator rail
+        "function _syncPlayerOps",
+        # §5 — ADR-194 vertical operator rail
         "function _buildPlayerOps", "function _syncPlayerOverlayInset",
         "function _pollPlayerOverlayInset", "mp-player-ops",
         # §5 — ADR-194 Plyr-language chrome icons (external play = Plyr sprite)

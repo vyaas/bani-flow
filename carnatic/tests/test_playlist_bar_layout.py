@@ -9,8 +9,8 @@ Pins three layout contracts that a previous revision got wrong:
 2. On desktop the bar is clamped to the canvas column whenever a sidebar is
    open, so the bar (and the docked player that inherits its width) never
    occlude the bani-flow or musician panel.
-3. The bar no longer carries a chip summary (ADR-205): the control strip
-   centres on desktop and spreads across the freed width on mobile.
+3. The current track's chips occupy a flexible rail between fixed controls;
+   the rail scrolls horizontally on desktop and becomes a second row on mobile.
 
 ADR-195 adds the modal-editor contract: #pb-count is the only editor control
 (the chevron is retired) and the editor rows are draggable. ADR-196 caps a row
@@ -74,22 +74,31 @@ def test_bar_is_clamped_to_open_sidebars_on_desktop():
     assert "--right-panel-width" in right.group(0)
 
 
-def test_bar_retires_the_chip_summary_and_lays_out_the_controls():
-    """ADR-205: the bar is controls, not identity. The `#pb-summary` chip strip
-    is retired (the editor and video placard own now-playing), so the freed
-    band centres the strip on desktop and spreads it on mobile."""
+def test_now_playing_rail_sits_between_fixed_controls_and_wraps_on_mobile():
+    """The current item stays identifiable while its video is hidden. Desktop
+    gives identity the flexible space without moving any button; phone layouts
+    put the same scrollable rail on a full-width second row."""
     css = _base()
-    assert "#pb-summary" not in css, "the Playlist Bar chip summary must be retired"
-    assert "pb-empty-hint" not in css, "the empty hint went with the summary"
+    assert 'id="pb-now-playing"' in css
+    assert "pb-empty-hint" not in css
     bar = _rule(css, "#playlist-bar")
-    assert "justify-content: center" in bar, "the desktop strip must centre"
+    assert "justify-content: flex-start" in bar
     assert re.search(
-        r"#playlist-bar\s*\{[^}]*justify-content:\s*space-between", css, re.DOTALL
-    ), "the mobile strip must spread across the freed width"
+        r'class="pb-transport"[\s\S]*?id="pb-now-playing"[\s\S]*?id="pb-copy"',
+        css,
+    ), "transport and operators must flank the identity rail"
+    rails = re.findall(
+        r"#playlist-bar #pb-now-playing\s*\{(.*?)\}", css, re.DOTALL
+    )
+    assert rails and "overflow-x: scroll" in rails[0]
+    assert any(
+        "order: 1" in block and "flex: 0 0 100%" in block
+        for block in rails
+    ), "mobile must wrap now-playing into a full-width strip below the controls"
     mp = (
         PROJECT_ROOT / "carnatic" / "render" / "templates" / "media_player.js"
     ).read_text(encoding="utf-8")
-    assert "#pb-summary" not in mp, "_renderPlaylistBar must not build a summary"
+    assert "_buildQueueRowChips(item, chapter)" in mp
 
 
 def test_playlist_rows_are_capped_at_two_lines():
@@ -171,7 +180,7 @@ def test_queue_label_chips_follow_the_same_chip_contract():
         css, re.DOTALL,
     )
     assert match, "missing queue-context override for the fallback label chip"
-    assert "#pb-summary" not in css, "the bar summary is retired (ADR-205)"
+    assert 'id="pb-now-playing"' in css
     block = match.group(1)
     for decl in (
         "white-space: nowrap", "max-width: none",

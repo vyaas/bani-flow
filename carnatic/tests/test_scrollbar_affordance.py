@@ -61,9 +61,6 @@ def test_chromium_neutralizes_standard_scrollbar_properties():
     assert "scrollbar-color: auto !important" in block, (
         "Chromium must reset the standard properties or ::-webkit-scrollbar is ignored"
     )
-    assert ".mp-now-playing { scrollbar-width: none !important; }" in block, (
-        "the now-playing placard's intentional hide must survive the reset"
-    )
 
 
 def test_webkit_scrollbar_is_a_thin_sliver():
@@ -84,6 +81,7 @@ def test_standalone_horizontal_scrollers_reserve_a_uniform_pitch():
         r"\.wdp-comp-row",
         r"\.mp-queue-chips",
         r"\.track-result-chips",
+        r"#playlist-bar #pb-now-playing",
     ):
         block = re.search(selector + r"\s*\{([^}]*)\}", css, re.DOTALL)
         assert block, f"missing the {selector} rule"

@@ -1333,7 +1333,7 @@
   /* ADR-194: the operator rail — the sounding row's external-play / copy /
      permalink actions, stacked vertically at the player's bottom-right edge,
      just above Plyr's control row. Hidden until the player is hovered (or a
-     child is focused), like the placard. A subtle scrim keeps the borderless
+     child is focused). A subtle scrim keeps the borderless
      icons legible over video; the buttons themselves stay Plyr-transparent. */
   .mp-player-ops {
     position: absolute; right: 8px;
@@ -1345,10 +1345,6 @@
     z-index: 5; pointer-events: none;
   }
   .mp-player-ops > * { pointer-events: auto; }
-  /* ADR-194: on desktop the placard and rail share the video's bottom edge;
-     reserve the rail's column on the right so chips never run under it. */
-  .media-player.bare:not(.full-mobile) .mp-now-playing { right: 56px; }
-
   /* ADR-139: clipboard copy button in media player title bar */
   .mp-copy-btn {
     background: none; border: none; color: var(--fg-muted);
@@ -3169,8 +3165,7 @@
   .mp-queue-reorder button:not(:disabled):hover { color: var(--accent); }
   /* ADR-175 follow-up: a single-row strip whose chip capsules keep their
      natural width and scroll horizontally (thin scrollbar) instead of wrapping
-     to a second line. ADR-205 retired the Playlist Bar summary this once
-     mirrored. */
+     to a second line. The Playlist Bar's now-playing rail uses this same atom. */
   .mp-queue-chips {
     flex: 1; min-width: 0;
     display: flex; flex-wrap: nowrap; align-items: center; gap: 4px;
@@ -3194,74 +3189,28 @@
     max-width: none; align-self: center;
     margin-top: 0; line-height: inherit;
   }
-  /* ADR-184 / ADR-194: the now-playing placard — a large chip strip pinned to
-     the video frame's bottom edge, just above Plyr's control row. It is a
-     sibling of .plyr inside .mp-video-wrap, so the Fullscreen API hides it
-     automatically when the video is maximized. Read-only: only the chips take
-     pointer events (and only while the placard is revealed). */
-  .mp-now-playing {
-    position: absolute; left: 0; right: 0;
-    /* ADR-194: the placard sits just above Plyr's control row. The offset is
-       the measured control-bar height (--mp-controls-h, published by
-       _syncPlayerOverlayInset) with a static fallback for first paint. */
-    bottom: var(--mp-controls-h, 56px);
-    display: none; align-items: center; gap: 6px;
-    padding: calc(var(--chip-size-primary) * 0.6) calc(var(--chip-size-primary) * 1.2);
-    /* ADR-194: a semitransparent, theme-derived scrim keeps the chip text
-       legible over any frame the video happens to show. */
-    background: color-mix(in srgb, var(--bg-deep) 76%, transparent);
-    -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
-    border-top: 1px solid color-mix(in srgb, var(--fg) 12%, transparent);
-    overflow-x: auto; white-space: nowrap; scrollbar-width: none;
-    pointer-events: none; z-index: 4;
-  }
-  .mp-now-playing::-webkit-scrollbar { display: none; }
-  .mp-now-playing > * { flex-shrink: 0; pointer-events: auto; }
-  /* ADR-194: large, clickable chips — a recital-programme placard rather than a
-     thin strip. Scoped so the shared chip atoms keep their panel size. */
-  .mp-now-playing .musician-chip,
-  .mp-now-playing .raga-chip,
-  .mp-now-playing .comp-chip,
-  .mp-now-playing .composer-chip,
-  .mp-now-playing .yt-label-chip {
-    font-size: calc(var(--chip-size-primary) * 1.24);
-    padding: calc(var(--chip-size-primary) * 0.55) calc(var(--chip-size-primary) * 1.1);
-    border-radius: 6px;
-  }
-  .mp-now-playing .yt-label-chip {
-    display: inline-flex; align-items: center; margin-top: 0;
-    background: color-mix(in srgb, var(--fg) 12%, transparent);
-    color: var(--fg);
-    border-color: color-mix(in srgb, var(--fg) 32%, transparent);
-  }
-  /* ADR-194: the placard and operator rail surface on hover (or keyboard focus)
-     over a fine pointer, YouTube-style. Touch and coarse pointers keep them
-     visible so a tap never has to guess where the controls are. */
+  /* ADR-194: the operator rail surfaces on hover (or keyboard focus) over a
+     fine pointer, YouTube-style. Touch and coarse pointers keep it visible so
+     a tap never has to guess where the controls are. */
   @media (hover: hover) and (pointer: fine) {
-    .media-player.bare:not(.full-mobile) .mp-now-playing,
     .media-player.bare:not(.full-mobile) .mp-player-ops {
       opacity: 0;
       transition: opacity 0.16s ease;
     }
-    .media-player.bare:not(.full-mobile) .mp-now-playing > *,
     .media-player.bare:not(.full-mobile) .mp-player-ops > * {
       pointer-events: none;
     }
-    .media-player.bare:not(.full-mobile):hover .mp-now-playing,
     .media-player.bare:not(.full-mobile):hover .mp-player-ops,
-    .media-player.bare:not(.full-mobile):focus-within .mp-now-playing,
     .media-player.bare:not(.full-mobile):focus-within .mp-player-ops {
       opacity: 1;
     }
-    .media-player.bare:not(.full-mobile):hover .mp-now-playing > *,
     .media-player.bare:not(.full-mobile):hover .mp-player-ops > *,
-    .media-player.bare:not(.full-mobile):focus-within .mp-now-playing > *,
     .media-player.bare:not(.full-mobile):focus-within .mp-player-ops > * {
       pointer-events: auto;
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .mp-now-playing, .mp-player-ops { transition: none; }
+    .mp-player-ops { transition: none; }
   }
   .mp-queue-play {
     background: none; border: none; border-radius: 6px;
@@ -3393,13 +3342,11 @@
   }
   /* "New playlist…" gets a subtle separator from the list */
   .mp-plus-menu-new { color: var(--accent); }
-  /* ── ADR-175 / ADR-195 / ADR-205: persistent Playlist Bar (app chrome) ────
-     The Current Playlist's always-on, PASSIVE face: transport + a clickable
-     x / y count + the current item's operators (the chip summary is retired —
-     ADR-205; the editor and the video placard own now-playing). Centres in the
-     band on desktop, spreads on mobile, and is clamped to the canvas column so
-     it never occludes an open sidebar. The editor itself is a modal
-     (#help-dialog), opened by #pb-count (ADR-195). */
+  /* ── ADR-175 / ADR-195: persistent Playlist Bar (app chrome) ────────────
+     Transport + a clickable x / y count + current-item operators remain fixed;
+     the live now-playing chip rail takes the flexible space between them.
+     On mobile that rail wraps into a thin, full-width strip below the controls.
+     The editor itself is a modal (#help-dialog), opened by #pb-count (ADR-195). */
   /* ADR-184: the grand track search sits in the old top slot; the thin editor
      bar moves below it. Both stretch gas-like and are clamped to the canvas
      column (see the drawer rules below). */
@@ -3468,9 +3415,7 @@
     position: fixed; top: 56px; left: 220px; right: 56px;
     z-index: 750;   /* ADR-175: above players (≤700) and drawers; below modals (1000+) */
     display: flex; align-items: center; gap: 6px;
-    justify-content: center;   /* ADR-205: the bar no longer carries a chip
-       summary, so the control strip centres in the band (mobile spreads it
-       full-width); the empty bands are the ADR-204 video-toggle hit area. */
+    justify-content: flex-start; /* fixed controls flank the flexible chip rail */
     width: auto;
     padding: 4px 8px;
     background: color-mix(in srgb, var(--bg-panel) 92%, transparent);
@@ -3516,6 +3461,13 @@
      quiet bar button, not a badge. */
   #playlist-bar #pb-count { font-size: 0.68rem; font-weight: normal; color: var(--fg-sub); }
   #playlist-bar #pb-count:hover:not(:disabled) { color: var(--accent); }
+  /* Now-playing is the only flexible child. Its chips never shrink, so the
+     fixed transport and operator buttons keep their positions at every width;
+     overflow is read through the rail's horizontal scrollbar. */
+  #playlist-bar #pb-now-playing {
+    flex: 1 1 0; min-width: 0;
+    overflow-x: scroll; cursor: default;
+  }
 
   /* ── ADR-195: the Playlist Editor form (hosted by #help-dialog) ───────────
      A draggable card per track: grip · position · wrapping chips · operators.
@@ -3627,12 +3579,18 @@
     #playlist-bar {
       top: var(--chrome-top); left: 8px; right: 8px; transform: none;
       width: auto;
-      /* ADR-205: with the chip summary gone, spread the controls across the
-         freed phone width instead of centring them. */
+      flex-wrap: wrap;
       justify-content: space-between;
       /* Below the drawers (220) so an open panel covers the bar, but still
          above the mobile player (205) and the drawer scrim (199). */
       z-index: 210;
+    }
+    /* The phone has no inline identity space: now-playing becomes a thin
+       second row, full-width and horizontally scrollable like the desktop rail. */
+    #playlist-bar #pb-now-playing {
+      order: 1; flex: 0 0 100%; width: 100%;
+      padding-top: var(--row-act-gap);
+      background: color-mix(in srgb, var(--bg-input) 55%, transparent);
     }
     /* ADR-175 mobile: the volume slider spills out of the phone-width bar and
        volume is directly controllable in the video (and elsewhere), so the bar
@@ -5174,9 +5132,6 @@
     .media-player.full-mobile .mp-video-wrap.mp-has-plyr .plyr {
       position: absolute; top: 0; left: 0; width: 100%; height: 100%;
     }
-    /* ADR-194: reserve the operator rail's column on the right of the placard,
-       mirroring the desktop player, so chips never run under the buttons. */
-    .media-player.full-mobile .mp-now-playing { right: 56px; }
     /* ADR-161: tracklist is in-flow between the bar and the video (not an
        overlay), so opening it pushes the video down instead of covering it.
        The bottom-anchored sheet grows upward (.mp-tl-expanded) to make room. */
@@ -6326,7 +6281,6 @@
      deliberate hide. */
   @supports selector(::-webkit-scrollbar) {
     * { scrollbar-width: auto !important; scrollbar-color: auto !important; }
-    .mp-now-playing { scrollbar-width: none !important; }
   }
 
   /* WebKit/Blink: a 3px sliver, transparent until the pointer is over the
@@ -6431,11 +6385,10 @@
   <div id="track-search-dropdown" class="search-dropdown track-search-dropdown" style="display:none"></div>
 </div>
 
-<!-- ADR-175 / ADR-184 / ADR-195 / ADR-205: persistent Playlist Bar (app
-     chrome), the thin band BELOW the search bar. The Current Playlist's
-     always-on, PASSIVE face — transport + a clickable x / y count + the current
-     item's operators (the chip summary is retired — ADR-205). The editor itself
-     is a modal (ADR-195) opened by #pb-count; no chevron, no popdown. -->
+<!-- ADR-175 / ADR-184 / ADR-195: persistent Playlist Bar (app chrome), the
+     thin band BELOW the search bar. Fixed transport + current-item operators
+     flank the live now-playing rail on desktop; mobile wraps the rail below
+     the controls. The editor is a modal (ADR-195) opened by #pb-count. -->
 <div id="playlist-bar" class="pb-empty" aria-label="Playlist">
   <button type="button" id="pb-count" class="pb-btn" title="Edit playlist" aria-label="Edit playlist" aria-pressed="false"></button>
   <div class="pb-transport">
@@ -6444,6 +6397,7 @@
     <button type="button" id="pb-next" class="pb-btn" title="Next track" aria-label="Next track">&#9197;</button>
     <button type="button" id="pb-stop" class="pb-btn" title="Stop" aria-label="Stop">&#9632;</button>
   </div>
+  <div id="pb-now-playing" class="mp-queue-chips" aria-label="Now playing" aria-live="polite" tabindex="0"></div>
   <button type="button" id="pb-copy" class="pb-btn" title="Copy YouTube link" aria-label="Copy YouTube link">&#10697;</button>
   <button type="button" id="pb-share" class="pb-btn" title="Copy permalink" aria-label="Copy permalink">#</button>
   <button type="button" id="pb-watch" class="pb-btn" title="Watch on YouTube" aria-label="Watch on YouTube">&#8599;</button>
