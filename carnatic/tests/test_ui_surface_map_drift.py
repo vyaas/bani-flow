@@ -38,6 +38,8 @@ CLAIMS: dict[str, list[str]] = {
         # §4 mela-janya view
         'id="raga-wheel"', 'id="wheel-detail-panel"', 'id="wheel-comp-panel"',
         'id="wheel-rec-panel"',
+        # §4 — arohana swara strip in the WDP header
+        'wdp-swaras', 'wdp-swara',
         # §5 media player
         'id="mp-copy-toast"',
         # §5 media player — ADR-184 grand track search
@@ -90,6 +92,8 @@ CLAIMS: dict[str, list[str]] = {
         # §4 — mela-ring navigation hub (replaces the WDP ×)
         "function _buildWdpNav", "function _navigateToMela",
         "function _melaPrev", "function _melaNext", "function _melaOpposite",
+        # §4 — arohana swara strip in the WDP header
+        "function _buildWdpSwaras", "function _melaArohana",
         "window._closeWheelDetailPanel", "function _openCompPanel",
         "window._closeWheelCompPanel", "window._positionCompPanel",
         "function _wdpSelectJanya", "_wdpCompRaga",

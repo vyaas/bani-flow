@@ -868,6 +868,63 @@ function _buildWdpNav(melaNum) {
   return nav;
 }
 
+// ── Arohana swara strip (WDP header) ────────────────────────────────────────
+// The dead space above the mela chip (header grid row 1, beside the ▲ key)
+// carries the selected melakarta's arohana — S R G M P D N — one coloured cell
+// per swara. The colours are the wheel's own decode palette (THEME.swara):
+// each cell wears the colour of the ring it comes from, so the strip legends
+// the lit rings instead of merely decorating the card. S and P are achala
+// (invariant across all 72 melas), so they take the neutral chrome token
+// while the five chala families carry their variant colour.
+const _SWARA_SUB = ['', '\u2081', '\u2082', '\u2083'];   // ₁ ₂ ₃
+const _SWARA_NAMES = {
+  R: ['', 'śuddha riṣabha', 'catuśruti riṣabha', 'ṣaṭśruti riṣabha'],
+  G: ['', 'śuddha gāndhāra', 'sādhāraṇa gāndhāra', 'antara gāndhāra'],
+  M: ['', 'śuddha madhyama', 'prati madhyama'],
+  D: ['', 'śuddha dhaivata', 'catuśruti dhaivata', 'ṣaṭśruti dhaivata'],
+  N: ['', 'śuddha niṣāda', 'kaiśika niṣāda', 'kākalī niṣāda'],
+};
+
+function _melaArohana(melaNum) {
+  const t = _melaToTuple(melaNum);
+  const cell = (text, color, title) => ({ text, color, title });
+  return [
+    cell('S', null, 'Sa \u2014 tonic'),
+    cell('R' + _SWARA_SUB[t.ri], THEME.swara['R' + t.ri],
+         'Ri ' + t.ri + ' \u2014 ' + _SWARA_NAMES.R[t.ri]),
+    cell('G' + _SWARA_SUB[t.ga], THEME.swara['G' + t.ga],
+         'Ga ' + t.ga + ' \u2014 ' + _SWARA_NAMES.G[t.ga]),
+    cell('M' + _SWARA_SUB[t.madhyama], THEME.swara['M' + t.madhyama],
+         'Ma ' + t.madhyama + ' \u2014 ' + _SWARA_NAMES.M[t.madhyama]),
+    cell('P', null, 'Pa \u2014 fifth'),
+    cell('D' + _SWARA_SUB[t.da], THEME.swara['D' + t.da],
+         'Da ' + t.da + ' \u2014 ' + _SWARA_NAMES.D[t.da]),
+    cell('N' + _SWARA_SUB[t.ni], THEME.swara['N' + t.ni],
+         'Ni ' + t.ni + ' \u2014 ' + _SWARA_NAMES.N[t.ni]),
+  ];
+}
+
+function _buildWdpSwaras(melaNum) {
+  const wrap = document.createElement('div');
+  wrap.className = 'wdp-swaras';
+  wrap.setAttribute('role', 'img');
+  const cells = _melaArohana(melaNum);
+  wrap.setAttribute('aria-label', 'Arohana: ' + cells.map(c => c.text).join(' '));
+  cells.forEach(c => {
+    const box = document.createElement('span');
+    box.className = 'wdp-swara';
+    box.textContent = c.text;
+    const col = c.color || THEME.fgMuted;   // achala S / P take the neutral token
+    box.style.color = col;
+    box.style.borderColor = col;
+    box.style.background = THEME.hexToRgba(col, 0.14);
+    box.title = c.title;
+    box.setAttribute('aria-hidden', 'true');  // the wrapper carries the label
+    wrap.appendChild(box);
+  });
+  return wrap;
+}
+
 function _openWheelDetailPanel(raga) {
   if (!_wdpData || !raga) return;
   const { janyasByMela } = _wdpData;
@@ -893,6 +950,8 @@ function _openWheelDetailPanel(raga) {
   });
   titleEl.appendChild(nameChip);
   header.appendChild(titleEl);
+  // Arohana strip fills the header's top grid row — the space beside the ▲ key.
+  if (raga.melakarta) header.appendChild(_buildWdpSwaras(raga.melakarta));
   // Subtitle is a direct header child (not nested in .wdp-title) so the WDP's
   // 3-row grid can drop it into the bottom row, keeping the chip flush with the
   // hub's middle key (see #wheel-detail-panel .wdp-header).

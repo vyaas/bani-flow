@@ -1555,6 +1555,14 @@
      space is left dangling under the subtitle. */
   #wheel-detail-panel .wdp-nav { grid-column: 2; grid-row: 1 / span 3; align-self: stretch; }
   #wheel-detail-panel .wdp-nav-btn { flex: 1 1 0; height: auto; }
+  /* The arohana strip fills the header's top grid row, the free space beside
+     the ▲ key. One equal cell per swara; each cell's colour is set inline from
+     THEME.swara (the wheel's own decode palette) so the strip legends the lit
+     rings. Kept deliberately uniform — the strip is a scale, not a card set. */
+  #wheel-detail-panel .wdp-swaras {
+    grid-column: 1; grid-row: 1;
+    display: flex; align-items: center; gap: 2px; min-width: 0;
+  }
   .wdp-nav-btn {
     display: inline-flex; align-items: center; justify-content: center;
     width: 26px; height: 21px; padding: 0;
@@ -1572,6 +1580,16 @@
   .wdp-nav-btn:disabled { opacity: 0.28; cursor: default; }
   .wdp-nav-opposite { color: var(--accent); font-size: 0.72rem; }
   .wdp-nav-opposite:hover:not(:disabled) { background: var(--chip-raga-bg); }
+  /* Arohana swara cells — the top-row strip inside #wheel-detail-panel. Layout
+     only; each cell's hue arrives inline from THEME.swara (never hardcoded). */
+  .wdp-swara {
+    flex: 1 1 0; min-width: 0; height: 15px;
+    display: inline-flex; align-items: center; justify-content: center;
+    border: 1px solid; border-radius: 3px;
+    font-size: 0.55rem; font-weight: 600; line-height: 1;
+    white-space: nowrap; overflow: hidden;
+    user-select: none; -webkit-user-select: none;
+  }
   .wdp-section-label { font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.07em; color: var(--fg-sub); margin-top: 2px; }
   .wdp-empty { font-size: 0.78rem; color: var(--fg-sub); padding: 4px 0; }
   .wdp-chips { display: flex; flex-direction: column; gap: 2px; }

@@ -284,8 +284,12 @@ card and centred on the selected pair row, opened by clicking a pair row); all
 three child cards are **desktop-only** — on ≤768px a raga tap draws the
 bani-flow panel instead; tooltip group. The WDP header's close × is **retired**:
 clicking outside the wheel closes the chain, and the header instead carries the
-mela-ring navigation hub (`.wdp-nav` — up / opposite / down). Permanent
-centre annotation: the 12-sector sruti pie (ADR-131 R3).
+mela-ring navigation hub (`.wdp-nav` — up / opposite / down). The header's top
+grid row carries the selected melakarta's **arohana strip** (`.wdp-swaras`,
+grid row 1 beside the ▲ key): one coloured cell (`.wdp-swara`) per swara —
+S R G M P D N — each tinted with the wheel's own decode colour (`THEME.swara`),
+so the strip legends the lit rings; the achala S and P take the neutral chrome
+token. Permanent centre annotation: the 12-sector sruti pie (ADR-131 R3).
 
 **Owns:** `raga_wheel.js` (~2890 ln) — **also owns view switching for the
 whole app** (`switchView`, `_updateViewportToolbar`, `vpFit`, `vpRelayout`,
@@ -311,6 +315,10 @@ whole app** (`switchView`, `_updateViewportToolbar`, `vpFit`, `vpRelayout`,
   stay in step with a pointer tap; a target with no raga disables the key. The
   raga panel header is a 3-row grid (`#wheel-detail-panel .wdp-header`) so the
   chip sits flush with the middle (opposite) key.
+- **Arohana strip:** `_buildWdpSwaras(melaNum)` renders the header-top swara row;
+  `_melaArohana(melaNum)` derives its cells from the mela tuple (`_melaToTuple`,
+  ADR-124) with colours from `THEME.swara`. Both are called from
+  `_openWheelDetailPanel` for a melakarta raga only.
 - **Expansion chain:** `_expandMela(vp, svg, raga, melaAngle, …)` →
   `_expandComps(vp, svg, janya, …)` → `_expandMusicians(vp, svg, comp, …)`;
   `_collapseAll(vp, melaByNum)`.
@@ -358,7 +366,9 @@ mutated only via `_applyTransform()` (`window._wheelApplyTransform`).
 **Navigation hub DOM/CSS:** `.wdp-nav` + `.wdp-nav-btn`
 (`.wdp-nav-up` / `.wdp-nav-opposite` / `.wdp-nav-down`), built by
 `_buildWdpNav`; the `.wdp-close` class survives for the composition and
-recordings child cards only.
+recordings child cards only. The arohana strip is `.wdp-swaras` (header grid
+row 1) + `.wdp-swara` cells — layout in `base.html`, swara hue set inline from
+`THEME.swara`.
 
 **CSS hooks:** SVG colors from `THEME` (e.g. `THEME.bgPanel` via
 `getCakraColor`) and chip tokens via `_readChipTokens()` /
