@@ -1,4 +1,4 @@
-"""Regression guard: canvas background taps must not empty the musician panel."""
+"""Background taps restore canonical canvas focus without emptying the panel."""
 from __future__ import annotations
 
 import shutil
@@ -13,8 +13,8 @@ NODE = shutil.which("node")
 
 
 @pytest.mark.skipif(NODE is None, reason="node is not installed")
-def test_background_tap_preserves_populated_musician_panel() -> None:
-    """A populated musician remains selected when the canvas is dismissed."""
+def test_background_tap_preserves_panel_and_restores_canonical_focus() -> None:
+    """Only the four anchors stay lit; the last picked musician stays in the panel."""
     assert RUNNER.exists(), f"missing JS runner: {RUNNER}"
     proc = subprocess.run(
         [NODE, str(RUNNER)],

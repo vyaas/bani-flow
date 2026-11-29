@@ -1,5 +1,7 @@
 // ── Focus state for two-click node interaction ───────────────────────────────
 let _focusedGraphNode = null;
+// Canvas focus is independent of the sticky musician-panel subject.
+let _canvasFocusNodeId = null;
 
 // ── Static lookup tables ──────────────────────────────────────────────────────
 const CAKRA_NAMES = {
@@ -777,10 +779,11 @@ function scheduleCyChipSync() {
 function applyZoomLabels() {
   const defaultView = _isDefaultView();
 
-  // Use _currentPanelNodeId (set by ALL selectNode paths: canvas tap, chip click,
-  // history nav, search) rather than cy ':selected' (only set by canvas taps).
-  // Needed in BOTH modes now: filter mode is also focus-driven (see `show`).
-  const focusedId = _currentPanelNodeId;
+  // Set by ALL selectNode paths (canvas tap, chip click, history nav, search),
+  // rather than cy ':selected' (only set by canvas taps). This is deliberately
+  // independent of _currentPanelNodeId: a background tap restores the canonical
+  // anchors without depopulating the musician panel. Needed in BOTH modes.
+  const focusedId = _canvasFocusNodeId;
   const neighborIds = new Set();
   if (focusedId) {
     const focused = cy.getElementById(focusedId);
@@ -1204,6 +1207,7 @@ function selectNode(node, { fromHistory = false, revealPanel = true } = {}) {
     window.PanelNav.record({ kind: 'node', id: node.id() });
   }
   _currentPanelNodeId = node.id();
+  _canvasFocusNodeId = node.id();
   window.PanelNav.update();
 
   // Collapsed single-line header — build an era-tinted musician-chip
@@ -1260,7 +1264,7 @@ function selectNode(node, { fromHistory = false, revealPanel = true } = {}) {
   node.connectedEdges().removeClass('faded').addClass('highlighted');
   node.connectedEdges().connectedNodes().removeClass('faded');
   // Sync chip-faded / label visibility for ALL entry paths (canvas tap, chip
-  // click, history nav, search). _currentPanelNodeId is already set above.
+  // click, history nav, search). Both panel and canvas focus are set above.
   applyZoomLabels();
 
   // ADR-046: open right drawer on any screen width when a node is selected.
@@ -1310,6 +1314,7 @@ function _openMusicianPanelForTransit(transitId, { revealPanel = true } = {}) {
   const d = el.data;
 
   _currentPanelNodeId = transitId;
+  _canvasFocusNodeId = null;  // transit musicians are not present on the canvas
   window.PanelNav.update();
 
   const nameEl = document.getElementById('node-name');
@@ -1593,6 +1598,7 @@ cy.on('tap', evt => {
     return;
   }
   _focusedGraphNode = null;
+  _canvasFocusNodeId = null;  // restore Trinity + Vina Dhanammal as the lit anchors
   cy.elements().removeClass('faded highlighted');
   // The musician panel is sticky: dismissing the canvas must not clear its
   // subject, hide its recordings, or restore the ADR-086 empty-panel tutorial.
@@ -1609,7 +1615,8 @@ cy.on('tap', evt => {
 // ── Panel reset — exposed for the reset button in #musician-panel h3 ─────────
 window.clearMusicianPanel = function () {
   _focusedGraphNode = null;
-  _currentPanelNodeId = null;   // clear focus so applyZoomLabels re-dims everything
+  _currentPanelNodeId = null;
+  _canvasFocusNodeId = null;
   cy.elements().removeClass('faded highlighted');
   document.getElementById('node-name').textContent          = '—';
   document.getElementById('node-wiki-link').style.display   = 'none';

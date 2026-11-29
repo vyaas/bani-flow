@@ -236,7 +236,9 @@ cytoscape view.
 
 **State globals:** `cy`; `currentLayout` ('trinity'|'timeline', declared in
 timeline_view.js, read by raga_wheel.js's `switchView`);
-`_connectedNodeIds` / `_visiblyConnectedIds`.
+`_connectedNodeIds` / `_visiblyConnectedIds`; `_canvasFocusNodeId` (canvas-only
+focus, cleared on background tap to restore the Trinity + Vina Dhanammal while
+`_currentPanelNodeId` keeps the musician panel populated).
 
 **CSS hooks:** canvas colors come from `THEME`/Python `graph_builder.py`
 (`ERA_COLORS`, `INSTRUMENT_SHAPES`, `NODE_SIZES`) — change them in Python, not

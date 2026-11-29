@@ -94,16 +94,16 @@ def test_toggle_filter_item_is_a_plain_single_toggle():
 # passes 141 musicians. The rule is now: in filter mode nothing is named until a
 # node is clicked, and then only that node and everything it connects to.
 
-def test_focused_id_is_available_in_both_modes():
+def test_canvas_focus_is_available_in_both_modes():
     """
-    Filter mode is focus-driven now, so `focusedId` can no longer be computed as
-    `defaultView ? _currentPanelNodeId : null` — that made it null exactly when
-    the filter branch needs it.
+    Filter mode is focus-driven in both view modes. Canvas focus is deliberately
+    separate from the sticky panel subject so a background tap can restore the
+    canonical anchors without emptying the musician panel.
     """
     m = re.search(r"function applyZoomLabels\(\)\s*\{(.*?)\n\}", GRAPH_VIEW_CODE, re.S)
     body = m.group(1)
-    assert "const focusedId = _currentPanelNodeId;" in body
-    assert "defaultView ? _currentPanelNodeId" not in body
+    assert "const focusedId = _canvasFocusNodeId;" in body
+    assert "defaultView ? _canvasFocusNodeId" not in body
 
 
 def test_filter_mode_labels_are_focus_only():
