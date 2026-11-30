@@ -145,10 +145,17 @@ tab, `#tab-radio`, giving **Bani Flow · Radio · Musician**:
 - The first tap turns radio on and opens `#radio-sheet`: a short bottom sheet
   above the tab bar holding the strip in a stacked layout (chips; count + size +
   Keep tuned + action; one-line hint).
-- The sheet's handle folds it while radio stays on; the tab keeps its accent so
-  you can see radio is still on.
-- A tap on the tab with the sheet folded reopens it; a tap with it open turns
-  radio off.
+- The sheet's handle minimizes radio: it folds the sheet **and turns radio
+  off** (radio is a mode — on or off; "minimized" means inactive). The tab
+  loses its accent.
+- A tap on the tab with the sheet folded turns radio on and reopens it; a tap
+  with it open turns radio off.
+- **Amended 2026-11-30 (user):** while radio is on, the view's selection clicks
+  retune the station instead of opening a panel over the sheet
+  (`Radio.suppressesPanels()` = `Radio.on`); `mobile.js setPanelState` honours
+  it for every non-`IDLE` state, and the bottom tab bar passes `{force:true}` to
+  leave radio into a panel. Minimizing radio (handle) or turning it off
+  restores normal panels.
 - The sheet sits at `z-index` between the scrim (199) and the drawers (220), per
   ADR-200. Opening a drawer closes the sheet.
 - Long-press is **not** used anywhere. It already opens the meta inspector on the
@@ -611,9 +618,19 @@ Built as planned, with these deviations and findings:
 - **D4.5 is withdrawn (user, post-review).** Radio mode no longer restyles the
   graph at all: the pool rim (`radio-pool`), out-of-pool fade (`radio-out`) and
   accent edges (`radio-reach`) were removed. Only the D9.3 playing halo remains.
+- **Panel suppression while radio is on (user, post-review).** D2's mobile
+  handle now *minimizes* radio — it folds the sheet **and** turns radio off, so
+  "minimized" means inactive. While radio is on, `Radio.suppressesPanels()`
+  (`Radio.on`) makes `mobile.js setPanelState` ignore every non-`IDLE` open, so
+  the wheel/graph selection retunes the station instead of drawing a drawer
+  over the sheet; the bottom tab bar passes `{force:true}` to leave radio into a
+  panel. A drawer fold (`Radio.foldSheet`, e.g. a forced tab open) still leaves
+  radio on. Guarded by `test_radio.py` +
+  `radio_behaviour.js`'s `radio-mode-suppresses-selection-driven-panels` and the
+  handle scenario.
 - **Open question 2** (composition facet vs the row's leaf toggle): confirmed in
   a browser — opening the leaf and editing the facet do not fight.
   Questions 1, 3, 4 and 5 stay open as written.
-- **Tests:** `carnatic/tests/js/radio_behaviour.js` (44 scenarios, run by
+- **Tests:** `carnatic/tests/js/radio_behaviour.js` (45 scenarios, run by
   `test_radio.py`), four `r`-block scenarios in `queue_permalink_behaviour.js`,
   and the UIMAP drift claims.

@@ -102,11 +102,21 @@
   }
   window.refitViewWindow = _scheduleRefit;   // called by media_player.js on editor resize
 
-  function setPanelState(newState) {
+  function setPanelState(newState, opts) {
     // ADR-046: guard removed — desktop now participates in the drawer state machine
 
     // ADR-039: map legacy PEEK state to MUSICIAN (backward compat for media_player.js save/restore)
     if (newState === 'PEEK') newState = 'MUSICIAN';
+
+    // ADR-206: with the mobile radio sheet presented, selection clicks
+    // (wheel raga, graph node) retune the station instead of drawing a drawer
+    // over it. Only an explicit request — the bottom tab bar — may bypass this
+    // to leave radio; closing (IDLE) is never suppressed.
+    if (newState !== 'IDLE' && !(opts && opts.force) &&
+        window.Radio && typeof window.Radio.suppressesPanels === 'function' &&
+        window.Radio.suppressesPanels()) {
+      return;
+    }
 
     // ADR-050/ADR-175: collapse the full mobile player when the user begins
     // exploring a panel, so the panel has the full viewport. Playback continues;
@@ -212,7 +222,7 @@
         if (panelState === 'MUSICIAN') {
           setPanelState('IDLE');
         } else {
-          setPanelState('MUSICIAN');
+          setPanelState('MUSICIAN', { force: true });
         }
       });
     }
@@ -222,7 +232,7 @@
         if (panelState === 'TRAIL') {
           setPanelState('IDLE');
         } else {
-          setPanelState('TRAIL');
+          setPanelState('TRAIL', { force: true });
         }
       });
     }

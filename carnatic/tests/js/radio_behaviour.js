@@ -738,18 +738,45 @@ scenario('mobile-tab-turns-radio-on-folds-reopens-and-turns-off', () => {
   assert.equal(Radio.on, true);
   assert.ok(sheet.classList.contains('radio-sheet-open'));
   assert.ok(tab.classList.contains('radio-active'));
+  // The handle minimizes radio: it folds the sheet and turns the mode off.
   sheet.querySelector('.radio-sheet-handle').click();
   assert.equal(sheet.classList.contains('radio-sheet-open'), false, 'the handle folds the sheet');
-  assert.equal(Radio.on, true, 'radio stays on while folded');
-  assert.ok(tab.classList.contains('radio-active'));
+  assert.equal(Radio.on, false, 'the handle turns radio off (minimize = inactive)');
+  assert.equal(tab.classList.contains('radio-active'), false);
   tab.click();
-  assert.ok(sheet.classList.contains('radio-sheet-open'), 'a tap with the sheet folded reopens it');
+  assert.equal(Radio.on, true, 'a tap on the folded sheet turns radio on again');
+  assert.ok(sheet.classList.contains('radio-sheet-open'));
   tab.click();
   assert.equal(Radio.on, false, 'a tap with it open turns radio off');
   assert.equal(tab.classList.contains('radio-active'), false);
-  Radio.toggle(true); tab.click();             // fold-by-drawer
+  // A drawer fold is not a deliberate minimize: radio stays on.
+  Radio.toggle(true);
   Radio.foldSheet();
   assert.equal(sheet.classList.contains('radio-sheet-open'), false);
+  assert.equal(Radio.on, true, 'Radio.foldSheet keeps radio on');
+});
+
+scenario('radio-mode-suppresses-selection-driven-panels', () => {
+  const { Radio, doc } = host(library({ 5: 30 }), { __mobile: true });
+  const sheet = byId(doc, 'radio-sheet');
+  // Radio off: the view's clicks behave exactly as before.
+  assert.equal(Radio.suppressesPanels(), false);
+  byId(doc, 'tab-radio').click();
+  assert.equal(Radio.on, true);
+  assert.ok(sheet.classList.contains('radio-sheet-open'));
+  // Radio mode on: raga/graph taps must retune, not open a drawer over it.
+  assert.equal(Radio.suppressesPanels(), true);
+  // The handle minimizes radio (off), so normal panel behaviour returns.
+  sheet.querySelector('.radio-sheet-handle').click();
+  assert.equal(Radio.on, false);
+  assert.equal(sheet.classList.contains('radio-sheet-open'), false);
+  assert.equal(Radio.suppressesPanels(), false);
+  // A drawer fold is not a minimize: radio stays on and keeps suppressing.
+  byId(doc, 'tab-radio').click();
+  assert.equal(Radio.on, true);
+  Radio.foldSheet();
+  assert.equal(Radio.on, true, 'a drawer fold leaves radio on');
+  assert.equal(Radio.suppressesPanels(), true);
 });
 
 scenario('retune-replaces-only-upcoming-station-items', () => {

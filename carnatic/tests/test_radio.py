@@ -46,6 +46,21 @@ def test_radio_chrome_contract() -> None:
     assert "--radio-strip-h" in html, "the Patch button lifts by the published strip height"
 
 
+def test_radio_sheet_suppresses_selection_driven_panels() -> None:
+    """ADR-206: while radio is on, selection clicks retune the station instead of
+    drawing a drawer over it. Turning radio off restores normal panels; the
+    bottom tab bar can still force its own panel open."""
+    mobile = (PROJECT_ROOT / "carnatic" / "render" / "templates" / "mobile.js").read_text(encoding="utf-8")
+    assert "function setPanelState(newState, opts)" in mobile
+    assert "window.Radio.suppressesPanels()" in mobile, (
+        "setPanelState must consult Radio.suppressesPanels() before opening a drawer"
+    )
+    assert "setPanelState('TRAIL', { force: true })" in mobile
+    assert "setPanelState('MUSICIAN', { force: true })" in mobile, (
+        "the mobile tab bar is the explicit escape hatch out of radio mode"
+    )
+
+
 def test_radio_mode_never_restyles_the_graph() -> None:
     """Radio on must leave the canvas looking exactly as it does with radio off.
 

@@ -791,8 +791,14 @@ station) plus era / instrument chips (`×` toggles the canvas dropdown item).
 — the bay control is hidden; `#tab-radio` is the centre of `#mobile-tab-bar`
 (Bani Flow · Radio · Musician): first tap = radio on + `#radio-sheet` (z 215,
 between scrim 199 and drawers 220; the same `.radio-body`, stacked, re-mounted by
-`mountBody`), the handle folds it, a tap on a folded sheet reopens it, a tap on an
-open one turns radio off; `setPanelState` folds it via `Radio.foldSheet()`. The
+`mountBody`), the handle minimizes it — folds the sheet **and turns radio off**;
+a tap on a folded (off) sheet turns radio on and reopens it, a tap on an open one
+turns radio off. A drawer opening (via `mobile.js setPanelState`) also folds it
+with `Radio.foldSheet()`, but that fold leaves radio on. Radio is a mode — on or
+off. While it is on, `Radio.suppressesPanels()` is true, so a wheel raga / graph
+node tap retunes the station instead of opening a drawer over the sheet; turning
+radio off restores normal panels, and the bottom tab bar forces its own panel
+open (folding the sheet, radio stays on). The
 Playlist Editor gains `.mp-queue-cmd` (`_renderQueueCmd`): provenance chips from
 `Radio.provenance()` (else "Built by hand"), **Shuffle** (`MediaQueue.shuffle()`
 → undo) and, for a radio queue, **Re-tune** (`Radio.retune()`: redraws only the
@@ -903,7 +909,12 @@ anything — the Playlist Editor is a modal above the drawers. **View refit
 `drawRagaWheel()` would clear the open WDP); rAF-debounced as
 `window.refitViewWindow`, which `media_player.js` calls when the bar's box
 changes. `setPanelState` only schedules a refit when a drawer
-actually opened or closed. **First visit (mobile):** `empty_tutorials.js`
+actually opened or closed. **ADR-206:** while radio is on (`Radio.on`;
+`Radio.suppressesPanels()`), a non-`IDLE` `setPanelState` returns early before
+folding the sheet or opening a drawer — the wheel/graph selection retunes the
+station instead. `setPanelState(state, {force:true})` (used by the bottom tab
+bar) bypasses the gate to leave radio into a panel; `IDLE` is never suppressed.
+**First visit (mobile):** `empty_tutorials.js`
 `_bootHelloWorld()` populates both demo subjects (Reetigowla / Ramnad Krishnan)
 but suppresses the auto-open — `triggerBaniSearch(..., {suppressPanelOpen:true})`
 and `selectNode(n, {revealPanel:false})` — so mobile lands on the bare

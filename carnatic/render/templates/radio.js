@@ -856,6 +856,15 @@
   // Opening a drawer folds the sheet (mobile.js setPanelState).
   Radio.foldSheet = function () { setSheetOpen(false); };
 
+  // ADR-206: radio is a mode — on or off. While it is on, a raga/graph
+  // selection retunes the station instead of drawing a drawer over it;
+  // mobile.js setPanelState consults this before opening a panel. Turning radio
+  // off restores normal panel behaviour. (Folding the sheet keeps radio on, so
+  // panels stay suppressed until the mode is left.)
+  Radio.suppressesPanels = function () {
+    return !!Radio.on;
+  };
+
   function syncChrome() {
     document.body.classList.toggle('radio-on', Radio.on);
     if (ui.strip) ui.strip.classList.toggle('radio-on', Radio.on);
@@ -892,7 +901,11 @@
     if (ui.mq.addEventListener) ui.mq.addEventListener('change', mountBody);
     if (ui.toggle) ui.toggle.addEventListener('click', () => Radio.toggle());
     const handle = ui.sheet.querySelector('.radio-sheet-handle');
-    if (handle) handle.addEventListener('click', () => setSheetOpen(false));
+    // The handle minimizes radio: folding the sheet leaves the mode, so the
+    // station stops suppressing panels. (A drawer folding the sheet via
+    // Radio.foldSheet keeps radio on — that fold is a side effect, not a
+    // deliberate minimize.)
+    if (handle) handle.addEventListener('click', () => Radio.toggle(false));
     if (ui.tab) {
       // First tap: radio on + sheet. Tap with the sheet folded: reopen. Tap with
       // it open: radio off. (No long-press: it already opens the meta inspector.)
