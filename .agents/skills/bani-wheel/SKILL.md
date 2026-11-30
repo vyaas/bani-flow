@@ -31,6 +31,10 @@ Core entry points:
   bani-filter synchronization; `window.refitRagaWheel()` preserves open state.
 - `switchView('graph'|'raga')`, `showRagaWheel`, `hideRagaWheel` — app view
   switching lives here even when the destination is the graph.
+- Radio hooks (`Radio.onWheelFacet` / `onWheelBackground`, `window.melasForFacet`,
+  `renderRadioDial`, `updateRadioNeedle`) belong to ADR-206 — pair with
+  **bani-radio** for station behaviour; call hooks from user clicks only, never
+  under `_wheelPreviewNoPanel`.
 
 ## Hard rules
 

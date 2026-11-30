@@ -30,6 +30,9 @@ Core entry points:
   not-yet-queued lists.
 - `_dockPlayer`, `_resolveNonOverlap`, `_repositionPlayers`, and
   `_syncViewTopInset()` — docking, non-overlap, and view-window contracts.
+- Radio (ADR-206) rides on `MediaQueue` (`addItems(…,{radio:true})`, `shuffle`,
+  `removeWhere`, `radioOk`, `_renderQueueCmd`); the only coupling to `radio.js` is
+  `Radio.onQueueChange()` / `Radio.shareState()`. Station behaviour → **bani-radio**.
 
 ## Hard rules
 

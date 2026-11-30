@@ -29,6 +29,9 @@ Core entry points:
   canvas filters.
 - `scheduleCyChipSync()` / `_syncOverlayChipPositions()` / `applyZoomLabels()`
   — overlay labels.
+- Radio hooks (`Radio.onGraphNode` / `onGraphBackground`, era/instrument
+  `Radio._changed()`, `updateRadioHalo`) belong to ADR-206 — pair with
+  **bani-radio**; radio never restyles the canvas beyond the playing halo.
 
 ## Hard rules
 
