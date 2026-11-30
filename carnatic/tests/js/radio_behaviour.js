@@ -756,6 +756,23 @@ scenario('mobile-tab-turns-radio-on-folds-reopens-and-turns-off', () => {
   assert.equal(Radio.on, true, 'Radio.foldSheet keeps radio on');
 });
 
+scenario('mobile-sheet-publishes-measured-height-for-toast-placement', () => {
+  const { Radio, doc } = host(library({ 5: 30 }), { __mobile: true });
+  const tab = byId(doc, 'tab-radio'), sheet = byId(doc, 'radio-sheet');
+  const published = () => doc.documentElement.style._v['--radio-sheet-h'];
+  sheet.offsetHeight = 137;
+  assert.equal(published(), '0px', 'a folded sheet reserves no toast offset');
+  tab.click();
+  assert.equal(published(), '137px', 'opening publishes the measured sheet height');
+  sheet.offsetHeight = 161;
+  Radio._changed();
+  assert.equal(published(), '161px', 'content changes republish the height');
+  Radio.foldSheet();
+  assert.equal(published(), '0px', 'folding clears the toast offset even while radio stays on');
+  tab.click();
+  assert.equal(published(), '161px', 'reopening restores the measured offset');
+});
+
 scenario('radio-mode-suppresses-selection-driven-panels', () => {
   const { Radio, doc } = host(library({ 5: 30 }), { __mobile: true });
   const sheet = byId(doc, 'radio-sheet');

@@ -837,7 +837,11 @@
 
   function publishStripHeight() {
     const h = (Radio.on && ui.strip && ui.strip.offsetParent !== null) ? ui.strip.offsetHeight : 0;
+    // A fixed sheet has no useful offsetParent; display:none gives it zero height.
+    // Publish only the open sheet's measured box so mobile toasts clear its controls.
+    const sh = (Radio.on && ui.sheetOpen && ui.sheet) ? ui.sheet.offsetHeight : 0;
     document.documentElement.style.setProperty('--radio-strip-h', h + 'px');
+    document.documentElement.style.setProperty('--radio-sheet-h', sh + 'px');
   }
 
   // Mount the body where the viewport says it belongs.
@@ -852,6 +856,7 @@
     ui.sheetOpen = !!open && Radio.on;
     if (ui.sheet) ui.sheet.classList.toggle('radio-sheet-open', ui.sheetOpen);
     closeReachMenu();
+    publishStripHeight();
   }
   // Opening a drawer folds the sheet (mobile.js setPanelState).
   Radio.foldSheet = function () { setSheetOpen(false); };
@@ -925,7 +930,11 @@
     document.addEventListener('click', e => {
       if (ui.menu && !e.target.closest('.radio-reach-menu, .radio-chip')) closeReachMenu();
     });
-    if (typeof ResizeObserver === 'function') new ResizeObserver(publishStripHeight).observe(ui.strip);
+    if (typeof ResizeObserver === 'function') {
+      const ro = new ResizeObserver(publishStripHeight);
+      ro.observe(ui.strip);
+      ro.observe(ui.sheet);
+    }
     syncChrome();
   }
   initChrome();

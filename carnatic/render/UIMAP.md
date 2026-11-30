@@ -787,14 +787,18 @@ Chips: wheel facets (`×` → `Radio.removeFacet`), or the graph node chip (`▾
 opens the `.radio-reach-menu` listbox from `Radio.reaches`, `×` → default
 station) plus era / instrument chips (`×` toggles the canvas dropdown item).
 `body.radio-on` lifts `#bundle-download-btn` and `#mp-copy-toast` by
-`--radio-strip-h` (published from the strip's measured height). Mobile (≤768px)
+`--radio-strip-h` (published from the strip's measured height). The toast message
+is click-through even with `.has-action`; only `.mp-toast-action` accepts pointer
+input, so a hidden action toast cannot leave an invisible input shield. Mobile (≤768px)
 — the bay control is hidden; `#tab-radio` is the centre of `#mobile-tab-bar`
 (Bani Flow · Radio · Musician): first tap = radio on + `#radio-sheet` (z 215,
 between scrim 199 and drawers 220; the same `.radio-body`, stacked, re-mounted by
 `mountBody`), the handle minimizes it — folds the sheet **and turns radio off**;
 a tap on a folded (off) sheet turns radio on and reopens it, a tap on an open one
-turns radio off. A drawer opening (via `mobile.js setPanelState`) also folds it
-with `Radio.foldSheet()`, but that fold leaves radio on. Radio is a mode — on or
+turns radio off. `#mp-copy-toast` lifts above the open sheet by the measured
+`--radio-sheet-h`, published on open/fold/remount/resize. A drawer opening (via
+`mobile.js setPanelState`) also folds it with `Radio.foldSheet()`, but that fold
+leaves radio on. Radio is a mode — on or
 off. While it is on, `Radio.suppressesPanels()` is true, so a wheel raga / graph
 node tap retunes the station instead of opening a drawer over the sheet; turning
 radio off restores normal panels, and the bottom tab bar forces its own panel

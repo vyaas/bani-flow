@@ -268,7 +268,9 @@
     #radio-sheet .radio-tune, #radio-sheet .radio-size, #radio-sheet .radio-keep { min-height: 44px; }
     #radio-sheet .radio-tune { margin-left: auto; }
     body.radio-on #bundle-download-btn { bottom: 14px; }
-    body.radio-on #mp-copy-toast { bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
+    body.radio-on #mp-copy-toast {
+      bottom: calc(72px + env(safe-area-inset-bottom, 0px) + var(--radio-sheet-h, 0px));
+    }
   }
 
   /* ── canvas column (filter bar + graph) ── */
@@ -3021,8 +3023,11 @@
     white-space: nowrap;
   }
   #mp-copy-toast.visible { opacity: 1; }
-  #mp-copy-toast.has-action { pointer-events: auto; }
+  /* Only the action is interactive. The message itself must never shield
+     radio controls, including after .visible is removed but .has-action remains. */
+  #mp-copy-toast.has-action { pointer-events: none; }
   .mp-toast-action {
+    pointer-events: auto;
     margin-left: 10px; padding: 0 4px; background: none; border: 0;
     color: var(--accent); font: inherit; font-weight: 600;
     text-decoration: underline; cursor: pointer;

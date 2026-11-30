@@ -44,6 +44,19 @@ def test_radio_chrome_contract() -> None:
         "tab order is Bani Flow · Radio · Musician"
     )
     assert "--radio-strip-h" in html, "the Patch button lifts by the published strip height"
+    assert "--radio-sheet-h" in html, "the mobile toast lifts by the published sheet height"
+
+
+def test_action_toast_does_not_shield_radio_controls() -> None:
+    """Only the toast's action may intercept input, including after it hides."""
+    html = BASE.read_text(encoding="utf-8")
+    assert "#mp-copy-toast.has-action { pointer-events: none; }" in html
+    action = html[html.index(".mp-toast-action {"):html.index("}", html.index(".mp-toast-action {"))]
+    assert "pointer-events: auto" in action, "Undo remains clickable inside the click-through toast"
+    assert (
+        "bottom: calc(72px + env(safe-area-inset-bottom, 0px) + var(--radio-sheet-h, 0px));"
+        in html
+    ), "mobile toasts must sit above the measured open radio sheet"
 
 
 def test_radio_sheet_suppresses_selection_driven_panels() -> None:
