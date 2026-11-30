@@ -55,6 +55,8 @@ SCENARIOS = [
     "radio-graph-station-roundtrips",
     "radio-edit-falls-back-to-q",
     "radio-second-tune-in-and-shuffle-fall-back-to-q",
+    # Replace mode never emits k>0, but pre-amendment links still decode.
+    "legacy-keep-tuned-r-block-still-replays",
 ]
 
 

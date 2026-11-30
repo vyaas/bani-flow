@@ -782,7 +782,8 @@ overlay), 018 (concert queue end boundary), 019 (trail end-seconds).
 holds by construction) holds the pill `#radio-toggle` (`.mp-toggle-btn`,
 `aria-pressed`); turning radio on expands it into the **station strip**
 (`.radio-body`: `.radio-chips` ribbon · `.radio-count` (`aria-live`) ·
-`.radio-size` · `.radio-keep` · `.radio-tune`, **Tune in** / **Queue all N**).
+`.radio-size` · `.radio-replace` (the persisted **Replace** checkbox, default on)
+· `.radio-tune`, **Tune in** / **Queue all N**).
 Chips: wheel facets (`×` → `Radio.removeFacet`), or the graph node chip (`▾`
 opens the `.radio-reach-menu` listbox from `Radio.reaches`, `×` → default
 station) plus era / instrument chips (`×` toggles the canvas dropdown item).
@@ -811,25 +812,30 @@ upcoming items tagged with the last station; `MediaQueue.snapshot()` /
 
 **ADR-206 (radio mode, sharing):** `encodePermalink` emits an optional `r` block on
 v:2 **instead of** `q` when `Radio.shareState()` returns a recipe — i.e.
-`MediaQueue.radioOk` (the queue is exactly one station's output: the first
-tune-in started it from empty, only Keep-tuned rounds since, no edit / second
-tune-in / shuffle / re-tune) *and* replaying the seeded draws reproduces the queue
-key-for-key. `r = {v:'w', f:[[kind,val]…], s, n, k, i}` (wheel) or `{v:'g', node,
-reach, era, instr, s, n, k, i}` (graph). `permalink.js` calls `Radio.restore(r)`,
-which rebuilds the pool from the current library, replays the initial draw plus
-`k` rounds and starts the queue at `i` (a changed library may change the queue —
+`MediaQueue.radioOk` (the queue is exactly one station's output: the first or
+replaced tune-in started it, no append / edit / shuffle / re-tune since) *and*
+replaying the seeded draws reproduces the queue key-for-key. `r = {v:'w',
+f:[[kind,val]…], s, n, k, i}` (wheel) or `{v:'g', node, reach, era, instr, s, n,
+k, i}` (graph). `permalink.js` calls `Radio.restore(r)`, which rebuilds the pool
+from the current library, replays the initial draw plus any legacy `k` rounds
+(Replace never emits `k` > 0) and starts the queue at `i` (a changed library may
+change the queue —
 the share toast says "rebuilds this station"). An ineligible queue falls back to
 the capped `q` block unchanged.
 
-**ADR-206 (radio mode, queue half):** `radio.js`'s `window.Radio` appends seeded
-draws to the queue — `Radio.tuneIn` → `Radio.sample` (the D6 hierarchy walk over
-`TrackIndex` entries) → `MediaQueue.addItems(items, {radio:true})`, each item
-tagged `meta.radio` (station id) and `meta.radioDraw` (undo handle). The queue
-gains `MediaQueue.shuffle()` (current item moves to the front and keeps playing),
-`MediaQueue.removeWhere(pred)` (the Undo path) and `MediaQueue.radioOk` (true
-while the queue is exactly one station's output; every edit drops it, like
+**ADR-206 (radio mode, queue half):** `radio.js`'s `window.Radio` tunes seeded
+draws into the queue — `Radio.tuneIn` → `Radio.sample` (the D6 hierarchy walk
+over `TrackIndex` entries). With **Replace** on (`Radio.replace`, default, `opts`
+override) it calls `MediaQueue.start(items, 0, {radio:true})` (discard + play the
+new head; Undo restores the snapshot), otherwise `MediaQueue.addItems(items,
+{radio:false})` (append; Undo removes just that draw). Each item is tagged
+`meta.radio` (station id) and `meta.radioDraw` (undo handle). The queue gains
+`MediaQueue.shuffle()` (current item moves to the front and keeps playing),
+`MediaQueue.removeWhere(pred)` (the append Undo path) and `MediaQueue.radioOk`
+(true while the queue is exactly one station's output; every edit drops it, like
 `playlistId`). `_refreshQueuePanels` calls `Radio.onQueueChange()` — the only
-coupling from `media_player.js` to `radio.js` (Keep tuned runs there).
+coupling from `media_player.js` to `radio.js` (it refreshes the needle and graph
+halo).
 `showCopyLinkToast(msg, {action})` renders an inline **Undo** button.
 
 ## 6. Cross-cutting

@@ -139,6 +139,7 @@ function resetHost() {
   sandbox.__opened = [];
   sandbox.playlists = JSON.parse(JSON.stringify([PLAYLIST]));
   sandbox.location = { hash: '' };
+  sandbox.Radio.replace = true;                        // Replace is the shipped default
   MediaQueue.clear();
 }
 
@@ -203,20 +204,17 @@ const scenarios = {
     sandbox.Radio.wheel.facets = [];
     sandbox.Radio.onWheelFacet('madhyama', 1);           // melas 1-36: 5, 12, 22, 28, 29
     sandbox.Radio.tuneIn({ seed: 7, size: 25 });
-    sandbox.Radio.keepTuned = true;
-    MediaQueue.index = 20;                               // 4 remaining: one keep-tuned round
-    sandbox.Radio.onQueueChange();
     const before = MediaQueue.items.map(it => it.label);
-    assert.strictEqual(before.length, 45, 'initial 25 + one keep-tuned round of 20');
-    MediaQueue.index = 33;
+    assert.strictEqual(before.length, 25);
+    MediaQueue.index = 13;
 
     const res = await T.encodePermalink(mkInstance('youtube:RAD00000000', 0));
     const st = await T.decodePermalinkHash(res.fragment);
     assert.ok(st.r, 'a pristine station shares as an r block');
     assert.ok(!('q' in st), 'r replaces q — never both');
-    assert.deepStrictEqual(Object.assign({}, st.r), { v: 'w', f: [['madhyama', 1]], s: 7, n: 25, k: 1, i: 33 });
+    assert.deepStrictEqual(Object.assign({}, st.r), { v: 'w', f: [['madhyama', 1]], s: 7, n: 25, k: 0, i: 13 });
     assert.match(res.notice, /rebuilds this station/);
-    assert.ok(res.fragment.length < 200, 'a 45-track queue travels in a few dozen characters');
+    assert.ok(res.fragment.length < 200, 'a 25-track queue travels in a few dozen characters');
 
     MediaQueue.clear();
     sandbox.Radio.lastStation = null;
@@ -224,9 +222,23 @@ const scenarios = {
     await T.restoreStateFromHash();
     assert.ok(MediaQueue.active, 'queue rebuilt from the recipe');
     assert.deepStrictEqual(MediaQueue.items.map(it => it.label), before, 'same seeded draws, same order');
-    assert.strictEqual(MediaQueue.index, 33, 'cursor restored');
+    assert.strictEqual(MediaQueue.index, 13, 'cursor restored');
     assert.strictEqual(MediaQueue.radioOk, true, 'the rebuilt queue is still a pristine station');
-    assert.strictEqual(sandbox.Radio.lastStation.round, 1, 'keep-tuned round count survives');
+    assert.strictEqual(sandbox.Radio.lastStation.round, 0, 'Replace never emits keep-tuned rounds');
+  },
+
+  async 'legacy-keep-tuned-r-block-still-replays'() {
+    resetHost();
+    sandbox.__catalogue = radioLibrary();
+    sandbox.Radio.toggle(true);
+    sandbox.Radio.wheel.facets = [];
+    sandbox.Radio.onWheelFacet('madhyama', 1);
+    // A link emitted before Replace mode: one keep-tuned round (k=1).
+    const rebuilt = sandbox.Radio.restore({ v: 'w', f: [['madhyama', 1]], s: 7, n: 25, k: 1, i: 0 });
+    assert.ok(rebuilt, 'a legacy k>0 recipe still decodes');
+    assert.strictEqual(rebuilt.items.length, 45, 'initial 25 + one legacy round of 20');
+    MediaQueue.start(rebuilt.items, rebuilt.index, { radio: true });
+    assert.strictEqual(MediaQueue.items.length, 45);
   },
 
   async 'radio-graph-station-roundtrips'() {
@@ -274,6 +286,7 @@ const scenarios = {
     sandbox.Radio.toggle(true);
     sandbox.Radio.wheel.facets = [];
     sandbox.Radio.tuneIn({ seed: 1, size: 25 });
+    sandbox.Radio.setReplace(false);
     sandbox.Radio.tuneIn({ seed: 2, size: 25 });         // appends: not one station's output
     let st = await T.decodePermalinkHash((await T.encodePermalink(mkInstance('youtube:RAD00000000', 0))).fragment);
     assert.ok(!st.r && st.q, 'a second tune-in cannot be described by one (seed, size)');

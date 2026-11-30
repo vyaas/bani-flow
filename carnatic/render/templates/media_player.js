@@ -2160,13 +2160,34 @@ const MediaQueue = {
              playlistId: this.playlistId, radioOk: this.radioOk };
   },
   restore(snap) {
+    this.playlistId = snap.playlistId;
+    this.radioOk = snap.radioOk;
+    // Radio Replace Undo can restore an empty queue (a first tune-in from
+    // nothing): stop cleanly, mirroring removeAt's last-item teardown.
+    if (!snap.items.length) {
+      const prevKey = this.currentKey;
+      const prevInst = prevKey ? playerRegistry.get(prevKey) : null;
+      if (prevInst && !prevInst._isMobileSingleton && prevInst.el) {
+        if (prevInst.controller) prevInst.controller.destroy();
+        prevInst.el.remove(); playerRegistry.delete(prevKey); refreshPlayingIndicators();
+      }
+      this.clear();
+      _refreshQueuePanels();
+      return;
+    }
     const cur = this.active ? this.items[this.index] : null;
     this.items = snap.items.slice();
     const i = cur ? this.items.indexOf(cur) : -1;
     this.index = i >= 0 ? i : Math.min(snap.index, this.items.length - 1);
-    this.playlistId = snap.playlistId;
-    this.radioOk = snap.radioOk;
-    _refreshQueuePanels();
+    // A restore that changes what is sounding (Replace Undo on a non-empty
+    // queue) retargets playback. Shuffle / Re-tune restores keep the current
+    // item, so currentKey is unchanged and this is a no-op for them.
+    const next = this.items[this.index];
+    if (this.active && next && this.currentKey && mediaKey(next.media) !== this.currentKey) {
+      this._switchTo(this.index);
+    } else {
+      _refreshQueuePanels();
+    }
   },
 
   // ADR-206 D10: shuffle the queue. The current item moves to the front and
@@ -2834,7 +2855,7 @@ function _refreshQueuePanels() {
   _renderPlaylistBar();
   // Keep the video's operator rail on the sounding item.
   _syncPlayerOps();
-  // ADR-206 D9.4: the one coupling to radio.js (needle, halo, keep-tuned).
+  // ADR-206 D9.4: the one coupling to radio.js (needle + graph halo refresh).
   if (window.Radio) window.Radio.onQueueChange();
   // Keep the current player docked under the always-on Playlist Bar.
   const _cur = MediaQueue.currentKey ? playerRegistry.get(MediaQueue.currentKey) : null;

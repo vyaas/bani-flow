@@ -85,7 +85,7 @@ Radio = {
   wheel: { facets: Facet[] },                       // D3
   graph: { node: id|null, reach: Reach|null },      // D4 (era/instrument read live from activeFilters)
   size: 25|50|100|200,                              // D7, default 100, localStorage 'bf.radio.size'
-  keepTuned: boolean,                               // D8, session only
+  replace: boolean,                                 // Amendment, default on, localStorage 'bf.radio.replace'
   lastStation: StationRef|null,                     // provenance of the last tune-in (D10, D11)
 }
 ```
@@ -109,7 +109,7 @@ runs along the bottom edge of the bay (12px inset left/right/bottom):
 │                         wheel  /  graph                                      │
 │                                                                              │
 │ ┌──────────────────────────────────────────────────────────────────────────┐ │
-│ │ ((•)) Radio  [M₂ ×] [R₁G₃ ×] [D₁N₃ ×]      16 tracks  [Queue 100 ▾] □ Keep tuned  [Queue all 16] │ │
+│ │ ((•)) Radio  [M₂ ×] [R₁G₃ ×] [D₁N₃ ×]      16 tracks  [Queue 100 ▾] ☑ Replace  [Queue all 16] │ │
 │ └──────────────────────────────────────────────────────────────────────────┘ │
 └──────────────────────────────────────────────────────────────────────────────┘
 ```
@@ -123,7 +123,7 @@ Strip anatomy, left to right:
 3. A live count: "N tracks", or "Nothing recorded here yet" when the pool is
    empty (D7).
 4. Queue size select: "Queue 25 / 50 / 100 / 200".
-5. "Keep tuned" checkbox (D8).
+5. "Replace" checkbox (Amendment; D8's slot, default on).
 6. The primary action: **Tune in**, or **Queue all N** when the pool is no bigger
    than the size. It is disabled when the pool is empty.
 
@@ -328,7 +328,7 @@ seed, context).
 - **Short pools:** if the pool holds no more than `n` tracks, every track is
   queued, in walk order.
 
-### D7 — Tune in adds to the end
+### D7 — Tune in adds to the end *(amended 2026-11-29 — see Amendment)*
 
 **User decision: append.** Tune in:
 
@@ -350,7 +350,7 @@ Labels:
   "Widen the selection: remove a chip or click a coarser ring."
 - `size` means *tracks added per tune-in*, not a cap on queue length.
 
-### D8 — Keep tuned
+### D8 — Keep tuned *(withdrawn 2026-11-29 — see Amendment)*
 
 When "Keep tuned" is checked and the queue advances to fewer than 10 remaining
 items, radio appends 20 more from `Radio.lastStation`. It uses the same pool
@@ -392,9 +392,9 @@ stopped and hides when the queue is empty or the item has no mela.
 and a forced label.
 
 **D9.4 — Queue-change hook.** `_refreshQueuePanels()` calls
-`window.Radio && Radio.onQueueChange()`. That updates the needle and halo and
-runs Keep tuned (D8). It is the only coupling from `media_player.js` to
-`radio.js`.
+`window.Radio && Radio.onQueueChange()`. That refreshes the needle and the graph
+halo. It is the only coupling from `media_player.js` to `radio.js` (the Keep
+Tuned top-up was withdrawn — see Amendment).
 
 ### D10 — Playlist Editor: Shuffle and Re-tune
 
@@ -458,7 +458,7 @@ unchanged.
 All colours come from `THEME` / CSS vars; nothing is hardcoded.
 
 **Copy:** sentence case, plain verbs: "Radio", "Tune in", "Queue all 16",
-"Keep tuned", "Nothing recorded here yet", "Added 100 from …", "Undo",
+"Replace", "Nothing recorded here yet", "Added 100 from …", "Undo",
 "Shuffle", "Re-tune". The same action keeps the same name through the flow.
 
 **Accessibility:**
@@ -545,7 +545,7 @@ carnatic/tests/` and its own commit.
 | P2 Sampler + queue | bani-player | `radio.js` skeleton with `Radio.sample` (D6) and `Radio.tuneIn` append (D7); `MediaQueue.shuffle()` (D10); `meta.radio` tags; provenance flag dropped on edit; `_refreshQueuePanels` → `Radio.onQueueChange` (D9.4). | `render(player): add radio sampler, append tune-in and shuffle` |
 | P3 Wheel station | bani-wheel | Facet hooks + narrow-or-restart (D3); background clear; programmatic-click guard (D3.3); `#radio-dial` (D9.1); `#radio-needle` (D9.2). | `render(wheel): tune wheel selections into radio stations` |
 | P4 Graph station | bani-graph-view | Node hook, reach menu, default canonical station, filter chips (D4); `radio-playing` cy class (D9.3). | `render(graph-view): tune nodes and filters into radio stations` |
-| P5 Chrome | bani-player + bani-wheel | `#radio-toggle` / `#radio-strip` in `#canvas-wrap` (D2); Patch-button lift; mobile `#tab-radio` + `#radio-sheet`; editor `.mp-queue-cmd` with Shuffle / Re-tune (D10); Keep tuned (D8). | `render(player): add radio strip, mobile tab and editor commands` |
+| P5 Chrome | bani-player + bani-wheel | `#radio-toggle` / `#radio-strip` in `#canvas-wrap` (D2); Patch-button lift; mobile `#tab-radio` + `#radio-sheet`; editor `.mp-queue-cmd` with Shuffle / Re-tune (D10); Replace checkbox (Amendment). | `render(player): add radio strip, mobile tab and editor commands` |
 | P6 Sharing | bani-coder | Permalink `r` block (D11) + reader. | `render(player): share radio stations as seeded permalinks` |
 | P7 Docs | — | UIMAP §3 / §4 / §5 / §6.1 / §6.2 entries + a recipe "R5 — add a radio facet"; status → Accepted / Implemented; LEARNINGS line if a pitfall surfaces. | `chore(plans): document radio mode in UIMAP` |
 
@@ -567,7 +567,9 @@ Node runner `carnatic/tests/js/radio_behaviour.js`, driven by
 - `programmatic-mela-click-does-not-edit-station`
 - `shuffle-keeps-current-first-and-index-consistent`
 - `retune-replaces-only-upcoming-station-items`
-- `keep-tuned-tops-up-below-ten`
+- `keep-tuned-tops-up-below-ten` *(removed with D8; replaced by
+  `replace-on-starts-a-new-queue-at-the-first-item`, `replace-off-appends`,
+  `queue-change-no-longer-tops-up`)*
 
 Plus:
 - extend `test_queue_permalink.py` with `r`-block round-trip and the fallback to
@@ -634,3 +636,23 @@ Built as planned, with these deviations and findings:
 - **Tests:** `carnatic/tests/js/radio_behaviour.js` (45 scenarios, run by
   `test_radio.py`), four `r`-block scenarios in `queue_permalink_behaviour.js`,
   and the UIMAP drift claims.
+
+### Amendment — Replace mode (2026-11-29)
+
+The **Keep tuned** auto-top-up (D8) is withdrawn and its strip checkbox
+repurposed. A persisted **Replace** checkbox (`Radio.replace`, localStorage
+`bf.radio.replace`, default on) now governs `Radio.tuneIn` (D7):
+
+- **on** (default) — Tune in discards the queue and plays the new draw from its
+  first item; Undo restores the pre-replace queue via `MediaQueue.snapshot()` /
+  `restore()`, which now retargets playback when the current item changed.
+- **off** — Tune in appends (the pre-amendment behaviour), with the existing
+  per-draw Undo.
+
+The sampler uses an empty context for a replaced (or first) draw so the `r`
+recipe replays key-for-key; an append keeps the tail context and stays
+ineligible for `r` (falls back to `q`). `Radio.onQueueChange` now only refreshes
+the needle and the graph halo. Legacy `r` blocks with `k` > 0 still decode via
+`replayShare` (the round size is now `LEGACY_ROUND_ADD`), but no new queue emits
+`k` > 0. This reverses the "Tune in replaces upcoming tracks" line in the
+alternatives table; the guards are the checkbox default and Undo.

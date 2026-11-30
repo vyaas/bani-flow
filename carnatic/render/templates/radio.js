@@ -12,11 +12,13 @@
 
   const SIZES = [25, 50, 100, 200];
   const SIZE_KEY = 'bf.radio.size';
+  const REPLACE_KEY = 'bf.radio.replace';
   const SPACING_WINDOW = 10;     // no composition repeats within this many tracks
   const MAX_PER_CONCERT = 2;     // per tune-in
   const DRAW_TRIES = 25;         // attempts per slot before the spacing rules relax
-  const KEEP_TUNED_BELOW = 10;   // remaining items that trigger a top-up
-  const KEEP_TUNED_ADD = 20;
+  // Legacy keep-tuned rounds: links shared before Replace mode replay `k` rounds
+  // of this size. New queues never emit `k` > 0 (see Radio.replayShare).
+  const LEGACY_ROUND_ADD = 20;
 
   // ── Seeded PRNG ────────────────────────────────────────────────────────────
   function mulberry32(a) {
@@ -120,7 +122,9 @@
     wheel: { facets: [] },
     graph: { node: null, reach: null },
     size: 100,
-    keepTuned: false,
+    // D7 amendment: Tune in replaces the queue (and plays from its first item)
+    // when true, appends when false. On by default; persisted like `size`.
+    replace: true,
     lastStation: null,
     sample,
     SIZES,
@@ -128,12 +132,19 @@
   try {
     const saved = parseInt(window.localStorage.getItem(SIZE_KEY), 10);
     if (SIZES.indexOf(saved) >= 0) Radio.size = saved;
-  } catch (e) { /* storage unavailable: keep the default */ }
+    const rep = window.localStorage.getItem(REPLACE_KEY);
+    if (rep !== null) Radio.replace = rep === 'true';
+  } catch (e) { /* storage unavailable: keep the defaults */ }
 
   Radio.setSize = function (n) {
     if (SIZES.indexOf(n) < 0) return;
     Radio.size = n;
     try { window.localStorage.setItem(SIZE_KEY, String(n)); } catch (e) { /* ignore */ }
+  };
+
+  Radio.setReplace = function (on) {
+    Radio.replace = !!on;
+    try { window.localStorage.setItem(REPLACE_KEY, String(Radio.replace)); } catch (e) { /* ignore */ }
   };
 
   // `currentView` is the app's script-scope view selector (raga_wheel.js).
@@ -504,7 +515,7 @@
     return { mela, playing: typeof _isCurrentPlaying === 'function' ? !!_isCurrentPlaying() : false };
   };
 
-  // ── D7: tune in — append a seeded draw to the queue ────────────────────────
+  // ── D7 (amended): tune in — replace the queue, or append a seeded draw ────
   function queueKey(it) {
     return (it.media ? mediaKey(it.media) : '') + '@' + (it.startSeconds || 0);
   }
@@ -536,49 +547,47 @@
     MediaQueue.removeWhere(it => it.meta && it.meta.radioDraw === drawId);
   }
 
-  // opts: { seed, size, station } — all optional (tests and re-tune pin them).
+  // opts: { seed, size, station, replace } — all optional (tests pin them).
+  // Replace (default on) discards the queue and starts the new draw at index 0;
+  // off appends to the end, the pre-amendment behaviour.
   Radio.tuneIn = function (opts) {
     const o = opts || {};
     const station = o.station || Radio.station();
     const size = o.size || Radio.size;
+    const replace = (o.replace != null) ? !!o.replace : Radio.replace;
     const seed = (o.seed != null ? o.seed : freshSeed()) >>> 0;
     const pool = Radio.pool(station);
     if (!pool.length) return [];
     const wasEmpty = !MediaQueue.active || !MediaQueue.items.length;
-    const picked = sample(pool, size, seed, station.view, queueContext());
+    // A replaced (or first) draw starts from a clean context so its replay from
+    // (seed, size) matches the shared `r` recipe; an append continues the queue.
+    const fresh = wasEmpty || replace;
+    const picked = sample(pool, size, seed, station.view, fresh ? {} : queueContext());
     if (!picked.length) return [];
     const drawId = 'd' + (++_draws) + '-' + seed;
     const items = tagged(picked, station, drawId);
-    Radio.lastStation = Object.assign({}, station, { seed, size, round: 0, fresh: wasEmpty });
-    // Only a tune-in that STARTS the queue is reproducible from (seed, size): a
-    // second tune-in appends a draw the `r` block cannot describe (D11).
-    MediaQueue.addItems(items, { radio: wasEmpty });
-    toast(wasEmpty
-      ? 'Tuned in to ' + station.label + ': ' + items.length + ' tracks'
-      : 'Added ' + items.length + ' from ' + station.label, () => undoDraw(drawId));
+    Radio.lastStation = Object.assign({}, station, { seed, size, round: 0, fresh });
+    if (fresh) {
+      // Replace: drop the old queue (Undo restores it) and play the new head.
+      const snap = MediaQueue.snapshot();
+      MediaQueue.start(items, 0, { radio: true });
+      toast('Tuned in to ' + station.label + ': ' + items.length + ' tracks',
+            () => MediaQueue.restore(snap));
+    } else {
+      // Append: the `r` block cannot describe a second draw, so the toast's
+      // Undo removes just this draw (D11).
+      MediaQueue.addItems(items, { radio: false });
+      toast('Added ' + items.length + ' from ' + station.label, () => undoDraw(drawId));
+    }
     return items;
   };
 
-  // ── D8: keep tuned — top up from the last station as the queue runs down ───
-  let _topping = false;
+  // ── D9.4: queue-change hook — needle + graph halo only ─────────────────────
+  // Keep-tuned top-up (D8) was superseded by the Replace mode; this hook stays
+  // media_player.js's only coupling to radio.js.
   Radio.onQueueChange = function () {
     if (typeof window.updateRadioNeedle === 'function') window.updateRadioNeedle();
     if (typeof window.updateRadioHalo === 'function') window.updateRadioHalo();
-    if (_topping || !Radio.keepTuned || !Radio.lastStation) return;
-    if (typeof MediaQueue === 'undefined' || !MediaQueue.active) return;
-    const remaining = MediaQueue.items.length - MediaQueue.index - 1;
-    if (remaining >= KEEP_TUNED_BELOW) return;
-    const st = Radio.lastStation;
-    const round = st.round + 1;
-    const picked = sample(Radio.pool(st), KEEP_TUNED_ADD, roundSeed(st.seed, round),
-                          st.view, queueContext());
-    if (!picked.length) return;
-    st.round = round;
-    _topping = true;
-    try {
-      MediaQueue.addItems(tagged(picked, st, 'k' + round + '-' + st.seed), { radio: true });
-    } finally { _topping = false; }
-    toast('Kept tuned: added ' + picked.length + ' from ' + st.label);
   };
 
   // ── D11: sharing a station ─────────────────────────────────────────────────
@@ -604,13 +613,14 @@
     return null;
   }
   // The entries a share block stands for: the initial draw from an empty queue,
-  // then k keep-tuned rounds, each seeing the list so far as its context.
+  // then any legacy keep-tuned rounds (`k` > 0), each seeing the list so far as
+  // its context. Replace mode never emits `k` > 0, but old links still decode.
   function replayShare(r, st) {
     const pool = Radio.pool(st);
     let out = sample(pool, r.n, r.s >>> 0, st.view, {});
     for (let round = 1; round <= (r.k || 0); round++) {
       const tail = out.slice(-SPACING_WINDOW);
-      out = out.concat(sample(pool, KEEP_TUNED_ADD, roundSeed(r.s, round), st.view, {
+      out = out.concat(sample(pool, LEGACY_ROUND_ADD, roundSeed(r.s, round), st.view, {
         comps: tail.map(e => e.facets.compositionId),
         lead: out.length ? out[out.length - 1].facets.lead : null,
         queued: out.map(e => e.facets.key),
@@ -636,7 +646,7 @@
     return (keys.length === have.length && keys.every((k, j) => k === have[j])) ? r : null;
   };
   // permalink.js: rebuild a shared station → { items, index } (and adopt it as
-  // the last station so Re-tune / Keep tuned carry on). null when it cannot.
+  // the last station so Re-tune carries on). null when it cannot.
   Radio.restore = function (r) {
     const st = stationFromShare(r);
     if (!st) return null;
@@ -705,7 +715,7 @@
   }
 
   const ui = { strip: null, sheet: null, toggle: null, tab: null, body: null,
-               chips: null, count: null, hint: null, size: null, keep: null, tune: null,
+               chips: null, count: null, hint: null, size: null, replace: null, tune: null,
                menu: null, sheetOpen: false, mq: null };
 
   function el(tag, cls, text) {
@@ -731,17 +741,20 @@
     });
     ui.size.value = String(Radio.size);
     ui.size.addEventListener('change', () => { Radio.setSize(parseInt(ui.size.value, 10)); renderStrip(); });
-    const keep = el('label', 'radio-keep');
-    ui.keep = el('input');
-    ui.keep.type = 'checkbox';
-    ui.keep.addEventListener('change', () => { Radio.keepTuned = ui.keep.checked; });
-    keep.appendChild(ui.keep);
-    keep.appendChild(document.createTextNode('Keep tuned'));
+    const replace = el('label', 'radio-replace');
+    ui.replace = el('input');
+    ui.replace.type = 'checkbox';
+    ui.replace.title = 'Replace the queue with the new station when you Tune in';
+    ui.replace.setAttribute('aria-label',
+      'Replace the queue with the new station when you Tune in');
+    ui.replace.addEventListener('change', () => { Radio.setReplace(ui.replace.checked); });
+    replace.appendChild(ui.replace);
+    replace.appendChild(document.createTextNode('Replace'));
     ui.tune = el('button', 'radio-tune');
     ui.tune.type = 'button';
     ui.tune.addEventListener('click', () => Radio.tuneIn());
     const row = el('div', 'radio-row');
-    [ui.count, ui.hint, ui.size, keep, ui.tune].forEach(x => row.appendChild(x));
+    [ui.count, ui.hint, ui.size, replace, ui.tune].forEach(x => row.appendChild(x));
     // desktop: chips and the row share one flex line; mobile stacks them
     body.appendChild(ui.chips);
     body.appendChild(row);
@@ -831,7 +844,7 @@
     ui.tune.disabled = !n;
     ui.tune.textContent = (n && n <= Radio.size) ? 'Queue all ' + n : 'Tune in';
     ui.size.value = String(Radio.size);
-    ui.keep.checked = Radio.keepTuned;
+    ui.replace.checked = Radio.replace;
     publishStripHeight();
   }
 

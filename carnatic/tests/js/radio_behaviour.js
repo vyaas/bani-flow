@@ -347,6 +347,7 @@ scenario('short-pool-queues-everything', () => {
 scenario('append-excludes-tracks-already-queued', () => {
   const pool = library({ 5: 30, 6: 30 });
   const { Radio, Q } = host(pool);
+  Radio.setReplace(false);
   const first = Radio.tuneIn({ size: 25, seed: 1 });
   assert.equal(first.length, 25);
   assert.equal(Q.items.length, 25);
@@ -370,6 +371,7 @@ scenario('append-honours-tail-context', () => {
 scenario('tune-in-toasts-and-undo-removes-only-that-draw', () => {
   const pool = library({ 5: 30, 6: 30 });
   const { Radio, Q, toasts } = host(pool);
+  Radio.setReplace(false);
   Q.start([{ media: 'youtube:HAND00000001', label: 'mine', meta: {} }], 0);
   Radio.tuneIn({ size: 25, seed: 3 });
   assert.equal(Q.items.length, 26);
@@ -407,23 +409,53 @@ scenario('shuffle-keeps-current-first-and-index-consistent', () => {
   assert.equal(Q.currentKey, keyBefore, 'playback is not retargeted');
 });
 
-scenario('keep-tuned-tops-up-below-ten', () => {
+scenario('queue-change-no-longer-tops-up', () => {
   const pool = library({ 5: 40, 6: 40, 7: 40 });
-  const { Radio, Q, toasts } = host(pool);
+  const { Radio, Q } = host(pool);
   Radio.tuneIn({ size: 25, seed: 6 });
-  Radio.keepTuned = true;
-  Q.index = 14;                              // 10 remaining: not yet
+  Q.index = 16;                              // was the keep-tuned trigger
   Radio.onQueueChange();
+  assert.equal(Q.items.length, 25, 'Replace mode does not grow the queue on advance');
+});
+
+scenario('replace-on-starts-a-new-queue-at-the-first-item', () => {
+  const pool = library({ 5: 40, 6: 40 });
+  const { Radio, Q, toasts } = host(pool);
+  assert.equal(Radio.replace, true, 'Replace is on by default');
+  Radio.tuneIn({ size: 25, seed: 1 });
+  const firstOrder = Q.items.map(it => it.label);
+  assert.equal(Q.index, 0);
+  Radio.tuneIn({ size: 25, seed: 2 });
+  assert.equal(Q.items.length, 25, 'the new draw replaces the old queue');
+  assert.equal(Q.index, 0, 'playback restarts at the first of the new draw');
+  assert.match(toasts[toasts.length - 1].msg, /^Tuned in to Whole wheel: 25 tracks/);
+  assert.equal(Q.radioOk, true, 'a replaced queue is still a pristine station');
+  // Undo restores the pre-replace queue (items + index).
+  toasts[toasts.length - 1].opts.action.onClick();
   assert.equal(Q.items.length, 25);
-  Q.index = 16;                              // 8 remaining: top up by 20
-  Radio.onQueueChange();
-  assert.equal(Q.items.length, 45);
-  assert.match(toasts[toasts.length - 1].msg, /^Kept tuned: added 20 from Whole wheel/);
-  assert.equal(Q.radioOk, true, 'keep-tuned rounds keep the station pristine');
-  Radio.keepTuned = false;
-  Q.index = 40;
-  Radio.onQueueChange();
-  assert.equal(Q.items.length, 45, 'off by default');
+  assert.deepEqual(Q.items.map(it => it.label), firstOrder, 'the old queue comes back');
+  assert.equal(Q.radioOk, true);
+});
+
+scenario('replace-off-appends', () => {
+  const pool = library({ 5: 40, 6: 40 });
+  const { Radio, Q, toasts } = host(pool);
+  Radio.setReplace(false);
+  assert.equal(Radio.replace, false);
+  Radio.tuneIn({ size: 25, seed: 1 });
+  Radio.tuneIn({ size: 25, seed: 2 });
+  assert.equal(Q.items.length, 50, 'appends when Replace is off');
+  assert.match(toasts[toasts.length - 1].msg, /^Added 25 from Whole wheel/);
+});
+
+scenario('replace-undo-from-an-empty-queue-stops-cleanly', () => {
+  const pool = library({ 5: 30 });
+  const { Radio, Q, toasts } = host(pool);
+  Radio.tuneIn({ size: 25, seed: 1 });
+  assert.equal(Q.items.length, 25);
+  toasts[0].opts.action.onClick();           // Undo the first (empty-queue) tune-in
+  assert.equal(Q.items.length, 0);
+  assert.equal(Q.active, false, 'the queue stops cleanly');
 });
 
 scenario('empty-pool-tunes-nothing', () => {
@@ -628,7 +660,7 @@ scenario('each-view-keeps-its-own-station', () => {
   assert.equal(Radio.station().node, 'guru', 'the graph station survived the wheel click');
 });
 
-scenario('graph-tune-in-tags-the-station-and-keeps-tuned-from-it', () => {
+scenario('graph-tune-in-tags-the-station', () => {
   const { Radio, Q } = graphHost();
   Radio.onGraphNode('guru');
   Radio.tuneIn({ seed: 1, size: 25 });
@@ -689,7 +721,7 @@ scenario('strip-facet-chip-x-removes-that-facet', () => {
   assert.equal(doc.querySelectorAll('.radio-chip').length, 1);
 });
 
-scenario('strip-size-and-keep-tuned-controls-drive-radio', () => {
+scenario('strip-size-and-replace-controls-drive-radio', () => {
   const { Radio, doc } = host(library({ 5: 80 }));
   Radio.toggle(true);
   const sel = doc.querySelector('.radio-size');
@@ -698,10 +730,12 @@ scenario('strip-size-and-keep-tuned-controls-drive-radio', () => {
   assert.equal(Radio.size, 25);
   tuneBtn(doc).click();
   assert.equal(Radio.lastStation.size, 25);
-  const keep = doc.querySelector('input');
-  keep.checked = true;
-  (keep.listeners.change || []).forEach(fn => fn());
-  assert.equal(Radio.keepTuned, true);
+  const replace = doc.querySelector('.radio-replace').querySelector('input');
+  assert.equal(replace.checked, true, 'Replace defaults on');
+  replace.checked = false;
+  (replace.listeners.change || []).forEach(fn => fn());
+  assert.equal(Radio.replace, false);
+  Radio.setReplace(true);
 });
 
 scenario('graph-strip-node-chip-reach-menu-and-filter-chips', () => {
@@ -799,6 +833,7 @@ scenario('radio-mode-suppresses-selection-driven-panels', () => {
 scenario('retune-replaces-only-upcoming-station-items', () => {
   const pool = library({ 5: 60, 6: 60 });
   const { Radio, Q } = host(pool);
+  Radio.setReplace(false);
   Q.start([{ media: 'youtube:HAND00000001', label: 'mine', meta: {} }], 0);
   Radio.tuneIn({ size: 25, seed: 1 });
   Q.addItem({ media: 'youtube:HAND00000002', label: 'later', meta: {} });
