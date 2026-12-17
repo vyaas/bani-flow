@@ -1114,11 +1114,6 @@ function _openWheelDetailPanel(raga) {
       janyaList.appendChild(chip);
     });
     wdpBody.appendChild(janyaList);
-  } else {
-    const empty = document.createElement('div');
-    empty.className = 'wdp-empty';
-    empty.textContent = 'No janya ragas \u2014 click the mela above for its compositions';
-    wdpBody.appendChild(empty);
   }
 
   panel.classList.add('wdp-open');
