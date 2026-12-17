@@ -693,9 +693,9 @@ function _syncPlaylistStack() {
     const docked = !!(MediaQueue.active && MediaQueue.items.length > 0 && _videoVisible());
     document.body.classList.toggle('video-docked', docked);
     if (!docked) {
-      bar.style.removeProperty('top');
       root.style.removeProperty('--pb-player-top');
       if (info) {
+        info.style.removeProperty('top');
         info.style.removeProperty('left');
         info.style.removeProperty('width');
         info.style.removeProperty('right');
@@ -704,27 +704,33 @@ function _syncPlaylistStack() {
       if (typeof window.refitViewWindow === 'function') window.refitViewWindow();
       return;
     }
+    // ADR-209: the play bar (#playlist-bar) always stays at the top; the video
+    // hangs below it and the now-playing info rail sits beneath the video.
     const ui = _playlistUiRect();
-    if (ui && info) {
-      info.style.left = Math.round(ui.left) + 'px';
-      info.style.width = Math.round(ui.width) + 'px';
-      info.style.right = 'auto';
-    }
-    const infoRect = _playlistInfoRect();
     const gap = _isMobilePlayer() ? 0 : 8;
     if (_isMobilePlayer()) {
       const mp = _mobilePlayer;
       if (!mp || !mp.el) return;
-      const top = infoRect ? infoRect.bottom + gap : 0;
+      const top = ui ? ui.bottom : 0;
       root.style.setProperty('--pb-player-top', Math.round(top) + 'px');
       const pr = mp.el.getBoundingClientRect();
-      bar.style.top = Math.round(pr.bottom + gap) + 'px';
+      if (info && ui) {
+        info.style.top = Math.round(pr.bottom) + 'px';
+        info.style.left = Math.round(ui.left) + 'px';
+        info.style.width = Math.round(ui.width) + 'px';
+        info.style.right = 'auto';
+      }
     } else {
       const inst = _currentPlayerInst();
       if (!inst || !inst.el) return;
       _dockPlayer(inst.el);
       const pr = inst.el.getBoundingClientRect();
-      bar.style.top = Math.round(pr.bottom + gap) + 'px';
+      if (info && ui) {
+        info.style.top = Math.round(pr.bottom + gap) + 'px';
+        info.style.left = Math.round(ui.left) + 'px';
+        info.style.width = Math.round(ui.width) + 'px';
+        info.style.right = 'auto';
+      }
     }
     _syncViewTopInset();
     if (typeof window.refitViewWindow === 'function') window.refitViewWindow();
@@ -740,11 +746,14 @@ function _syncPlaylistStack() {
 // re-centres cy / the raga wheel after the new inset lands.
 function _syncViewTopInset() {
   const ui = _playlistUiRect();
+  const info = _playlistInfoRect();
   const main = document.getElementById('main');
   const root = document.documentElement;
   let bottom = 0;
-  if (ui && main) {
-    bottom = Math.max(0, Math.round(ui.bottom - main.getBoundingClientRect().top));
+  let rect = ui;
+  if (info && (!rect || info.bottom > rect.bottom)) rect = info;
+  if (rect && main) {
+    bottom = Math.max(0, Math.round(rect.bottom - main.getBoundingClientRect().top));
   }
   root.style.setProperty('--playlist-ui-bottom', bottom + 'px');
 }
@@ -779,8 +788,9 @@ function _openSidebarRects() {
 // Every app-level surface a player must stay clear of.
 function _uiObstacleRects(opts) {
   const rects = _openSidebarRects();
+  if (opts && opts.skipPlaylistChrome) return rects;
   const ui = _playlistUiRect();
-  if (ui && !(opts && opts.skipPlayBar)) rects.push({ left: ui.left, top: ui.top, right: ui.right, bottom: ui.bottom });
+  if (ui) rects.push({ left: ui.left, top: ui.top, right: ui.right, bottom: ui.bottom });
   const info = _playlistInfoRect();
   if (info) rects.push({ left: info.left, top: info.top, right: info.right, bottom: info.bottom });
   return rects;
@@ -916,17 +926,15 @@ function _dockPlayer(el) {
   const pr = parent.getBoundingClientRect();
   const pw = el.offsetWidth  || 480;
   const ph = el.offsetHeight || 300;
-  const info = _playlistInfoRect();
-  const gap = info ? (_isMobilePlayer() ? 0 : 8) : 8;
-  const margin = gap;
-  // Preferred target: centred under the info bar (or the bar when un-split).
+  const gap = _isMobilePlayer() ? 0 : 8;
+  // Preferred target: centred directly under the persistent Playlist Bar.
   const left = ui.left + (ui.width - pw) / 2;
-  const top  = (info ? info.bottom : ui.bottom) + gap;
+  const top  = ui.bottom + gap;
   const bounds = _columnBounds(pr, ui) || pr;
-  // When the bar is split around the player the play bar is placed below it,
-  // so it must not push the player away from its slot under the info strip.
-  const obstacles = _uiObstacleRects({ skipPlayBar: !!info });
-  const pos = _resolveNonOverlap(left, top, pw, ph, obstacles, bounds, margin);
+  // The info rail is placed below the video in the split stack, so it must
+  // not push the player out of its slot under the bar.
+  const obstacles = _uiObstacleRects({ skipPlaylistChrome: true });
+  const pos = _resolveNonOverlap(left, top, pw, ph, obstacles, bounds, gap);
   el.style.left = (pos.left - pr.left) + 'px';
   el.style.top  = (pos.top  - pr.top)  + 'px';
   el._detached = false;

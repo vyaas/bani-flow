@@ -1,4 +1,4 @@
-# ADR-209 — Split top chrome: info bar · video · play bar
+# ADR-209 — Split top chrome: play bar · video · info rail
 
 **Status**: Accepted (user directive 2026-12-20)
 **Date**: 2026-12-20
@@ -19,19 +19,19 @@ and its mobile controls; the ADR-155 default Plyr control-bar layout.
 
 ## Decision
 
-### D1 — The video sits between the info bar and the play bar
+### D1 — Play bar (top) → video (mid) → info rail (bottom)
 
-While a content player is visible, the top chrome splits into three stacked
-surfaces: the now-playing rail (`#pb-now-playing`, the **info bar**) pinned at
-the top; the docked video; and `#playlist-bar` (the **play bar**, transport +
-operators) moved below the video. `_syncPlaylistStack()` toggles the body
-class `video-docked` and positions all three; `_playlistInfoRect()` gives the
-info bar's rect to the docking solver. Minimizing the video removes the class,
+`#playlist-bar` (the **play bar**: transport + operators + volume) always
+persists at the top. While a content video is visible, the docked player hangs
+below it and `#pb-now-playing` (the **info rail**) moves to the bottom of the
+stack. `_syncPlaylistStack()` toggles the body class `video-docked` and
+positions the video and info rail; `_playlistInfoRect()` supplies the stack's
+bottom edge to `_syncViewTopInset()`. Minimizing the video removes the class,
 clears the inline geometry and restores the usual single Playlist Bar.
 
 Desktop uses an 8px gap between the three bands; mobile stacks them flush as
-one card. The canvas's published top wall (`--playlist-ui-bottom`) is the play
-bar's bottom edge, so the view never sits behind the stack.
+one card. The canvas's published top wall (`--playlist-ui-bottom`) is the info
+rail's bottom edge, so the view never sits behind the stack.
 
 ### D2 — Player overlay buttons are retired
 

@@ -50,10 +50,10 @@ def _function_body(src: str, name: str) -> str:
     raise AssertionError(f"unterminated function body: {name}")
 
 
-def test_mobile_full_player_docks_between_the_info_and_play_bar():
+def test_mobile_full_player_docks_between_the_play_bar_and_info():
     block = _rule(_base(), ".media-player.full-mobile")
     assert "top: var(--pb-player-top" in block, (
-        "the mobile video hangs under the info bar (ADR-209)"
+        "the mobile video hangs under the persistent play bar (ADR-209)"
     )
     assert "bottom: auto" in block, "the mobile player is no longer a bottom sheet"
     assert "height: auto" in block, "the video owns its natural 16:9 height"
@@ -68,11 +68,11 @@ def test_mobile_full_player_docks_between_the_info_and_play_bar():
     assert re.search(
         r"body\.video-docked #playlist-bar #pb-now-playing\s*\{",
         css,
-    ), "the mobile info bar must pin above the video"
+    ), "the mobile info rail must dock below the video"
     assert re.search(
         r"body\.video-docked #playlist-bar\s*\{",
         css,
-    ), "the mobile play bar must move below the video"
+    ), "the mobile play bar must square its seam above the video"
 
 
 def test_mobile_video_is_attached_to_the_bar_not_stretched():

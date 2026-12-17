@@ -3486,13 +3486,12 @@
     flex: 1 1 0; min-width: 0;
     overflow-x: scroll; cursor: default;
   }
-  /* ADR-209: while a content video is shown, the top chrome splits into
-     info bar (#pb-now-playing, pinned above the video) → video → play bar
-     (#playlist-bar, moved below the video). Minimizing removes the
-     video-docked class and restores the usual single-bar layout. */
+  /* ADR-209: the play bar (#playlist-bar) persists at the top; while a
+     content video is shown it hangs below the bar and the now-playing info
+     rail (#pb-now-playing) moves to the bottom of the stack. Minimizing
+     removes the video-docked class and restores the usual single-bar layout. */
   body.video-docked #playlist-bar #pb-now-playing {
     position: fixed;
-    top: 56px;
     z-index: 750;
     padding: 4px 8px;
     background: color-mix(in srgb, var(--bg-panel) 92%, transparent);
@@ -3625,25 +3624,25 @@
       padding-top: var(--row-act-gap);
       background: color-mix(in srgb, var(--bg-input) 55%, transparent);
     }
-    /* ADR-209: info bar → video → play bar stack on mobile too. The info rail
-       detaches above the video; the bar moves below it (top set by JS). */
+    /* ADR-209: play bar → video → info rail stack on mobile too. The bar
+       stays pinned at the chrome line; the info rail moves below the video. */
+    body.video-docked #playlist-bar {
+      left: 8px; right: 8px;
+      border-bottom-left-radius: 0;
+      border-bottom-right-radius: 0;
+      box-shadow: none;
+    }
     body.video-docked #playlist-bar #pb-now-playing {
       position: fixed;
-      top: var(--chrome-top);
       z-index: 210;
       order: 0; flex: none;
       padding: 4px 8px;
       background: color-mix(in srgb, var(--bg-panel) 92%, transparent);
       border: 1px solid var(--border-strong);
-      border-radius: 12px 12px 0 0;
-      box-shadow: 0 4px 18px rgba(0,0,0,0.4);
-      cursor: pointer;
-    }
-    body.video-docked #playlist-bar {
-      left: 8px; right: 8px;
-      border-radius: 0 0 12px 12px;
       border-top: none;
+      border-radius: 0 0 12px 12px;
       box-shadow: 0 6px 18px rgba(0,0,0,0.45);
+      cursor: pointer;
     }
     /* ADR-175 mobile: the volume slider spills out of the phone-width bar and
        volume is directly controllable in the video (and elsewhere), so the bar
@@ -5109,8 +5108,9 @@
        `--playlist-ui-bottom` is the bar's published bottom edge. */
     .media-player.full-mobile {
       left: 8px; right: 8px; width: auto; min-width: 0;
-      /* ADR-209: the video hangs between the info bar (above) and the play
-         bar (below); --pb-player-top is published by _syncPlaylistStack. */
+      /* ADR-209: the video hangs between the persistent play bar (above) and
+         the now-playing info rail (below); --pb-player-top is published by
+         _syncPlaylistStack. */
       top: var(--pb-player-top, max(var(--chrome-top), var(--playlist-ui-bottom, 0px))) !important;
       bottom: auto;
       height: auto;

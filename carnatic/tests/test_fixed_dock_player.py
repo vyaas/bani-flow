@@ -80,23 +80,29 @@ def test_player_overlay_controls_are_retired():
     assert "mp-player-op" not in create
 
 
-def test_split_chrome_docks_between_info_and_play_bar():
-    """ADR-209: the content player sits between the info bar and the play bar
-    while visible, and the bar restores its usual single-row layout on hide."""
+def test_split_chrome_docks_between_play_bar_and_info():
+    """ADR-209: the Playlist Bar persists at the top, the video hangs below it,
+    and the now-playing info rail sits at the bottom; hiding the video removes
+    the video-docked class and restores the usual single-row bar."""
     src = _mp()
     css = BASE.read_text(encoding="utf-8")
     body = _function_body(src, "_syncPlaylistStack")
     assert "video-docked" in body, "stack must toggle body.video-docked"
-    assert "_playlistInfoRect()" in body, "stack must measure the info rail"
     assert "_dockPlayer(inst.el)" in body
-    assert "bar.style.top" in body, "the play bar moves below the video"
+    assert "info.style.top" in body and "pr.bottom" in body, (
+        "the info rail is placed below the video"
+    )
+    assert "bar.style.top" not in body, "the play bar must stay pinned at the top"
     info_rule = re.search(
         r"body\.video-docked #playlist-bar #pb-now-playing\s*\{(.*?)\}",
         css, re.DOTALL,
     )
     assert info_rule and "position: fixed" in info_rule.group(1)
     dock = _function_body(src, "_dockPlayer")
-    assert "_playlistInfoRect()" in dock, "dock target is the info bar's bottom"
+    assert "ui.bottom" in dock, "the video hangs directly under the persistent bar"
+    assert "_playlistInfoRect()" not in dock, (
+        "the info rail sits below the video and must not displace the dock target"
+    )
 
 
 def test_plyr_controls_use_full_width_seek_and_vertical_side_rail():

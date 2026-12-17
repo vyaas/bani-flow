@@ -463,10 +463,10 @@ recordings leaf card).
 docked `.media-player` (spawned at `nextSpawnPosition()`, z-order via
 `bringToFront`/`topZ`; ADR-183: not draggable or resizable). Mobile:
 docked `.media-player.full-mobile` (ADR-207; the ADR-043 `.mini` strip is
-**retired** — ADR-175). **ADR-209:** while a content video is shown the top
-chrome splits into `#pb-now-playing` (info bar, pinned above) → video →
-`#playlist-bar` (play bar, moved below); minimizing restores the usual
-single-bar layout. The player itself carries no overlay controls. Chrome: bar
+**retired** — ADR-175). **ADR-209:** the Playlist Bar always persists at the top;
+while a content video is shown, it hangs below the bar and `#pb-now-playing`
+(the info rail) moves to the bottom of the stack: play bar → video → info.
+Minimizing restores the usual single-bar layout. The player itself carries no overlay controls. Chrome: bar
 (`buildPlayerBar`), chip rail (`buildPlayerRail`), tracklist (`.mp-tracklist`,
 opens upward `bottom:100%`), the Playlist Editor modal
 (`.mp-queue.playlist-editor`, hosted by `#help-dialog` — ADR-195), video wrap
@@ -506,13 +506,13 @@ whenever the queue is non-empty; the ADR-175 parent-inherits rule is retired
 (editor and bar no longer share a band). `.mp-queue-collapse` (per-row) and
 `#pb-editor-toggle` (bar chevron) are both retired. Utility players
 (sruti/tanpura) keep `.mp-bar` and their own drag/resize. `_dockPlayer`
-magnetically rests a player **in its slot** — under `#pb-now-playing` when the
-stack is split, otherwise under `#playlist-bar` (`_playlistUiRect` = the bar
-alone — the modal editor no longer unions in) — and is the only placement path
+magnetically rests a player **under the persistent `#playlist-bar`**
+(`_playlistUiRect` = the bar alone — the modal editor no longer unions in) —
+and is the only placement path
 for content players (ADR-183; `_snapPlayerIfNearBar` still serves the utility
 players' drag release). `_syncPlaylistStack()` toggles `body.video-docked`,
-pins/measures the info rail, docks the player between the two bars, and moves
-the play bar below the video. **ADR-176 (non-overlap
+keeps the play bar at the top, docks the player below it, and places the info
+rail beneath the video. **ADR-176 (non-overlap
 contract):** the four app-level surfaces — left
 sidebar, right sidebar, playlist UI, and every floating player — must never
 overlap. `_uiObstacleRects()` unions the two open sidebars (`_openSidebarRects`)
@@ -675,13 +675,13 @@ remains the `#pb-video-toggle` chevron button.
 
 **ADR-207 / ADR-209: the mobile video is docked to the Playlist Bar stack.**
 The mobile `.media-player.full-mobile` is no longer a bottom sheet: it mirrors
-ADR-183's desktop docked player, and ADR-209 places it between the info bar
-(`#pb-now-playing`, flush above via `--pb-player-top`) and the play bar
-(`#playlist-bar`, moved below). It matches the bars' 8px side insets and lets
+ADR-183's desktop docked player, and ADR-209 places it below the persistent
+play bar (`#playlist-bar`) and above the info rail (`#pb-now-playing`, flush
+below). It matches the bars' 8px side insets and lets
 the video take its natural 16:9 height through the shared `.mp-video-wrap` /
-`.mp-has-plyr` rules instead of flex-filling a fixed sheet. Flow order is
-info → video → play bar → tracklist; the `.mp-full-handle` drag handle and the
-desktop-parity `.mp-player-controls` / `.mp-player-ops` overlays are retired.
+`.mp-has-plyr` rules instead of flex-filling a fixed sheet. Flow order is play bar → video → info rail → tracklist; the `.mp-full-handle`
+drag handle and the desktop-parity `.mp-player-controls` / `.mp-player-ops`
+overlays are retired.
 Show/hide is the bar's `#pb-video-toggle` (chevron flips with
 `_expandMobilePlayer` / `_collapseMobilePlayer`) or a non-control bar press.
 
@@ -713,7 +713,7 @@ registry: `parseMediaUrl`, `mediaKey`, `embedSource`, `resolveMedia` — ADR-154
   `_refreshQueuePanels()` (two-way binding — call after every mutation).
 - **ADR-209 split chrome:** `_syncPlaylistStack()` (toggles body
   `video-docked`, positions the info rail / player / play bar) and
-  `_playlistInfoRect()` (the fixed info rail's rect when split). ADR-194's
+  `_playlistInfoRect()` (the fixed bottom info rail's rect when split). ADR-194's
   `_syncPlayerOps` / `_buildPlayerOps` / `_syncPlayerOverlayInset` /
   `_pollPlayerOverlayInset` and `.mp-player-ops` / `.mp-player-controls` are
   retired.
