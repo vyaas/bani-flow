@@ -649,6 +649,8 @@ repurposed. A persisted **Replace** checkbox (`Radio.replace`, localStorage
 - **off** — Tune in appends (the pre-amendment behaviour), with the existing
   per-draw Undo.
 
+**Tune in minimizes radio (user, post-review).** After a successful draw starts the player, `Radio.tuneIn` toggles radio off (`Radio.toggle(false)`): the desktop strip hides, the mobile sheet folds, and normal selection-driven panels work again while the queue keeps playing. Undo / Re-tune / provenance stay available from the Playlist Editor.
+
 The sampler uses an empty context for a replaced (or first) draw so the `r`
 recipe replays key-for-key; an append keeps the tail context and stays
 ineligible for `r` (falls back to `q`). `Radio.onQueueChange` now only refreshes

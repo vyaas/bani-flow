@@ -833,6 +833,8 @@ off. While it is on, `Radio.suppressesPanels()` is true, so a wheel raga / graph
 node tap retunes the station instead of opening a drawer over the sheet; turning
 radio off restores normal panels, and the bottom tab bar forces its own panel
 open (folding the sheet, radio stays on). The
+**Tune in** minimizes radio after it starts the draw (radio off: the strip hides,
+the mobile sheet folds, panels return while the queue keeps playing).
 Playlist Editor gains `.mp-queue-cmd` (`_renderQueueCmd`): provenance chips from
 `Radio.provenance()` (else "Built by hand"), **Shuffle** (`MediaQueue.shuffle()`
 → undo) and, for a radio queue, **Re-tune** (`Radio.retune()`: redraws only the

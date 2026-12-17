@@ -874,6 +874,33 @@ scenario('shuffle-undo-restores-order', () => {
   assert.equal(Q.items[Q.index], cur, 'index follows the playing item back');
 });
 
+scenario('tune-in-minimizes-radio-mode-and-keeps-playing', () => {
+  const { Radio, Q, doc } = host(library({ 5: 80 }));
+  Radio.toggle(true);
+  assert.equal(Radio.on, true);
+  tuneBtn(doc).click();
+  assert.equal(Radio.on, false, 'Tune in leaves radio mode');
+  assert.equal(doc.body.classList.contains('radio-on'), false);
+  assert.equal(Radio.suppressesPanels(), false, 'normal panels return after Tune in');
+  assert.equal(Q.active, true, 'the populated queue starts playing');
+  assert.equal(Q.index, 0);
+  assert.ok(Q.items.length > 0 && Q.items.every(it => it.meta.radioDraw));
+});
+
+scenario('mobile-tune-in-folds-sheet-and-leaves-radio', () => {
+  const { Radio, Q, doc } = host(library({ 5: 80 }), { __mobile: true });
+  const tab = byId(doc, 'tab-radio'), sheet = byId(doc, 'radio-sheet');
+  tab.click();
+  assert.equal(Radio.on, true);
+  assert.ok(sheet.classList.contains('radio-sheet-open'));
+  sheet.querySelector('.radio-tune').click();
+  assert.equal(Radio.on, false, 'Tune in minimizes radio');
+  assert.equal(sheet.classList.contains('radio-sheet-open'), false, 'the sheet folds');
+  assert.equal(tab.classList.contains('radio-active'), false);
+  assert.equal(Radio.suppressesPanels(), false);
+  assert.equal(Q.active, true, 'the player starts the queue');
+});
+
 scenario('provenance-names-the-station-or-says-built-by-hand', () => {
   const { Radio, Q } = host(library({ 5: 30 }));
   assert.equal(Radio.provenance(), null);

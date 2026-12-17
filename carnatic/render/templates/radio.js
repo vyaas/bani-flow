@@ -579,6 +579,9 @@
       MediaQueue.addItems(items, { radio: false });
       toast('Added ' + items.length + ' from ' + station.label, () => undoDraw(drawId));
     }
+    // Tune in hands off to the player: minimizing radio turns the mode off, so
+    // the queue keeps playing while the user browses normally again.
+    if (Radio.on) Radio.toggle(false);
     return items;
   };
 
