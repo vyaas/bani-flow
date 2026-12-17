@@ -2,7 +2,10 @@
   "id": "sanmukhapriya",
   "name": "Śanmukhapriyā",
   "tradition": "carnatic",
-  "aliases": [],
+  "aliases": [
+    "Shanmukhapriya",
+    "Shanmugapriya"
+  ],
   "melakarta": 56,
   "is_melakarta": true,
   "cakra": 10,

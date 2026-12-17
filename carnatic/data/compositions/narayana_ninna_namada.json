@@ -1,0 +1,19 @@
+{
+  "id": "narayana_ninna_namada",
+  "title": "Narayana Ninna Namada",
+  "aliases": [
+    "Narayana"
+  ],
+  "composer_id": "purandara_dasa",
+  "raga_id": "shuddha_dhanyasi",
+  "tala": "khanda_capu",
+  "language": "Kannada",
+  "sources": [
+    {
+      "url": "https://en.wikipedia.org/wiki/Narayana_Ninna_Namada",
+      "label": "Wikipedia",
+      "type": "wikipedia"
+    }
+  ],
+  "notes": "Kannada devaranama by Purandara Dasa; Shuddha Dhanyasi raga, Khanda Chapu tala; emphasizes reciting God's name"
+}

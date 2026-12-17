@@ -41,6 +41,14 @@ python3 carnatic/cli.py composition-exists "<title>"       # add-composition fir
 Always tag `composition_id`, `raga_id`, and `year` where identifiable. Try spelling
 variants before declaring a raga/composition missing (alias gaps are the usual cause).
 
+## Vaak Foundation YouTube concerts
+
+When the user supplies a **Vaak Foundation** YouTube link (full concert or single
+Vaak track), use the advanced workflow `/skill:bani-librarian-vaak` instead of
+the plain `add-youtube` path. It fetches the Vaak metadata, parses the structured
+tracklist, reports exact/close/missing matches and duplicates, and **stops for
+explicit developer approval before writing any data**.
+
 ## Never
 
 - Edit `.py`, `.js`, `.html` files

@@ -1,0 +1,21 @@
+{
+  "id": "sharavanabhava",
+  "title": "Sharavana Bhava Enum",
+  "aliases": [
+    "Sharavanabhava",
+    "Sharavana Bhava Yenum",
+    "sharavaNa bhava yanum"
+  ],
+  "composer_id": "papanasam_sivan",
+  "raga_id": "sanmukhapriya",
+  "tala": "adi",
+  "language": "Tamil",
+  "sources": [
+    {
+      "url": "https://karnatik.com/c1132.shtml",
+      "label": "Karnatik.com — lyrics & notation",
+      "type": "article"
+    }
+  ],
+  "notes": "Tamil kriti by Papanasam Sivan in Shanmukhapriya (56th melakarta); Adi tala; lyrics courtesy Lakshman Ragde"
+}
