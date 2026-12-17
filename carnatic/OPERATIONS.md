@@ -92,7 +92,10 @@ referential integrity before writing, and are idempotent (safe to run twice).
 python3 carnatic/write_cli.py add-musician     --id <id> --label <label> --era <era> \
                                                 --instrument <inst> --source-url <url> \
                                                 --source-label <label> --source-type <type> \
-                                                [--born <year>] [--died <year>] [--bani <bani>]
+                                                [--aliases <csv>] [--born <year>] [--died <year>] [--bani <bani>]
+
+python3 carnatic/write_cli.py add-alias        --entity <musician|raga|composition> --id <id> \
+                                                --alias "<alternate spelling>"
 
 python3 carnatic/write_cli.py add-edge         --source <guru_id> --target <shishya_id> \
                                                 --confidence <float> --source-url <url> \
@@ -109,7 +112,7 @@ python3 carnatic/write_cli.py add-source       --musician-id <id> --url <url> \
 python3 carnatic/write_cli.py remove-edge      --source <guru_id> --target <shishya_id>
 
 python3 carnatic/write_cli.py patch-musician   --id <id> --field <field> --value <value>
-# Permitted fields: label, born, died, era, instrument, bani  (id is immutable)
+# Permitted fields: label, aliases, born, died, era, instrument, bani, traditions, sources (id immutable)
 
 python3 carnatic/write_cli.py patch-edge       --source <guru_id> --target <shishya_id> \
                                                 --field <field> --value <value>
@@ -130,13 +133,13 @@ python3 carnatic/write_cli.py add-composer     --id <id> --name <name> \
 
 python3 carnatic/write_cli.py add-composition  --id <id> --title <title> \
                                                 --composer-id <id> --raga-id <id> \
-                                                [--tala <tala>] [--language <lang>] \
+                                                [--tala <tala>] [--language <lang>] [--aliases <csv>] \
                                                 [--source-url <url>] [--source-label <label>] \
                                                 [--source-type <type>] [--notes <text>]
 ```
 
 **Exit codes:** 0 = written or duplicate-skipped. 1 = validation error (file unchanged).
-**Output prefixes:** `[NODE+]` `[EDGE+]` `[EDGE-]` `[EDGE~]` `[YOUTUBE+]` `[RAGA+]` `[COMPOSER+]` `[COMP+]` `[SOURCE+]` `SKIP (duplicate)` `ERROR`
+**Output prefixes:** `[NODE+]` `[EDGE+]` `[EDGE-]` `[EDGE~]` `[YOUTUBE+]` `[RAGA+]` `[RAGA~]` `[COMPOSER+]` `[COMP+]` `[ALIAS+]` `[SOURCE+]` `SKIP (duplicate)` `ERROR`
 
 > **When to use `apply_diff` instead:** Recording files (`recordings/*.json`), adding
 > `notes` fields to compositions, or any operation not yet covered by `write_cli.py`.
@@ -221,7 +224,7 @@ for node in data['nodes']:
 - After any change to `compositions.json`, re-run `bani-render` to rebuild lookup tables
 
 ## Data model quick reference
-**Node:** `id` (snake_case, never rename), `label`, `wikipedia`, `born`, `died`, `era`, `instrument`, `bani`, `youtube[]`
+**Node:** `id` (snake_case, never rename), `label`, `aliases[]`, `sources[]`, `born`, `died`, `era`, `instrument`, `bani`, `youtube[]`
 **Edge:** `source` (guru id), `target` (shishya id), `confidence` (0–1), `source_url`, `note`
 **YouTube entry (extended):** `url`, `label`, `composition_id` (opt), `raga_id` (opt), `year` (opt)
 **Era values:** `trinity` · `bridge` · `golden_age` · `disseminator` · `living_pillars` · `contemporary`
@@ -229,7 +232,8 @@ for node in data['nodes']:
 **Confidence:** 0.95–1.0 explicit · 0.85–0.94 cross-confirmed · 0.70–0.84 single source · <0.70 speculative (must have `note`)
 **compositions.json raga:** `id`, `name`, `aliases`, `melakarta`, `parent_raga`, `wikipedia`, `notes`
 **compositions.json composer:** `id`, `name`, `musician_node_id`, `born`, `died`, `wikipedia`
-**compositions.json composition:** `id`, `title`, `composer_id`, `raga_id`, `tala`, `language`, `wikipedia`, `notes`
+**compositions.json composition:** `id`, `title`, `aliases[]`, `composer_id`, `raga_id`, `tala`, `language`, `sources[]`, `notes`
+**Aliases (ADR-210):** every raga, composition, and musician node carries `aliases: string[]`; add discovered source spellings with `write_cli.py add-alias --entity <musician|raga|composition> --id <id> --alias "<text>"` (composers are musician nodes). Do not create a new node for a spelling variant of an existing entity.
 
 ## Change log prefixes
 `[NODE+]` · `[EDGE+]` · `[EDGE-]` · `[EDGE~]` · `[YOUTUBE+]` · `[YOUTUBE~]` · `[COMP+]` · `[RAGA+]` · `[COMPOSER+]` · `[FLAG]`
@@ -284,6 +288,14 @@ Additive field additions (new optional field on an existing item) do NOT bump th
 
 Only genuinely-open items live here. When an item is resolved, move it to
 `plans/open-questions-archive.md` rather than marking it in place.
+
+#### Vaak Music Academy 1978 — Thirandezhudhalai viruttam (raised 2026-12-18, librarian)
+The Vaak upload `W0Zl049vbQM` (Maharajapuram Santhanam, Music Academy, 29 Oct 1978)
+contains a Ragamalika viruttam `Thirandezhudhalai` (excerpts from Periya Thirumozhi)
+whose source description does not name a composer/author or tala. The recording
+`music_academy_1978_maharajapuram_santanam` stores it with `composition_id: null`,
+`raga_id: "ragamalika"`, and explanatory notes. Add a composition/source only if a
+verifiable reference for the viruttam setting is found.
 
 #### Wikipedia URL health (last checked 2026-04-07)
 Nodes whose `wikipedia` field has no own article — flagged for community attention:

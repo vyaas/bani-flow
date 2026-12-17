@@ -39,7 +39,10 @@ Usage:
     python3 carnatic/write_cli.py remove-edge      --source <guru_id> --target <shishya_id>
 
     python3 carnatic/write_cli.py patch-musician   --id <id> --field <field> --value <value>
-    # Permitted fields: label, born, died, era, instrument, bani  (id is immutable)
+    # Permitted fields: label, aliases, born, died, era, instrument, bani, traditions, sources (id immutable)
+
+    python3 carnatic/write_cli.py add-alias --entity <musician|raga|composition> \
+                                             --id <id> --alias "<alternate spelling>"
 
     python3 carnatic/write_cli.py patch-edge       --source <guru_id> --target <shishya_id> \\
                                                     --field <field> --value <value>
@@ -52,8 +55,8 @@ Usage:
                                                     [--parent-raga <id>] [--notes <text>]
 
     python3 carnatic/write_cli.py patch-raga       --id <raga_id> --field <field> --value <value>
-    # Permitted fields: name, parent_raga, melakarta, is_melakarta, cakra, notes
-    # (id and sources are immutable via this command)
+    # Permitted fields: name, aliases, parent_raga, melakarta, is_melakarta, cakra, notes, katapayadi, sources
+    # (id is immutable via this command)
 
     python3 carnatic/write_cli.py add-composition  --id <id> --title <title> \\
                                                     --composer-id <id> --raga-id <id> \\
@@ -128,6 +131,7 @@ def _finish(result: WriteResult) -> None:
 def cmd_add_musician(w: CarnaticWriter, args: argparse.Namespace) -> WriteResult:
     born = int(args.born) if args.born is not None else None
     died = int(args.died) if args.died is not None else None
+    aliases = [a.strip() for a in args.aliases.split(",")] if args.aliases else None
     return w.add_musician(
         _musicians_path(),
         id=args.id,
@@ -136,10 +140,12 @@ def cmd_add_musician(w: CarnaticWriter, args: argparse.Namespace) -> WriteResult
         instrument=args.instrument,
         source_url=args.source_url,
         source_label=args.source_label,
+        source_type=args.source_type,
         born=born,
         died=died,
         bani=args.bani,
         traditions=["carnatic"],
+        aliases=aliases,
         graph_path=_graph_path(),
     )
 
@@ -148,6 +154,7 @@ def cmd_add_hindustani_musician(w: CarnaticWriter, args: argparse.Namespace) -> 
     """ADR-114: add a Hindustani musician node."""
     born = int(args.born) if args.born is not None else None
     died = int(args.died) if args.died is not None else None
+    aliases = [a.strip() for a in args.aliases.split(",")] if args.aliases else None
     return w.add_hindustani_musician(
         _musicians_path(),
         id=args.id,
@@ -155,10 +162,12 @@ def cmd_add_hindustani_musician(w: CarnaticWriter, args: argparse.Namespace) -> 
         instrument=args.instrument,
         source_url=args.source_url,
         source_label=args.source_label,
+        source_type=args.source_type,
         born=born,
         died=died,
         era=args.era,
         also_carnatic=args.also_carnatic,
+        aliases=aliases,
         force=args.force,
         graph_path=_graph_path(),
     )
@@ -321,6 +330,7 @@ def cmd_patch_raga(w: CarnaticWriter, args: argparse.Namespace) -> WriteResult:
 
 
 def cmd_add_composition(w: CarnaticWriter, args: argparse.Namespace) -> WriteResult:
+    aliases = [a.strip() for a in args.aliases.split(",")] if args.aliases else None
     return w.add_composition(
         _compositions_path(),
         id=args.id,
@@ -329,12 +339,24 @@ def cmd_add_composition(w: CarnaticWriter, args: argparse.Namespace) -> WriteRes
         raga_id=args.raga_id,
         tala=args.tala,
         language=args.language,
+        aliases=aliases,
         source_url=args.source_url,
         source_label=args.source_label,
         source_type=args.source_type,
         notes=args.notes,
         ragas_path=_ragas_path(),
         graph_path=_graph_path(),
+    )
+
+
+def cmd_add_alias(w: CarnaticWriter, args: argparse.Namespace) -> WriteResult:
+    return w.add_alias(
+        entity_type=args.entity,
+        entity_id=args.id,
+        alias=args.alias,
+        musicians_path=_musicians_path(),
+        compositions_path=_compositions_path(),
+        ragas_path=_ragas_path(),
     )
 
 
@@ -411,6 +433,7 @@ def _build_parser() -> argparse.ArgumentParser:
     p.add_argument("--source-label", required=True,  dest="source_label", help="Source label (e.g. Wikipedia)")
     p.add_argument("--source-type",  default=None,  dest="source_type",
                    help="Source type (optional; e.g. wikipedia, article, archive)")
+    p.add_argument("--aliases",      default=None,   help="Comma-separated alias names")
     p.add_argument("--born",         default=None,   help="Birth year (integer)")
     p.add_argument("--died",         default=None,   help="Death year (integer)")
     p.add_argument("--bani",         default=None,   help="Bani/style lineage label")
@@ -435,6 +458,7 @@ def _build_parser() -> argparse.ArgumentParser:
                    help="Era enum: trinity|bridge|golden_age|disseminator|living_pillars|contemporary (optional)")
     p.add_argument("--also-carnatic", action="store_true", default=False, dest="also_carnatic",
                    help="Set traditions:[carnatic,hindustani] instead of [hindustani] only")
+    p.add_argument("--aliases",      default=None,   help="Comma-separated alias names")
     p.add_argument("--force",        action="store_true", default=False,
                    help="Overwrite an existing file (idempotent guard off)")
 
@@ -509,7 +533,7 @@ def _build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("patch-musician", help="Update a scalar field on a musician node")
     p.add_argument("--id",    required=True, help="Musician node id")
     p.add_argument("--field", required=True,
-                   help="Field to patch: label|born|died|era|instrument|bani")
+                   help="Field to patch: label|aliases|born|died|era|instrument|bani|traditions|sources")
     p.add_argument("--value", required=True, help="New value (use 'null' for born/died)")
 
     # ── patch-edge ────────────────────────────────────────────────────────────
@@ -537,7 +561,7 @@ def _build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("patch-raga", help="Update a scalar field on an existing raga object (ADR-021)")
     p.add_argument("--id",    required=True, help="Raga id (must exist in ragas[])")
     p.add_argument("--field", required=True,
-                   help="Field to patch: name|parent_raga|melakarta|is_melakarta|cakra|notes")
+                   help="Field to patch: name|aliases|parent_raga|melakarta|is_melakarta|cakra|notes|katapayadi|sources")
     p.add_argument("--value", required=True,
                    help="New value (use 'null' for nullable fields, 'true'/'false' for is_melakarta)")
 
@@ -549,11 +573,22 @@ def _build_parser() -> argparse.ArgumentParser:
     p.add_argument("--raga-id",      required=True, dest="raga_id",     help="Raga id (must exist)")
     p.add_argument("--tala",         default=None,  help="Tala (e.g. adi, rupaka)")
     p.add_argument("--language",     default=None,  help="Language (e.g. telugu, tamil)")
+    p.add_argument("--aliases",      default=None,  help="Comma-separated alias names")
     p.add_argument("--source-url",   default=None,  dest="source_url",   help="Source URL (optional)")
     p.add_argument("--source-label", default=None,  dest="source_label", help="Source label (optional)")
     p.add_argument("--source-type",  default=None,  dest="source_type",
                    help="Source type: wikipedia|pdf|article|archive|other")
     p.add_argument("--notes",        default=None,  help="Free-text notes")
+
+    # ── add-alias ─────────────────────────────────────────────────────────────
+    p = sub.add_parser(
+        "add-alias",
+        help="Append a spelling/transliteration alias to a musician, raga, or composition",
+    )
+    p.add_argument("--entity", required=True, choices=("musician", "raga", "composition"),
+                   help="Entity type (composers are musicians)")
+    p.add_argument("--id",     required=True, help="Entity id")
+    p.add_argument("--alias",  required=True, help="Alias string to append")
 
     # ── add-tala ──────────────────────────────────────────────────────────────
     p = sub.add_parser("add-tala", help="Register a new tala in carnatic/data/talas.json")
@@ -614,6 +649,7 @@ HANDLERS = {
     "add-raga":               cmd_add_raga,
     "patch-raga":             cmd_patch_raga,
     "add-composition":        cmd_add_composition,
+    "add-alias":              cmd_add_alias,
     "add-tala":               cmd_add_tala,
     # ADR-112: Hindustani Equivalent Ragas
     "add-her":                cmd_add_her,

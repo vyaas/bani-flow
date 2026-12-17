@@ -99,6 +99,7 @@ def build_elements(graph: dict, listenable_set: set | None = None,
         elements.append({"data": {
             "id":           node_id_local,
             "label":        node["label"],
+            "aliases":      node.get("aliases", []),
             "url":          primary_url,
             "sources":      raw_sources,
             "era":          era,

@@ -22,18 +22,18 @@
 
 window.editFormSpec = {
   musician: {
-    patchable:   ['label', 'born', 'died', 'era', 'instrument', 'bani', 'traditions', 'sources'],
-    appendable:  ['youtube', 'sources', 'youtube_performers', 'youtube_subjects'],
+    patchable:   ['label', 'aliases', 'born', 'died', 'era', 'instrument', 'bani', 'traditions', 'sources'],
+    appendable:  ['aliases', 'youtube', 'sources', 'youtube_performers', 'youtube_subjects'],
     annotatable: true,
   },
   raga: {
-    patchable:   ['name', 'parent_raga', 'melakarta', 'is_melakarta', 'cakra', 'notes', 'katapayadi', 'sources'],
+    patchable:   ['name', 'aliases', 'parent_raga', 'melakarta', 'is_melakarta', 'cakra', 'notes', 'katapayadi', 'sources'],
     appendable:  ['aliases', 'sources'],
     annotatable: true,
   },
   composition: {
-    patchable:   ['title', 'tala', 'language', 'notes', 'composer_id', 'raga_id', 'sources'],
-    appendable:  ['sources'],
+    patchable:   ['title', 'aliases', 'tala', 'language', 'notes', 'composer_id', 'raga_id', 'sources'],
+    appendable:  ['aliases', 'sources'],
     annotatable: true,
   },
   recording: {

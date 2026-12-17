@@ -1,6 +1,9 @@
 {
   "id": "maharajapuram_santanam",
   "label": "Maharajapuram Santanam",
+  "aliases": [
+    "Maharajapuram Santhanam"
+  ],
   "sources": [
     {
       "url": "https://en.wikipedia.org/wiki/Maharajapuram_Santhanam",

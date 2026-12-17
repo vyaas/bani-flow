@@ -113,7 +113,7 @@ A session is a continuous performance block by a fixed set of performers. A mult
 | `timestamp` | string | `"MM:SS"` or `"HH:MM:SS"` — position in the video |
 | `offset_seconds` | int | Same position as integer seconds (used for YouTube `?t=` links) |
 | `composition_id` | string \| null | References `id` in `compositions.json`. `null` if unidentified. |
-| `raga_id` | string \| null | References `ragas[].id` in `compositions.json`. |
+| `raga_id` | string \| null | References `ragas[].id` in `compositions.json`; use `ragamalika` for ragamalika/viruttam segments where no single raga applies (ADR-210). |
 | `tala` | string \| null | e.g. `"adi"`, `"rupakam"`, `"misra_capu"` |
 | `composer_id` | string \| null | References `composers[].id` in `compositions.json`. |
 | `display_title` | string | Title shown in the UI. Use transliterated form when available. |

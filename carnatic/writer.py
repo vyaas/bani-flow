@@ -83,10 +83,36 @@ VALID_INSTRUMENTS = {
 # ADR-114: musician tradition values
 VALID_TRADITIONS = {"carnatic", "hindustani"}
 
-PATCHABLE_MUSICIAN_FIELDS = {"label", "born", "died", "era", "instrument", "bani", "traditions", "sources"}
+
+def _clean_aliases(value: Any) -> list[str] | None:
+    """Normalise an aliases value to a de-duplicated list of non-empty strings.
+
+    Accepts a list or a comma-separated string. Returns None on an invalid type.
+    """
+    if value is None:
+        return []
+    if isinstance(value, str):
+        raw = [v.strip() for v in value.split(",")]
+    elif isinstance(value, list):
+        raw = [str(v).strip() for v in value]
+    else:
+        return None
+    out: list[str] = []
+    seen: set[str] = set()
+    for item in raw:
+        if not item:
+            continue
+        key = item.lower()
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append(item)
+    return out
+
+PATCHABLE_MUSICIAN_FIELDS = {"label", "aliases", "born", "died", "era", "instrument", "bani", "traditions", "sources"}
 PATCHABLE_EDGE_FIELDS = {"confidence", "source_url", "note"}
-PATCHABLE_RAGA_FIELDS = {"name", "parent_raga", "melakarta", "is_melakarta", "cakra", "notes", "katapayadi", "sources"}
-PATCHABLE_COMPOSITION_FIELDS = {"title", "tala", "language", "notes", "composer_id", "raga_id", "sources"}
+PATCHABLE_RAGA_FIELDS = {"name", "aliases", "parent_raga", "melakarta", "is_melakarta", "cakra", "notes", "katapayadi", "sources"}
+PATCHABLE_COMPOSITION_FIELDS = {"title", "aliases", "tala", "language", "notes", "composer_id", "raga_id", "sources"}
 
 
 PATCHABLE_YOUTUBE_ENTRY_FIELDS = {"label", "year"}
@@ -674,13 +700,18 @@ class CarnaticWriter:
         instrument: str | None = None,
         source_url: str,
         source_label: str,
+        source_type: str | None = None,
         born: int | None = None,
         died: int | None = None,
         bani: str | None = None,
         traditions: list[str] | None = None,
+        aliases: list[str] | None = None,
         graph_path: Path | None = None,
     ) -> WriteResult:
         """Add a new musician node. era and instrument are optional (null allowed for historical composers)."""
+        cleaned_aliases = _clean_aliases(aliases)
+        if cleaned_aliases is None:
+            return _err("--aliases must be a list of strings")
         # Validate era (only when provided)
         if era is not None and era not in VALID_ERAS:
             return _err(
@@ -710,10 +741,14 @@ class CarnaticWriter:
         if id in existing_ids:
             return _skip(f"{id} already exists")
 
+        source_obj: dict[str, Any] = {"url": source_url, "label": source_label}
+        if source_type:
+            source_obj["type"] = source_type
         node: dict[str, Any] = {
             "id":         id,
             "label":      label,
-            "sources":    [{"url": source_url, "label": source_label}],
+            "aliases":    cleaned_aliases,
+            "sources":    [source_obj],
             "born":       born,
             "died":       died,
             "era":        era,
@@ -736,10 +771,12 @@ class CarnaticWriter:
         instrument: str,
         source_url: str,
         source_label: str,
+        source_type: str | None = None,
         born: int | None = None,
         died: int | None = None,
         era: str | None = None,
         also_carnatic: bool = False,
+        aliases: list[str] | None = None,
         force: bool = False,
         graph_path: Path | None = None,
     ) -> WriteResult:
@@ -778,10 +815,17 @@ class CarnaticWriter:
             if any(n["id"] == id for n in nodes) and not force:
                 return _skip(f"{id} already exists (use --force to overwrite)")
 
+        cleaned_aliases = _clean_aliases(aliases)
+        if cleaned_aliases is None:
+            return _err("--aliases must be a list of strings")
+        source_obj: dict[str, Any] = {"url": source_url, "label": source_label}
+        if source_type:
+            source_obj["type"] = source_type
         node: dict[str, Any] = {
             "id":         id,
             "label":      label,
-            "sources":    [{"url": source_url, "label": source_label}],
+            "aliases":    cleaned_aliases,
+            "sources":    [source_obj],
             "born":       born,
             "died":       died,
             "era":        era,
@@ -1483,6 +1527,11 @@ class CarnaticWriter:
             coerced = value
         elif field == "sources":
             coerced = [] if value in (None, "null", "") else value
+        elif field == "aliases":
+            cleaned = _clean_aliases(value)
+            if cleaned is None:
+                return _err("aliases must be a list of strings or comma-separated string")
+            coerced = cleaned
 
         nodes = _load_all_nodes(musicians_path)
 
@@ -1607,7 +1656,9 @@ class CarnaticWriter:
         language: str | None = None,
         source_url: str | None = None,
         source_label: str | None = None,
+        source_type: str | None = None,
         notes: str | None = None,
+        aliases: list[str] | None = None,
         ragas_path: Path | None = None,
         graph_path: Path | None = None,
     ) -> WriteResult:
@@ -1630,9 +1681,13 @@ class CarnaticWriter:
         if raga_id not in known_raga_ids:
             return _err(f"--raga-id \"{raga_id}\" does not exist in ragas[]")
 
+        cleaned_aliases = _clean_aliases(aliases)
+        if cleaned_aliases is None:
+            return _err("--aliases must be a list of strings")
         composition: dict[str, Any] = {
             "id":          id,
             "title":       title,
+            "aliases":     cleaned_aliases,
             "composer_id": composer_id,
             "raga_id":     raga_id,
         }
@@ -1644,6 +1699,8 @@ class CarnaticWriter:
             sources_entry: dict[str, Any] = {"url": source_url}
             if source_label is not None:
                 sources_entry["label"] = source_label
+            if source_type is not None:
+                sources_entry["type"] = source_type
             composition["sources"] = [sources_entry]
         if notes is not None:
             composition["notes"] = notes
@@ -1690,6 +1747,72 @@ class CarnaticWriter:
         _os.replace(tmp, path)
 
         return _ok("[TALA+]", f"added: {id} — \"{label}\"")
+
+    def add_alias(
+        self,
+        *,
+        entity_type: str,
+        entity_id: str,
+        alias: str,
+        musicians_path: Path | None = None,
+        compositions_path: Path | None = None,
+        ragas_path: Path | None = None,
+    ) -> WriteResult:
+        """Append one alias to a musician/composer, raga, or composition (idempotent).
+
+        Aliases are the spelling/transliteration variants discovered in source
+        listings. Composer aliases live on the musician node (ADR-110).
+        """
+        alias = (alias or "").strip()
+        if not alias:
+            return _err("--alias must be non-empty")
+        if entity_type not in ("musician", "raga", "composition"):
+            return _err(
+                f"unknown entity type \"{entity_type}\"; expected musician, raga, or composition"
+            )
+
+        if entity_type == "musician":
+            mp = musicians_path or _default_musicians_path()
+            nodes = _load_all_nodes(mp)
+            entity = next((n for n in nodes if n["id"] == entity_id), None)
+            if entity is None:
+                return _err(f"musician_id \"{entity_id}\" does not exist in nodes[]")
+            primary_names = [entity.get("label", ""), entity.get("id", "")]
+        elif entity_type == "raga":
+            cp = compositions_path or _default_compositions_path()
+            rp = ragas_path or _default_ragas_path()
+            ragas = _load_all_ragas(cp, rp)
+            entity = next((r for r in ragas if r["id"] == entity_id), None)
+            if entity is None:
+                return _err(f"raga_id \"{entity_id}\" does not exist in ragas[]")
+            primary_names = [entity.get("name", ""), entity.get("id", "")]
+        else:  # composition
+            cp = compositions_path or _default_compositions_path()
+            comps = _load_all_compositions(cp)
+            entity = next((c for c in comps if c["id"] == entity_id), None)
+            if entity is None:
+                return _err(f"composition_id \"{entity_id}\" does not exist in compositions[]")
+            primary_names = [entity.get("title", ""), entity.get("id", "")]
+
+        aliases = entity.get("aliases")
+        if not isinstance(aliases, list):
+            aliases = []
+        existing_lower = {str(a).strip().lower() for a in aliases if str(a).strip()}
+        primary_lower = {str(n).strip().lower() for n in primary_names if str(n).strip()}
+        alias_lower = alias.lower()
+        if alias_lower in existing_lower:
+            return _skip(f"alias \"{alias}\" already present on {entity_type} {entity_id}")
+        if alias_lower in primary_lower:
+            return _skip(f"alias \"{alias}\" is already the primary name of {entity_type} {entity_id}")
+
+        entity["aliases"] = list(aliases) + [alias]
+        if entity_type == "musician":
+            _write_node(mp, entity)
+        elif entity_type == "raga":
+            _write_raga(cp, entity, rp)
+        else:
+            _write_composition(cp, entity)
+        return _ok("[ALIAS+]", f"added alias to {entity_type} {entity_id}: \"{alias}\"")
 
     def patch_raga(
         self,
@@ -1774,6 +1897,11 @@ class CarnaticWriter:
                 coerced = []
             elif isinstance(value, list):
                 coerced = value
+        elif field == "aliases":
+            cleaned = _clean_aliases(value)
+            if cleaned is None:
+                return _err("aliases must be a list of strings or comma-separated string")
+            coerced = cleaned
 
         # Apply patch — find the raga object and mutate it
         raga = next(r for r in ragas if r["id"] == raga_id)
@@ -1817,9 +1945,14 @@ class CarnaticWriter:
         if comp is None:
             return _err(f"composition_id \"{composition_id}\" does not exist in compositions[]")
         old_value = comp.get(field)
-        # Coerce sources to list
+        # Coerce sources/aliases to lists
         if field == "sources":
             coerced: Any = [] if value in (None, "null", "") else value
+        elif field == "aliases":
+            cleaned = _clean_aliases(value)
+            if cleaned is None:
+                return _err("aliases must be a list of strings or comma-separated string")
+            coerced = cleaned
         else:
             coerced = value if value not in (None, "null", "") else None
         comp[field] = coerced

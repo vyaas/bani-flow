@@ -71,7 +71,7 @@ Every command validates referential integrity, writes atomically, and exits 0 on
 python3 carnatic/write_cli.py add-musician \
     --id <id> --label <label> --era <era> --instrument <inst> \
     --source-url <url> --source-label <label> --source-type <type> \
-    [--born <year>] [--died <year>] [--bani <bani>]
+    [--aliases <csv>] [--born <year>] [--died <year>] [--bani <bani>]
 # traditions defaults to ["carnatic"]; use add-hindustani-musician for Hindustani musicians
 
 # ADR-114: add a Hindustani musician
@@ -84,7 +84,11 @@ python3 carnatic/write_cli.py add-hindustani-musician \
 
 python3 carnatic/write_cli.py patch-musician \
     --id <id> --field <field> --value <value>
-# fields: label, born, died, era, instrument, bani  (id is immutable)
+# fields: label, aliases, born, died, era, instrument, bani, traditions, sources (id is immutable)
+
+python3 carnatic/write_cli.py add-alias \
+    --entity <musician|raga|composition> --id <id> --alias "<alternate spelling>"
+# composers are musician entities; appends one discovered alias idempotently
 
 python3 carnatic/write_cli.py add-source \
     --musician-id <id> --url <url> --label <label> --type <type>
@@ -116,7 +120,7 @@ python3 carnatic/write_cli.py add-raga \
 
 python3 carnatic/write_cli.py patch-raga \
     --id <raga_id> --field <field> --value <value>
-# fields: name, parent_raga, melakarta, is_melakarta, cakra, notes
+# fields: name, aliases, parent_raga, melakarta, is_melakarta, cakra, notes, katapayadi, sources
 # is_melakarta: 'true'|'false'  · cakra/melakarta: integer or 'null'
 
 # ── Compositions ───────────────────────────────────────────────────────────────
@@ -124,14 +128,14 @@ python3 carnatic/write_cli.py patch-raga \
 python3 carnatic/write_cli.py add-composition \
     --id <id> --title <title> \
     --composer-id <id> --raga-id <id> \
-    [--tala <tala>] [--language <lang>] \
+    [--tala <tala>] [--language <lang>] [--aliases <csv>] \
     [--source-url <url>] [--source-label <label>] [--source-type <type>] \
     [--notes <text>]
 ```
 
 > `composer-id` must be a musician ID. Use `add-musician` first if the composer is not yet in the graph.
 
-**Output prefixes:** `[NODE+]` `[EDGE+]` `[EDGE-]` `[EDGE~]` `[YOUTUBE+]` `[RAGA+]` `[RAGA~]` `[COMP+]` `[SOURCE+]` · `SKIP (duplicate)` · `ERROR`
+**Output prefixes:** `[NODE+]` `[EDGE+]` `[EDGE-]` `[EDGE~]` `[YOUTUBE+]` `[RAGA+]` `[RAGA~]` `[COMP+]` `[ALIAS+]` `[SOURCE+]` · `SKIP (duplicate)` · `ERROR`
 
 > **Recordings** and any operation not covered above: edit the relevant JSON file directly via a script or `apply_diff`, then run `bani-render`.
 
@@ -145,6 +149,7 @@ python3 carnatic/write_cli.py add-composition \
 {
   "id": "ramnad_krishnan",
   "label": "Ramnad Krishnan",
+  "aliases": ["Ramnad Krishnan (alternate spelling example)"],
   "sources": [{ "url": "…", "label": "Wikipedia", "type": "wikipedia" }],
   "born": 1918,
   "died": 1973,
@@ -168,6 +173,7 @@ python3 carnatic/write_cli.py add-composition \
 |---|---|---|
 | `id` | string | snake_case, permanent |
 | `label` | string | display name |
+| `aliases` | array | alternate spellings/transliterations; may be `[]` (ADR-210) |
 | `sources` | array | ≥1 source object; Wikipedia first |
 | `born` / `died` | int \| null | year only |
 | `era` | enum | `trinity` · `bridge` · `golden_age` · `disseminator` · `living_pillars` · `contemporary` |
@@ -324,6 +330,7 @@ Historical composers may have `instrument: null` and/or `era: null`.
 {
   "id": "abhimana",
   "title": "Abhimana",
+  "aliases": ["Abhimana (alternate spelling example)"],
   "composer_id": "patnam_subramanya_iyer",
   "raga_id": "begada",
   "tala": "adi",
@@ -337,6 +344,7 @@ Historical composers may have `instrument: null` and/or `era: null`.
 |---|---|---|
 | `id` | string | snake_case, permanent |
 | `title` | string | canonical title |
+| `aliases` | array | alternate spellings/transliterations; may be `[]` (ADR-210) |
 | `composer_id` | string | references `musicians/{id}.json` (ADR-110) |
 | `raga_id` | string | references `ragas/{id}.json` |
 | `tala` | string \| null | `adi` · `rupakam` · `misra_capu` · `khanda_capu` · `tisra_triputa` · `ata` · `dhruva` · `other` |

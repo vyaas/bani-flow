@@ -84,10 +84,18 @@ def _fuzzy_match_musician(g: CarnaticGraph, query: str) -> dict | None:
     for n in g.get_all_musicians():
         if q == n.get("label", "").lower():
             return n
-    # 3. Substring fallback (musician names have many spelling variants)
+    # 3. Exact alias match (ADR-210)
+    for n in g.get_all_musicians():
+        for alias in n.get("aliases", []):
+            if q == alias.lower():
+                return n
+    # 4. Substring fallback on label or alias (spelling variants)
     for n in g.get_all_musicians():
         if q in n.get("label", "").lower():
             return n
+        for alias in n.get("aliases", []):
+            if q in alias.lower():
+                return n
     return None
 
 
@@ -124,10 +132,18 @@ def _fuzzy_match_composition(g: CarnaticGraph, query: str) -> dict | None:
     for c in g.get_all_compositions():
         if q == c.get("title", "").lower():
             return c
-    # 3. Prefix match (query is a leading substring of the title)
+    # 3. Exact alias match (ADR-210)
+    for c in g.get_all_compositions():
+        for alias in c.get("aliases", []):
+            if q == alias.lower():
+                return c
+    # 4. Prefix match (query is a leading substring of the title or alias)
     for c in g.get_all_compositions():
         if c.get("title", "").lower().startswith(q):
             return c
+        for alias in c.get("aliases", []):
+            if alias.lower().startswith(q):
+                return c
     return None
 
 
@@ -268,6 +284,7 @@ def cmd_get_musician(g: CarnaticGraph, args: list[str]) -> int:
         summary = {
             "id":            node.get("id"),
             "label":         node.get("label"),
+            "aliases":       node.get("aliases", []),
             "born":          node.get("born"),
             "died":          node.get("died"),
             "era":           node.get("era"),
@@ -323,6 +340,7 @@ def cmd_get_composition(g: CarnaticGraph, args: list[str]) -> int:
     _dump(comp) if want_json else _dump({
         "id":          comp.get("id"),
         "title":       comp.get("title"),
+        "aliases":     comp.get("aliases", []),
         "composer_id": comp.get("composer_id"),
         "raga_id":     comp.get("raga_id"),
         "tala":        comp.get("tala"),
@@ -700,6 +718,22 @@ def cmd_validate(g: CarnaticGraph, _args: list[str]) -> int:
     known_raga_ids = {r["id"] for r in g.get_all_ragas()}
     # ADR-110: composer_id validates against musician IDs
     known_composer_ids = known_musician_ids
+
+    # ── ADR-210: aliases must be arrays of non-empty strings ───────────────────
+    for label, items in (
+        ("musician", g.get_all_musicians()),
+        ("composition", g.get_all_compositions()),
+        ("raga", g.get_all_ragas()),
+    ):
+        for item in items:
+            if "aliases" in item:
+                aliases = item.get("aliases")
+                if not isinstance(aliases, list) or any(
+                    not isinstance(a, str) or not a.strip() for a in aliases
+                ):
+                    errors.append(
+                        f"{label} {item.get('id', '?')}: aliases must be a list of non-empty strings"
+                    )
 
     # ── recording referential integrity ────────────────────────────────────────
     for rec in g.get_all_recordings():

@@ -237,7 +237,7 @@ def render_html(
     # Use field-presence check ("is_composer" in data) rather than truthy value so that
     # musicians who have not yet been referenced as composer_id still appear in the dropdown.
     _composer_nodes = [e["data"] for e in elements if "is_composer" in e["data"] and not e["data"].get("source")]
-    composers_list  = [{"id": d["id"], "name": d.get("label", d["id"]), "born": d.get("born"), "died": d.get("died"), "musician_node_id": d["id"]} for d in _composer_nodes]
+    composers_list  = [{"id": d["id"], "name": d.get("label", d["id"]), "aliases": d.get("aliases", []), "born": d.get("born"), "died": d.get("died"), "musician_node_id": d["id"]} for d in _composer_nodes]
     composers_json           = json.dumps(composers_list, indent=2, ensure_ascii=False)
     compositions_json        = json.dumps(comp_data.get("compositions", []), indent=2, ensure_ascii=False)
     comp_to_nodes_json       = json.dumps(composition_to_nodes, indent=2, ensure_ascii=False)
@@ -315,6 +315,7 @@ def render_html(
         f"  nodes:        elements.filter(e => !e.data.source).map(e => ({{\n"
         f"                  id:         e.data.id,\n"
         f"                  label:      e.data.label,\n"
+        f"                  aliases:    e.data.aliases    || [],\n"
         f"                  sources:    e.data.sources    || [],\n"
         f"                  born:       e.data.born       || null,\n"
         f"                  died:       e.data.died       || null,\n"

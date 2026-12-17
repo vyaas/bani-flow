@@ -7,7 +7,7 @@ function normText(s) {
 // The top search bar is the entry point for all of bani-flow: one flat index of
 // performances (one row per track). A query is split into tokens and every token
 // must be a substring of the row's blob (musician labels AND ids, composer, raga
-// name/id/aliases, composition title/id, recording title/venue/date, segment
+// name/id/aliases, composition title/id/aliases, musician/composer aliases, recording title/venue/date, segment
 // display_title/subject/tala). So "tm krishna" lists all his tracks, then
 // "… surutti" narrows to that raga, and "muthuswami dikshitar" to that composer.
 // Each row renders the shared chip strip plus play + enqueue.
@@ -42,6 +42,23 @@ function normText(s) {
       if (n) return n.data('label') || '';
     }
     return String(id).replace(/_/g, ' ');
+  }
+
+  // ADR-210: alias arrays on musician/composer nodes (nodes are keyed by id).
+  function _aliasesForMusician(id) {
+    if (!id) return [];
+    if (typeof resolveNode === 'function') {
+      const n = resolveNode(id);
+      if (n && typeof n.data === 'function') {
+        const a = n.data('aliases');
+        if (Array.isArray(a)) return a;
+      }
+    }
+    if (typeof graphData !== 'undefined' && graphData && graphData.nodes) {
+      const n = graphData.nodes.find(x => x.id === id);
+      if (n && Array.isArray(n.aliases)) return n.aliases;
+    }
+    return [];
   }
 
   // ADR-208: the composers lookup is the canonical composer name; fall back to
@@ -195,6 +212,7 @@ function normText(s) {
         const label = _labelFor(p.musician_id);
         parts.push(p.musician_id, label);
         musicianParts.push(p.musician_id, label);
+        _aliasesForMusician(p.musician_id).forEach(a => { parts.push(a); musicianParts.push(a); });
       }
       if (p.unmatched_name) {
         parts.push(p.unmatched_name);
@@ -210,6 +228,7 @@ function normText(s) {
       const name = _composerName(composerId);
       parts.push(composerId, label);
       composerParts.push(composerId, label, name);
+      _aliasesForMusician(composerId).forEach(a => { parts.push(a); composerParts.push(a); });
     }
     const ragaId = ref.raga_id || (comp && comp.raga_id);
     const raga = ragaId ? ragas.find(r => r.id === ragaId) : null;
@@ -225,6 +244,7 @@ function normText(s) {
     if (comp) {
       parts.push(comp.title, comp.id);
       compParts.push(comp.title, comp.id);
+      (comp.aliases || []).forEach(a => { parts.push(a); compParts.push(a); });
     } else if (ref.composition_id) {
       compParts.push(ref.composition_id);
     }
@@ -258,6 +278,7 @@ function normText(s) {
         const label = _labelFor(p.musician_id);
         parts.push(p.musician_id, label);
         musicianParts.push(p.musician_id, label);
+        _aliasesForMusician(p.musician_id).forEach(a => { parts.push(a); musicianParts.push(a); });
       }
       if (p.unmatched_name) {
         parts.push(p.unmatched_name);
@@ -273,6 +294,7 @@ function normText(s) {
       const name = _composerName(composerId);
       parts.push(composerId, label);
       composerParts.push(composerId, label, name);
+      _aliasesForMusician(composerId).forEach(a => { parts.push(a); composerParts.push(a); });
     }
     const ragaId = t.raga_id || (comp && comp.raga_id);
     const raga = ragaId ? ragas.find(r => r.id === ragaId) : null;
@@ -288,6 +310,7 @@ function normText(s) {
     if (comp) {
       parts.push(comp.title, comp.id);
       compParts.push(comp.title, comp.id);
+      (comp.aliases || []).forEach(a => { parts.push(a); compParts.push(a); });
     } else if (t.composition_id) {
       compParts.push(t.composition_id);
     }

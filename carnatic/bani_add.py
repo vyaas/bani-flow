@@ -201,11 +201,12 @@ def _process_ragas(
 
         elif op == "append":
             # ADR-115: append a value onto a raga array field (e.g. hindustani_equivalents).
+            # ADR-210: aliases append (UI uses array:"aliases").
             raga_id = r.get("id")
-            field   = r.get("field")
+            field   = r.get("field") or r.get("array")
             value   = r.get("value")
             if not raga_id or not field:
-                print(f"  ERROR  raga append missing 'id' or 'field': {r}")
+                print(f"  ERROR  raga append missing 'id' or 'field'/'array': {r}")
                 errors += 1
                 continue
             if field == "hindustani_equivalents":
@@ -215,8 +216,13 @@ def _process_ragas(
                     her_id=value,
                     ragas_path=ragas_path,
                 )
+            elif field == "aliases":
+                result = writer.add_alias(
+                    entity_type="raga", entity_id=raga_id, alias=value,
+                    compositions_path=comp_path, ragas_path=ragas_path,
+                )
             else:
-                print(f"  ERROR  raga append: unsupported field '{field}'. Supported: hindustani_equivalents")
+                print(f"  ERROR  raga append: unsupported field '{field}'. Supported: hindustani_equivalents, aliases")
                 errors += 1
                 continue
 
@@ -345,6 +351,20 @@ def _process_musicians(
             if not musician_id or not array_sel:
                 print(f"  ERROR  musician append missing 'id' or 'array': {m}")
                 errors += 1
+                continue
+
+            if array_sel == "aliases":
+                alias_vals = value if isinstance(value, list) else [value]
+                result = None
+                for av in alias_vals:
+                    result = writer.add_alias(
+                        entity_type="musician", entity_id=musician_id, alias=str(av),
+                        musicians_path=musicians_path,
+                    )
+                    _print_result(result)
+                    if result.ok:        added   += 1
+                    elif result.skipped: skipped += 1
+                    else:                errors  += 1
                 continue
 
             if array_sel == "youtube":
@@ -539,9 +559,11 @@ def _process_musicians(
             instrument=m.get("instrument", "vocal"),
             source_url=src.get("url", ""),
             source_label=src.get("label", ""),
+            source_type=src.get("type"),
             born=m.get("born"),
             died=m.get("died"),
             bani=m.get("bani"),
+            aliases=m.get("aliases"),
         )
         _print_result(result)
         if result.ok:       added   += 1
@@ -652,6 +674,27 @@ def _process_compositions(
                 compositions_path=comp_path,
             )
 
+        elif op == "append":
+            comp_id = c.get("id")
+            array_sel = c.get("array") or c.get("field")
+            value = c.get("value")
+            if not comp_id or array_sel != "aliases":
+                print(f"  ERROR  composition append: unsupported array/field {array_sel!r}")
+                errors += 1
+                continue
+            alias_vals = value if isinstance(value, list) else [value]
+            result = None
+            for av in alias_vals:
+                result = writer.add_alias(
+                    entity_type="composition", entity_id=comp_id, alias=str(av),
+                    compositions_path=comp_path,
+                )
+                _print_result(result)
+                if result.ok:        added   += 1
+                elif result.skipped: skipped += 1
+                else:                errors  += 1
+            continue
+
         elif op == "create":
             if not c.get("id") or not c.get("title"):
                 print(f"  ERROR  composition missing 'id' or 'title': {c}")
@@ -666,14 +709,16 @@ def _process_compositions(
                 raga_id=c.get("raga_id", ""),
                 tala=c.get("tala"),
                 language=c.get("language"),
+                aliases=c.get("aliases"),
                 source_url=src.get("url"),
                 source_label=src.get("label"),
+                source_type=src.get("type"),
                 notes=c.get("notes"),
                 ragas_path=ragas_path,
             )
 
         else:
-            print(f"  ERROR  composition item has unknown op '{op}'. Known ops: create, patch, annotate.")
+            print(f"  ERROR  composition item has unknown op '{op}'. Known ops: create, patch, append, annotate.")
             errors += 1
             continue
 
