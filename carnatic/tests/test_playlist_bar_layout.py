@@ -198,17 +198,18 @@ def test_empty_playlist_bar_is_hidden_not_faded():
     assert "opacity" not in block, "the old faded-empty state is retired"
 
 
-def test_desktop_bar_surface_toggles_the_video_without_stealing_controls():
-    """ADR-204: a press on a non-control part of the desktop Playlist Bar
-    toggles the docked video through the ADR-186 primitive. Controls and chips
-    keep their own actions, and mobile keeps its bottom-sheet pair."""
+def test_bar_surface_toggles_the_video_without_stealing_controls():
+    """ADR-204 / ADR-207: a press on a non-control part of the Playlist Bar
+    toggles the docked video through the ADR-186 primitive on desktop AND
+    mobile (the mobile video is an extension of the bar). Controls and chips
+    keep their own actions."""
     mp = (PROJECT_ROOT / "carnatic" / "render" / "templates" / "media_player.js").read_text(
         encoding="utf-8"
     )
     assert "bar.addEventListener('click', _onPlaylistBarClick)" in mp
     start = mp.index("function _onPlaylistBarClick(e)")
     body = mp[start:start + 500]
-    assert "_isMobilePlayer()" in body, "the whole-bar toggle is desktop-only"
+    assert "_isMobilePlayer()" not in body, "the whole-bar toggle is unified across desktop and mobile"
     assert "_isPlaylistBarControl(e.target)" in body, (
         "buttons, chips and the volume slider must not toggle the video"
     )

@@ -5048,23 +5048,53 @@
     .media-player.mini .mp-resize,
     .media-player.mini .mp-full-handle { display: none; }
 
-    /* ── Full player: bottom sheet with iframe ── */
+    /* ── Full player: video docked directly under the Playlist Bar ──
+       ADR-207: the mobile player mirrors the desktop docked player — same
+       width as the bar, attached to its bottom edge, natural 16:9 video.
+       `--playlist-ui-bottom` is the bar's published bottom edge. */
     .media-player.full-mobile {
-      left: 0; right: 0; width: 100%;
-      bottom: calc(56px + env(safe-area-inset-bottom, 0px));
-      height: calc(50vh - 56px);
+      left: 8px; right: 8px; width: auto; min-width: 0;
+      top: max(var(--chrome-top), var(--playlist-ui-bottom, 0px)) !important;
+      bottom: auto;
+      height: auto;
+      max-height: calc(100vh - max(var(--chrome-top), var(--playlist-ui-bottom, 0px)) - 64px);
       transform: none;
-      transition: height 0.2s ease-out;   /* ADR-161: grow upward when tracklist opens */
-      border-radius: 16px 16px 0 0;
+      transition: none;
+      border-radius: 0 0 12px 12px;
+      border-top: none;
       z-index: 205; /* ADR-043: above drawers (200), below tab bar (210) */
-      overflow: hidden;
-      box-shadow: 0 -4px 24px rgba(0,0,0,0.35);
-      /* ADR-051: flex column so footer stays visible below the video */
+      overflow-x: hidden;
+      overflow-y: auto;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.45);
       display: flex;
       flex-direction: column;
     }
+    /* The bar and the attached player read as one card: square the seam. */
+    body:has(.media-player.full-mobile) #playlist-bar {
+      border-bottom-left-radius: 0;
+      border-bottom-right-radius: 0;
+      box-shadow: none;
+    }
     .media-player.full-mobile .mp-mini-strip { display: none; }
-    .media-player.full-mobile .mp-full-handle { display: flex; flex-shrink: 0; }
+    /* The drag handle is retired with the bottom sheet; the top-right chevron
+       is the minimize affordance now (ADR-207). */
+    .media-player.full-mobile .mp-full-handle { display: none; }
+    /* ADR-207: desktop-parity minimize + close cluster, top-right over video.
+       order/z-index keep it above the in-flow video (and its operator rail). */
+    .media-player.full-mobile .mp-player-controls { padding: 6px; order: 4; z-index: 6; }
+    .media-player.full-mobile .mp-player-controls button {
+      width: 44px; height: 44px; min-width: 44px; min-height: 44px;
+      padding: 13px;
+    }
+    .media-player.full-mobile .mp-player-controls button svg {
+      width: 18px; height: 18px;
+    }
+    /* The desktop operator rail sits bottom-right, which collides with the
+       top-right controls on a short 16:9 phone video. Move it to the top-left
+       corner; external-play · copy · permalink stay reachable and separate. */
+    .media-player.full-mobile .mp-player-ops {
+      right: auto; left: 6px; top: 6px; bottom: auto;
+    }
     /* ADR-168: two-row bar on mobile ─ chips row above, action row below */
     .media-player.full-mobile .mp-bar {
       flex-shrink: 0;
@@ -5125,34 +5155,30 @@
       border-left: 1px solid var(--border-strong);
       padding-left: 12px;
     }
-    /* ADR-051: video fills remaining height; override JS-set padding-top */
+    /* ADR-207: the video is the extension of the bar — attached directly
+       beneath it at its natural 16:9 ratio (the shared .mp-video-wrap /
+       .mp-has-plyr rules own the sizing, exactly like desktop). */
     .media-player.full-mobile .mp-video-wrap {
-      flex: 1;
-      min-height: 0;
-      padding-top: 0 !important;
+      flex: 0 0 auto;
+      width: 100%;
+      height: auto;
       position: relative;
     }
-    /* ADR-155 M3: on mobile full-screen, Plyr fills the flex video area like the
-       old iframe did (desktop lets Plyr size itself responsively instead). */
-    .media-player.full-mobile .mp-video-wrap.mp-has-plyr .plyr {
-      position: absolute; top: 0; left: 0; width: 100%; height: 100%;
-    }
-    /* ADR-161: tracklist is in-flow between the bar and the video (not an
-       overlay), so opening it pushes the video down instead of covering it.
-       The bottom-anchored sheet grows upward (.mp-tl-expanded) to make room. */
-    .media-player.full-mobile .mp-full-handle { order: 0; }
+    /* ADR-207: bar → video → tracklist. The video hangs off the bar; an open
+       tracklist sits below the video instead of between bar and video. */
     .media-player.full-mobile .mp-bar          { order: 1; }
-    .media-player.full-mobile .mp-tracklist    { order: 2; }
-    .media-player.full-mobile .mp-queue        { order: 2; }
-    .media-player.full-mobile .mp-video-wrap   { order: 3; }
+    .media-player.full-mobile .mp-video-wrap   { order: 2; }
+    .media-player.full-mobile .mp-tracklist    { order: 3; }
+    .media-player.full-mobile .mp-queue        { order: 3; }
     .media-player.full-mobile .mp-tracklist {
       display: none;
       position: static;
       flex-shrink: 0;
-      max-height: 55%;
+      max-height: 45vh;
       overflow-y: auto;
       background: var(--bg-panel);
-      border-bottom: 1px solid var(--border-strong);
+      border-top: 1px solid var(--border-strong);
+      border-bottom: none;
     }
     .media-player.full-mobile .mp-tracklist.mp-tracklist-open { display: block; }
     /* ADR-162: the queue panel is in-flow on mobile too (pushes the video down),
@@ -5162,9 +5188,8 @@
       border-radius: 0; box-shadow: none;
       border-left: none; border-right: none; border-top: none;
     }
-    /* Grow the sheet upward when the tracklist opens. The queue panel is no
-       longer part of the player (ADR-195: it is a modal), so it is gone here. */
-    .media-player.full-mobile.mp-tl-expanded { height: calc(85vh - 56px); }
+    /* ADR-207: the sheet height is content-driven now (no bottom-anchor to
+       grow upward from); mp-tl-expanded no longer forces a fixed height. */
     /* No tracks → tracklist is empty; keep hidden regardless of class */
     .media-player.full-mobile .mp-tracklist:empty { display: none !important; }
     .media-player.full-mobile .mp-footer { flex-shrink: 0; }

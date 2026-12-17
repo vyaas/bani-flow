@@ -929,6 +929,9 @@ function _snapPlayerIfNearBar(el) {
 // players (sruti/tanpura, `namedPlayerRegistry`) are also nudged but never
 // re-docked — they keep their own anchor placement.
 function _repositionPlayers() {
+  // Keep the published Playlist Bar bottom current on both desktop and mobile
+  // (mobile docks the video directly under it; ADR-207).
+  _syncViewTopInset();
   if (window.innerWidth <= 768) return;   // floating geometry is desktop-only
   const parent = document.getElementById('main');
   if (!parent) return;
@@ -2969,7 +2972,7 @@ function _pbStopCurrent() {
     if (inst.controller) inst.controller.destroy();
     if (inst._isMobileSingleton) {
       if (_mobilePlayer) {
-        _mobilePlayer.el.style.display = 'none';
+        _collapseMobilePlayer(false);
         _mobilePlayer.controller = null;
       }
     } else if (inst.el) {
@@ -3217,11 +3220,11 @@ function _renderPlaylistBar() {
   if (typeof window.refitViewWindow === 'function') window.refitViewWindow();
 }
 
-// ADR-204: on desktop the Playlist Bar itself is a video show/hide toggle. A
-// press on any non-control region (background, transport gap)
-// toggles the docked video, so the bar becomes a large, always-reachable hit
-// target next to the film-strip button. Controls, chips and the volume slider
-// keep their own actions; mobile keeps its bottom-sheet expand/collapse pair.
+// ADR-204 / ADR-207: the Playlist Bar itself is a video show/hide toggle on
+// desktop AND mobile. A press on any non-control region (background, transport
+// gap) toggles the docked video, so the bar becomes a large, always-reachable
+// hit target next to the film-strip button. Controls, chips and the volume
+// slider keep their own actions.
 function _isPlaylistBarControl(target) {
   if (!target || !target.closest) return false;
   return !!target.closest(
@@ -3230,7 +3233,6 @@ function _isPlaylistBarControl(target) {
 }
 
 function _onPlaylistBarClick(e) {
-  if (_isMobilePlayer()) return;
   if (_isPlaylistBarControl(e.target)) return;
   if (!MediaQueue.active || !_currentPlayerInst()) return;
   _toggleVideoVisibility();
@@ -5563,11 +5565,38 @@ function _createMobilePlayer() {
   tracklistDiv.className = 'mp-tracklist';
   el.appendChild(tracklistDiv);
 
+  // ── ADR-207: desktop-parity window controls (minimize · close) ────────────
+  // The mobile video is an extension of the Playlist Bar (docked under it),
+  // so it carries the same top-right title-bar pair as the desktop player.
+  const controls = document.createElement('div');
+  controls.className = 'mp-player-controls';
+  const ctlMinBtn = document.createElement('button');
+  ctlMinBtn.type = 'button'; ctlMinBtn.className = 'mp-player-min';
+  ctlMinBtn.title = 'Minimize'; ctlMinBtn.setAttribute('aria-label', 'Minimize');
+  ctlMinBtn.innerHTML = _ICON_PLAYER_MIN;
+  ctlMinBtn.addEventListener('click', e => {
+    e.stopPropagation();
+    _collapseMobilePlayer(false);
+    _refreshQueuePanels();
+  });
+  const ctlCloseBtn = document.createElement('button');
+  ctlCloseBtn.type = 'button'; ctlCloseBtn.className = 'mp-player-close';
+  ctlCloseBtn.title = 'Close player'; ctlCloseBtn.setAttribute('aria-label', 'Close player');
+  ctlCloseBtn.innerHTML = _ICON_PLAYER_CLOSE;
+  ctlCloseBtn.addEventListener('click', e => {
+    e.stopPropagation();
+    _pbStopCurrent();
+  });
+  controls.appendChild(ctlMinBtn);
+  controls.appendChild(ctlCloseBtn);
+  el.appendChild(controls);
+
   // Append to body (fixed positioning, not inside #main)
   document.body.appendChild(el);
 
   const mp = {
     el, strip, bar, videoWrap, tracklistDiv, tracklistEl: tracklistDiv, handle,
+    controls,
     miniTitle: titleSpan,
     miniExpand: expandBtn,
     miniClose: closeBtn,
@@ -5712,6 +5741,9 @@ function _openMobilePlayer(mediaArg, trackLabel, artistName, startSeconds, conce
   // row; show/hide is driven by that row. Utility players keep their bar.
   const isContent = !!(meta && meta.isQueueItem);
   mp.el.classList.toggle('bare', isContent);
+  // ADR-207: the desktop-parity top-right controls belong to the bare content
+  // player; utility players keep their own bar's minimize/close.
+  if (mp.controls) mp.controls.style.display = isContent ? 'flex' : 'none';
   mp.bar.innerHTML = '';
   if (!isContent) {
     const fullBar = buildPlayerBar(media, artistName, concertTitle || trackLabel, trackLabel,
@@ -5812,7 +5844,9 @@ function _openMobilePlayer(mediaArg, trackLabel, artistName, startSeconds, conce
   // ── Mount media (ADR-155: Plyr via mountPlayer; iframe fallback inside) ───
   mp.videoWrap.innerHTML = '';
   mp.videoWrap.classList.remove('mp-has-plyr');   // mountPlayer re-adds it for Plyr
-  mp.videoWrap.style.paddingTop = '56.25%';
+  // ADR-207: the video now sits in-flow under the Playlist Bar at its natural
+  // 16:9 ratio, so let the shared .mp-video-wrap / .mp-has-plyr rules own it.
+  mp.videoWrap.style.paddingTop = '';
   mp.videoWrap.style.height = '';
   const controller = mountPlayer(mp.videoWrap, media, startSeconds, markerPointsFromTracks(mp.tracks));
   mp.controller = controller;

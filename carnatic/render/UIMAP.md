@@ -453,8 +453,9 @@ recordings leaf card).
 **DOM:** players are **dynamically created** — no static root. Desktop: fixed,
 docked `.media-player` (spawned at `nextSpawnPosition()`, z-order via
 `bringToFront`/`topZ`; ADR-183: not draggable or resizable). Mobile:
-bottom-sheet `.media-player.full-mobile`
-(the ADR-043 `.mini` strip is **retired** — ADR-175). Chrome: bar
+docked `.media-player.full-mobile` — an extension of the Playlist Bar,
+attached directly under it with the same top-right `.mp-player-controls`
+(ADR-207; the ADR-043 `.mini` strip is **retired** — ADR-175). Chrome: bar
 (`buildPlayerBar`), chip rail (`buildPlayerRail`), tracklist (`.mp-tracklist`,
 opens upward `bottom:100%`), the Playlist Editor modal
 (`.mp-queue.playlist-editor`, hosted by `#help-dialog` — ADR-195), video wrap
@@ -626,8 +627,10 @@ an 18px `currentColor` glyph on a 4px-radius hit target, accent hover
 (`--accent` chip, `--bg-deep` glyph). The external-play button is the vendored
 Plyr sprite's own `#plyr-logo-youtube` symbol (`_ICON_PLAYER_WATCH`), so the
 overlay is literally part of the player's icon set. The same operator rail is
-built on the mobile sheet (`_openMobilePlayer`), so external-play / copy /
-permalink are present there too. On a fine pointer it is hover-revealed
+built on the mobile player (`_openMobilePlayer`), so external-play / copy /
+permalink are present there too; ADR-207 moves it to the video's **top-left**
+on mobile so it clears the top-right minimize/close controls. On a fine pointer
+it is hover-revealed
 (YouTube-style) and also shown on `:focus-within`; touch/coarse pointers keep
 it visible. The window's own minimize/close stay in `.mp-player-controls`
 grouped at the **top-right** (minimize · close, the usual OS title-bar pair;
@@ -644,15 +647,28 @@ expand/collapse pair, then `_refreshQueuePanels()` re-renders both faces. Presse
 (`aria-pressed="true"`) = video shown; the icon is the `.mp-video-toggle` film
 strip, `.mp-toggle-btn` supplies the depressed state (ADR-161).
 
-**ADR-204: the bar is a large video toggle.** On desktop a press anywhere on
-`#playlist-bar` that is not a control (button, range input, link, chip) calls
-the same `_toggleVideoVisibility()` primitive, so the whole bar is the
-show/hide hit target — useful for clearing the video to read behind it and
-restoring it without finding the film-strip button. `_onPlaylistBarClick`
-ignores `_isMobilePlayer()` (the mobile sheet owns its expand/collapse pair)
-and controls keep their own handlers. The bar's `cursor: pointer` signals the
-non-control surface; accessible activation remains the `#pb-video-toggle`
-button.
+**ADR-204 / ADR-207: the bar is a large video toggle.** On desktop and mobile
+a press anywhere on `#playlist-bar` that is not a control (button, range input,
+link, chip) calls the same `_toggleVideoVisibility()` primitive, so the whole
+bar is the show/hide hit target — useful for clearing the video to read behind
+it and restoring it without finding the film-strip button. `_onPlaylistBarClick`
+applies on both platforms; controls keep their own handlers. The bar's
+`cursor: pointer` signals the non-control surface; accessible activation
+remains the `#pb-video-toggle` button.
+
+**ADR-207: the mobile video is docked to the Playlist Bar.** The mobile
+`.media-player.full-mobile` is no longer a bottom sheet: it mirrors ADR-183's
+desktop docked player. CSS anchors it directly below `#playlist-bar` via
+`top: max(var(--chrome-top), var(--playlist-ui-bottom, 0px))`, matches the
+bar's 8px side insets, squares both facing corners (`body:has(.media-player.full-mobile) #playlist-bar`), and lets the video
+take its natural 16:9 height through the shared `.mp-video-wrap` /
+`.mp-has-plyr` rules instead of flex-filling a fixed sheet. Flow order is
+bar → video → tracklist; the `.mp-full-handle` drag handle is retired. The
+desktop-parity `.mp-player-controls` cluster (minimize chevron `_ICON_PLAYER_MIN`,
+close ✕ `_ICON_PLAYER_CLOSE`) is built in `_createMobilePlayer` for content
+players: the chevron calls `_collapseMobilePlayer(false)` (minimize to the
+Playlist Bar, audio continues) and the ✕ calls `_pbStopCurrent()`. Maximize is
+the bar's `#pb-video-toggle` or a non-control bar press.
 
 **Owns:** `media_player.js` (~4740 ln) + `media_providers.js` (provider
 registry: `parseMediaUrl`, `mediaKey`, `embedSource`, `resolveMedia` — ADR-154)
@@ -712,7 +728,8 @@ registry: `parseMediaUrl`, `mediaKey`, `embedSource`, `resolveMedia` — ADR-154
   (now-playing raga/comp chips), `buildPlayerTrackList(...)`.
 - Mobile: `_openMobilePlayer`, `_expandMobilePlayer`,
   `window._collapseMobilePlayer`, `showMiniPlayer`/`hideMiniPlayer`,
-  `_swipeMobileTrack(direction)`.
+  `_swipeMobileTrack(direction)`; ADR-207 builds the docked video and its
+  `.mp-player-controls` cluster in `_createMobilePlayer`.
 
 **State globals:** `MediaQueue` (above); spawn/z state `nextSpawnPosition()`,
 `topZ`; per-instance `instance.mediaKey`.
@@ -770,7 +787,9 @@ lines — meta + actions groups, chips scroll, mobile current wraps), 198 (panel
 searches retired; nav/add move into the content-filter command row), 200
 (mobile chrome line — drawers and the Playlist Bar ride the search bar's bottom
 edge; a drawer covers the bar; the canvas still clears a live bar), 205
-(compact search rows + scrollbar on inquiry).
+(compact search rows + scrollbar on inquiry), 207 (mobile docked video —
+attached under the Playlist Bar with desktop-parity minimize/close controls and
+the whole-bar toggle).
 AUDITs: 013 (chip pencil
 leak), 014 (player-source coupling), 015 (mute click-pause), 016 (playlist
 overlay), 018 (concert queue end boundary), 019 (trail end-seconds).
