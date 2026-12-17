@@ -177,6 +177,9 @@ CLAIMS: dict[str, list[str]] = {
         "function _getIndex", "function _entryFromPerf", "function _entryFromTrack",
         "window.TrackIndex",
         "getElementById('track-search-input')",
+        # §5 — ADR-208 intent-ordered row chips + composer chip
+        "function _intentOrder", "function _buildSearchRowChips",
+        "function _buildComposerResultChip",
     ],
     "radio.js": [
         # §5 — ADR-206 radio mode (queue half)

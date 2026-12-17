@@ -21,6 +21,19 @@ function normText(s) {
   let _items = [];
   let _lastQuery = '';
 
+  // ADR-208: role-scoped match surfaces drive the result-row chip order. They
+  // deliberately live outside the public TrackIndex entry shape (WeakMap keyed
+  // by entry) so radio determinism and the entry contract stay unchanged.
+  const ROLE_ORDER = {
+    musician:    ['musician', 'raga', 'composition', 'composer'],
+    raga:        ['raga', 'composition', 'composer', 'musician'],
+    composition: ['composition', 'raga', 'composer', 'musician'],
+    composer:    ['composer', 'composition', 'raga', 'musician'],
+    default:     ['musician', 'raga', 'composition', 'composer'],
+  };
+  const SEARCH_ROLES = ['musician', 'raga', 'composition', 'composer'];
+  const _roleSurfaces = new WeakMap();
+
   // Resolve a musician/composer id to its display label (cy first, then elements).
   function _labelFor(id) {
     if (!id) return '';
@@ -29,6 +42,17 @@ function normText(s) {
       if (n) return n.data('label') || '';
     }
     return String(id).replace(/_/g, ' ');
+  }
+
+  // ADR-208: the composers lookup is the canonical composer name; fall back to
+  // the musician label when the composer is not in that list.
+  function _composerName(id) {
+    if (!id) return '';
+    if (typeof composers !== 'undefined') {
+      const c = composers.find(x => x.id === id);
+      if (c && c.name) return c.name;
+    }
+    return _labelFor(id) || String(id).replace(/_/g, ' ');
   }
 
   // The ordered chapter list of a recording (for queue-advance boundaries).
@@ -79,6 +103,13 @@ function normText(s) {
       ph.split(' ').forEach(w => { if (w) words.add(w); });
     });
     return { words: Array.from(words), phrases: Array.from(phrases) };
+  }
+
+  // ADR-208: build the four role-scoped matching surfaces for one entry.
+  function _makeRoleFields(raw) {
+    const out = {};
+    SEARCH_ROLES.forEach(role => { out[role] = _makeMatch(raw[role] || []); });
+    return out;
   }
 
   // A recording performance → MediaQueue item (same shape the panels enqueue).
@@ -158,22 +189,50 @@ function normText(s) {
     const tracks = _recTracks(ref.recording_id);
     const parts = [ref.display_title, ref.subject, ref.title, ref.short_title,
                    ref.tala, ref.date];
+    const musicianParts = [];
     (ref.performers || []).forEach(p => {
-      if (p.musician_id) parts.push(p.musician_id, _labelFor(p.musician_id));
-      if (p.unmatched_name) parts.push(p.unmatched_name);
+      if (p.musician_id) {
+        const label = _labelFor(p.musician_id);
+        parts.push(p.musician_id, label);
+        musicianParts.push(p.musician_id, label);
+      }
+      if (p.unmatched_name) {
+        parts.push(p.unmatched_name);
+        musicianParts.push(p.unmatched_name);
+      }
     });
     const comp = ref.composition_id
       ? compositions.find(c => c.id === ref.composition_id) : null;
     const composerId = ref.composer_id || (comp && comp.composer_id);
-    if (composerId) parts.push(composerId, _labelFor(composerId));
+    const composerParts = [];
+    if (composerId) {
+      const label = _labelFor(composerId);
+      const name = _composerName(composerId);
+      parts.push(composerId, label);
+      composerParts.push(composerId, label, name);
+    }
     const ragaId = ref.raga_id || (comp && comp.raga_id);
     const raga = ragaId ? ragas.find(r => r.id === ragaId) : null;
-    if (raga) { parts.push(raga.name, raga.id); (raga.aliases || []).forEach(a => parts.push(a)); }
-    if (comp) parts.push(comp.title, comp.id);
+    const ragaParts = [];
+    if (raga) {
+      parts.push(raga.name, raga.id);
+      ragaParts.push(raga.name, raga.id);
+      (raga.aliases || []).forEach(a => { parts.push(a); ragaParts.push(a); });
+    } else if (ragaId) {
+      ragaParts.push(ragaId);
+    }
+    const compParts = [];
+    if (comp) {
+      parts.push(comp.title, comp.id);
+      compParts.push(comp.title, comp.id);
+    } else if (ref.composition_id) {
+      compParts.push(ref.composition_id);
+    }
+    if (ref.composition_id && ref.display_title) compParts.push(ref.display_title);
     const m = _makeMatch(parts);
     const item = _itemFromPerf(ref, tracks);
     const lead = _leadPerformer(ref);
-    return {
+    const entry = {
       words: m.words, phrases: m.phrases,
       sortDate: ref.date || '', sortTitle: ref.title || '', sortOffset: ref.offset_seconds || 0,
       item,
@@ -181,33 +240,75 @@ function normText(s) {
         (ref.performers || []).map(p => p.musician_id), ragaId,
         ref.composition_id, composerId, 'rec:' + ref.recording_id),
     };
+    _roleSurfaces.set(entry, _makeRoleFields({
+      musician: musicianParts,
+      raga: ragaParts,
+      composition: compParts,
+      composer: composerParts,
+    }));
+    return entry;
   }
 
   function _entryFromTrack(t, hostId) {
     const hostLabel = _labelFor(hostId);
     const parts = [t.label, t.year, t.version, t.tala, hostId, hostLabel];
+    const musicianParts = [hostId, hostLabel];
     (t.performers || []).forEach(p => {
-      if (p.musician_id) parts.push(p.musician_id, _labelFor(p.musician_id));
-      if (p.unmatched_name) parts.push(p.unmatched_name);
+      if (p.musician_id) {
+        const label = _labelFor(p.musician_id);
+        parts.push(p.musician_id, label);
+        musicianParts.push(p.musician_id, label);
+      }
+      if (p.unmatched_name) {
+        parts.push(p.unmatched_name);
+        musicianParts.push(p.unmatched_name);
+      }
     });
     const comp = t.composition_id
       ? compositions.find(c => c.id === t.composition_id) : null;
-    const composerId = comp && comp.composer_id;
-    if (composerId) parts.push(composerId, _labelFor(composerId));
+    const composerId = t.composer_id || (comp && comp.composer_id);
+    const composerParts = [];
+    if (composerId) {
+      const label = _labelFor(composerId);
+      const name = _composerName(composerId);
+      parts.push(composerId, label);
+      composerParts.push(composerId, label, name);
+    }
     const ragaId = t.raga_id || (comp && comp.raga_id);
     const raga = ragaId ? ragas.find(r => r.id === ragaId) : null;
-    if (raga) { parts.push(raga.name, raga.id); (raga.aliases || []).forEach(a => parts.push(a)); }
-    if (comp) parts.push(comp.title, comp.id);
+    const ragaParts = [];
+    if (raga) {
+      parts.push(raga.name, raga.id);
+      ragaParts.push(raga.name, raga.id);
+      (raga.aliases || []).forEach(a => { parts.push(a); ragaParts.push(a); });
+    } else if (ragaId) {
+      ragaParts.push(ragaId);
+    }
+    const compParts = [];
+    if (comp) {
+      parts.push(comp.title, comp.id);
+      compParts.push(comp.title, comp.id);
+    } else if (t.composition_id) {
+      compParts.push(t.composition_id);
+    }
+    if (t.composition_id && t.label) compParts.push(t.label);
     const m = _makeMatch(parts);
     const item = _itemFromTrack(t, hostId, comp, ragaId, hostLabel);
     const mk = t.media_key || (typeof mediaKey === 'function' ? mediaKey(t.media) : '');
-    return {
+    const entry = {
       words: m.words, phrases: m.phrases,
       sortDate: t.year ? String(t.year) : '', sortTitle: t.label || '', sortOffset: 0,
       item,
       facets: _makeFacets(item, hostId, (t.performers || []).map(p => p.musician_id),
         ragaId, t.composition_id, composerId, 'vid:' + mk),
     };
+    _roleSurfaces.set(entry, _makeRoleFields({
+      musician: musicianParts,
+      raga: ragaParts,
+      composition: compParts,
+      composer: composerParts,
+    }));
+    return entry;
   }
 
   function _getIndex() {
@@ -251,7 +352,7 @@ function normText(s) {
     get(i)    { return _getIndex()[i]; },
   };
 
-  function _search(q) {
+  function _matchEntries(q) {
     const tokens = _normWords(q);
     if (!tokens.length) return [];
     const qp = tokens.join(' ');
@@ -289,7 +390,80 @@ function normText(s) {
       if (ta !== tb) return ta.localeCompare(tb);
       return a.entry.sortOffset - b.entry.sortOffset;
     });
-    return matches.slice(0, 80).map(m => m.entry.item);
+    return matches.slice(0, 80).map(m => m.entry);
+  }
+
+  function _search(q) {
+    return _matchEntries(q).map(entry => entry.item);
+  }
+
+  // ADR-208: classify the query against the matched entries' role surfaces and
+  // return the chip order for this render. Exact phrase beats phrase-prefix
+  // beats token-prefix; matched roles lead, then the primary template fills.
+  function _intentOrder(q, entries) {
+    const tokens = _normWords(q);
+    if (!tokens.length || !entries.length) return ROLE_ORDER.default.slice();
+    const qp = tokens.join(' ');
+    const stats = {};
+    SEARCH_ROLES.forEach(role => {
+      stats[role] = { exact: 0, prefix: 0, tokens: 0, first: Infinity, mask: new Set() };
+    });
+    entries.forEach(entry => {
+      const fields = _roleSurfaces.get(entry);
+      if (!fields) return;
+      SEARCH_ROLES.forEach(role => {
+        const field = fields[role];
+        if (!field) return;
+        const st = stats[role];
+        let exact = false, prefix = false;
+        for (let p = 0; p < field.phrases.length; p++) {
+          const ph = field.phrases[p];
+          if (ph === qp) { exact = true; break; }
+          if (ph.startsWith(qp)) prefix = true;
+        }
+        if (exact) st.exact++;
+        else if (prefix) st.prefix++;
+        for (let j = 0; j < tokens.length; j++) {
+          const tok = tokens[j];
+          let hit = false;
+          for (let w = 0; w < field.words.length; w++) {
+            if (field.words[w].startsWith(tok)) { hit = true; break; }
+          }
+          if (hit) {
+            st.tokens++;
+            st.mask.add(j);
+            if (j < st.first) st.first = j;
+          }
+        }
+      });
+    });
+    const score = st => st.exact * 10000 + st.prefix * 100 + st.tokens;
+    const ranked = SEARCH_ROLES.slice().sort((a, b) => {
+      const sa = score(stats[a]), sb = score(stats[b]);
+      if (sa !== sb) return sb - sa;
+      if (stats[a].first !== stats[b].first) return stats[a].first - stats[b].first;
+      return ROLE_ORDER.default.indexOf(a) - ROLE_ORDER.default.indexOf(b);
+    });
+    const matched = ranked.filter(role => score(stats[role]) > 0);
+    if (!matched.length) return ROLE_ORDER.default.slice();
+    const primary = matched[0];
+    const primaryMask = stats[primary].mask;
+    // ADR-208: promote only roles that explain a query token the primary role
+    // does not cover. Incidental word matches inside a stronger entity query
+    // (e.g. a composition containing "krishna" for "TM Krishna") must not
+    // jump ahead of the primary role's template.
+    const order = [primary];
+    matched.forEach(role => {
+      if (role === primary) return;
+      const mask = stats[role].mask;
+      let uncovered = false;
+      mask.forEach(j => { if (!primaryMask.has(j)) uncovered = true; });
+      if (uncovered) order.push(role);
+    });
+    ROLE_ORDER[primary].forEach(role => {
+      if (order.indexOf(role) < 0) order.push(role);
+    });
+    return order;
   }
 
   function _setActive(i) {
@@ -318,9 +492,63 @@ function normText(s) {
     input.blur();
   }
 
+  // ADR-208: composer chip falls back to the resolved composer name if the
+  // shared composers lookup has not registered the id.
+  function _buildComposerResultChip(compositionId, composerId) {
+    if (!composerId) return null;
+    if (typeof buildComposerChip === 'function') {
+      const chip = buildComposerChip(compositionId || null, composerId);
+      if (chip) return chip;
+    }
+    const name = _composerName(composerId);
+    if (!name) return null;
+    const chip = document.createElement('span');
+    chip.className = 'composer-chip';
+    chip.textContent = name;
+    chip.title = name;
+    if (typeof applyChipRole === 'function') applyChipRole(chip, 'entity', 'musician', composerId);
+    return chip;
+  }
+
+  function _buildSearchRowChips(item, entry, order) {
+    const base = item.meta || {};
+    const facets = (entry && entry.facets) || {};
+    const ragaId = base.ragaId || facets.ragaId || null;
+    const compId = base.compositionId || facets.compositionId || null;
+    const composerId = facets.composerId || base.composerId || null;
+    let ragaChip = null, compChip = null;
+    if (typeof _buildSubjectChips === 'function') {
+      if (ragaId) ragaChip = _buildSubjectChips({ raga_ids: [ragaId] })[0] || null;
+      if (compId) compChip = _buildSubjectChips({ composition_ids: [compId] })[0] || null;
+    }
+    const byRole = {
+      musician: (typeof _buildMusicianChipForFooter === 'function')
+        ? _buildMusicianChipForFooter(base.nodeId || null, item.artistName || null) : null,
+      raga: ragaChip,
+      composition: compChip,
+      composer: _buildComposerResultChip(compId, composerId),
+    };
+    const orderList = (order && order.length) ? order : ROLE_ORDER.default;
+    const frag = document.createDocumentFragment();
+    orderList.forEach(role => {
+      const chip = byRole[role];
+      if (chip) frag.appendChild(chip);
+    });
+    const label = item.label || '';
+    if (!compId && !ragaChip && label) {
+      const lbl = document.createElement('span');
+      lbl.className = 'yt-label-chip';
+      lbl.textContent = label;
+      frag.appendChild(lbl);
+    }
+    return frag;
+  }
+
   function _render(q) {
     _lastQuery = q;
-    _items = _search(q);
+    const entries = _matchEntries(q);
+    _items = entries.map(entry => entry.item);
+    const order = _intentOrder(q, entries);
     dropdown.innerHTML = '';
     _activeIdx = -1;
     if (!_items.length) {
@@ -331,14 +559,15 @@ function normText(s) {
       _open();
       return;
     }
-    _items.forEach((item, i) => {
+    entries.forEach((entry, i) => {
+      const item = entry.item;
       const row = document.createElement('div');
       row.className = 'track-result';
       row.setAttribute('role', 'option');
 
       const chips = document.createElement('div');
       chips.className = 'track-result-chips';
-      chips.appendChild(_buildQueueRowChips(item, null));
+      chips.appendChild(_buildSearchRowChips(item, entry, order));
       row.appendChild(chips);
 
       const play = document.createElement('button');

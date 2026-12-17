@@ -147,6 +147,32 @@ def test_search_rows_have_play_and_enqueue():
     assert "track-result-play" in src and "track-result-enqueue" in src
 
 
+def test_search_rows_order_chips_by_intent_and_show_composer():
+    """ADR-208: role-scoped match surfaces drive an intent-ordered chip strip
+    and every result with a composer shows a composer chip; the shared queue
+    chip helper stays untouched."""
+    src = _search()
+    assert "function _makeRoleFields" in src
+    assert "_roleSurfaces = new WeakMap()" in src, (
+        "role surfaces must stay outside the public TrackIndex entry shape"
+    )
+    assert "function _intentOrder" in src
+    assert "function _buildSearchRowChips" in src
+    assert "function _buildComposerResultChip" in src
+    assert "buildComposerChip" in src
+    assert "facets.composerId" in src
+    assert "_buildQueueRowChips" not in src, (
+        "search rows must not change the shared queue/player chip order"
+    )
+    for order in (
+        "['musician', 'raga', 'composition', 'composer']",
+        "['raga', 'composition', 'composer', 'musician']",
+        "['composition', 'raga', 'composer', 'musician']",
+        "['composer', 'composition', 'raga', 'musician']",
+    ):
+        assert order in src, f"missing intent order {order}"
+
+
 def test_search_rows_are_compact_and_the_scrollbar_waits_for_inquiry():
     """ADR-205: a result row is a compact single line — the play/enqueue pair
     is excluded from the blanket mobile 44px touch floor (its hit area is
@@ -212,6 +238,7 @@ def test_rendered_graph_contains_the_new_surface():
         'id="search-bar"', 'id="track-search-input"', 'id="track-search-dropdown"',
         'id="pb-now-playing"', "function _syncPlayerOps",
         "function _getIndex", "function _entryFromTrack",
+        "function _intentOrder", "function _buildSearchRowChips",
     ):
         assert needle in html, f"rendered graph.html missing {needle!r}"
 

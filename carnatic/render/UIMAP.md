@@ -555,6 +555,16 @@ sized (excluded from the mobile 44px touch floor, with an off-layout hit
 expansion) — and the strip's horizontal scrollbar stays invisible until the
 pointer is over it or it is being thumbed (`.is-scrolling`, set by
 `search.js`).
+**ADR-208:** the row's chip order follows the query intent, classified from
+role-scoped match surfaces (`musician` / `raga` / `composition` / `composer`)
+kept outside the public `TrackIndex` entry shape: musician queries order
+musician → raga → composition → composer; raga queries raga → composition →
+composer → musician; composition queries composition → raga → composer →
+musician; composer queries composer → composition → raga → musician; unrelated
+queries fall back to the default order. `search.js`'s `_buildSearchRowChips`
+emits the present chips in that order (using `_buildComposerResultChip` /
+`buildComposerChip`), so every row with a composer shows a `.composer-chip`.
+The shared `_buildQueueRowChips` and queue/player rows are unchanged.
 `#track-search-dropdown` is scrollable and sits above players (bar `750`,
 search `751`, dropdown `10` inside it). ADR-190: the dropdown anchors to the
 `.search-field` shell (4px below it, same `--search-radius`).
