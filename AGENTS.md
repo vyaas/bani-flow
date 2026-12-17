@@ -38,7 +38,8 @@ Invoke directly (`/skill:bani-librarian`), or with the `$` sigil
 | `/skill:bani-musician-panel` | 🎛️ Musician panel | Changing the right panel, musician header/lineage, recordings list, filters, or sections — map: `carnatic/render/UIMAP.md` §2 |
 | `/skill:bani-graph-view` | 🎛️ Guru-shishya view | Changing the Cytoscape canvas, layouts, filters, labels, or graph interactions — map: `carnatic/render/UIMAP.md` §3 |
 | `/skill:bani-wheel` | 🎛️ Mela-janya view | Changing the raga wheel, its cards/annotations/sync, or app view switching — map: `carnatic/render/UIMAP.md` §4 |
-| `/skill:bani-player` | 🎛️ Media player | Changing player chrome, queue, playlist bar/editor, docking, or grand track search — map: `carnatic/render/UIMAP.md` §5 |
+| `/skill:bani-player` | 🎛️ Media player | Changing player chrome, queue, playlist bar/editor, or docking — map: `carnatic/render/UIMAP.md` §5 |
+| `/skill:bani-search` | 🔍 Grand track search | Changing the top search bar, `search.js` indexing/matching/ranking, result rows, keyboard/dismiss behaviour, the shared `.search-field` shell, or `window.TrackIndex` — map: `carnatic/render/UIMAP.md` §5 (ADR-184/190/198/205) |
 | `/skill:bani-radio` | 📻 Radio mode (ADR-206) | Changing the station model, seeded sampler, Tune in/Keep tuned, radio strip + mobile tab/sheet, wheel dial/needle, graph halo, Shuffle/Re-tune, radio permalinks — and how radio interacts with the wheel, graph and player (map: `carnatic/render/UIMAP.md` grep `ADR-206`, recipe R5) |
 | `/skill:bani-commit` (`/commit` alias) | 🔱 Git closeout | Auditing the worktree, running validation gates, creating a well-formed commit, and pushing safely |
 

@@ -1,14 +1,14 @@
 ---
 name: bani-player
-description: Change the Bani Flow media player and playback surface — desktop/mobile player chrome, now playing, queue, playlist bar/editor, tracklist, docked video, transport, media links, and grand track search. Use whenever the prompt mentions the player, mini player, now playing, queue, playlist, Up Next, playback controls, or MediaQueue; not for graph/wheel rendering or ordinary musician/bani panel layout.
+description: Change the Bani Flow media player and playback surface — desktop/mobile player chrome, now playing, queue, playlist bar/editor, tracklist, docked video, transport, and media links. Use whenever the prompt mentions the player, mini player, now playing, queue, playlist, Up Next, playback controls, or MediaQueue; not for graph/wheel rendering, ordinary musician/bani panel layout, or the grand track search (bani-search).
 ---
 
 # 🎛️ Media Player — Playback Surgeon
 
 Your domain is dynamically created `.media-player` instances, the playlist
 bar/editor, queue, and related playback UI, primarily
-`carnatic/render/templates/media_player.js` (plus `search.js` for grand track
-search). Never edit `.json` data (→ bani-librarian), the Python pipeline
+`carnatic/render/templates/media_player.js`. Grand track search and its shared
+`TrackIndex` live in `search.js` → **bani-search**. Never edit `.json` data (→ bani-librarian), the Python pipeline
 (→ bani-coder), or the derived `carnatic/graph.html`.
 
 ## Resolve before editing

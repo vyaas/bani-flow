@@ -36,7 +36,7 @@ role exists — it keeps the whole feature in one head.
 | Wheel input | `raga_wheel.js` | `Radio.onWheelFacet(kind,val)`, `Radio.onWheelBackground()`, `window.melasForFacet`, `window.renderRadioDial()` (`#radio-dial`), `window.updateRadioNeedle()` (`#radio-needle`) |
 | Graph input | `graph_view.js` | `Radio.onGraphNode(id)`, `Radio.onGraphBackground()`, `Radio.reaches` / `Radio.setReach`, `Radio._changed()` from the era/instrument filters, `window.updateRadioHalo()` (cy class `radio-playing`) |
 | Queue | `media_player.js` | `MediaQueue.addItems(items,{radio:true})`, `shuffle()`, `removeWhere()`, `snapshot()`/`restore()`, `radioOk`; `_renderQueueCmd` (`.mp-queue-cmd`) |
-| Catalogue | `search.js` | `window.TrackIndex` — radio never owns a second catalogue |
+| Catalogue | `search.js` | `window.TrackIndex` — radio never owns a second catalogue; index/facet changes → **bani-search** |
 | Chrome/CSS | `base.html` | `#radio-strip`, `#radio-toggle`, `.radio-body`, `#radio-sheet`, `#tab-radio`; `--radio-strip-h` |
 | Permalink | `permalink.js` | restores the `r` block via `Radio.restore` |
 | Mobile | `mobile.js` | `setPanelState` consults `Radio.suppressesPanels()` (radio on ⇒ selection-driven panel opens are refused) and folds the sheet via `Radio.foldSheet()` |
