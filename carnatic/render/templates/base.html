@@ -1292,57 +1292,6 @@
      strips that used to provide it are gone. Desktop content players only;
      the mobile sheet owns its own overflow. */
   .media-player.bare:not(.full-mobile) { overflow: hidden; }
-  /* ADR-175 / ADR-183: bare content player's own minimize + close — always
-     shown, so the docked video's controls are always reachable. ADR-194: Plyr
-     sits its controls on a gradient; the window controls get the same top
-     gradient so their borderless icons stay legible over any frame. The two
-     window controls are grouped at the TOP-RIGHT (minimize · close), the usual
-     OS title-bar cluster, so open/close reads like a window. */
-  .mp-player-controls {
-    position: absolute; top: 0; left: 0; right: 0; z-index: 5;
-    display: flex; justify-content: flex-end; gap: 4px;
-    padding: 6px;
-    background: linear-gradient(180deg,
-      color-mix(in srgb, var(--bg-deep) 60%, transparent), transparent);
-    pointer-events: none;   /* only the buttons take clicks, not the strip */
-  }
-  /* ADR-194: every player-chrome button (minimize, close, operator rail)
-     speaks Plyr's control language — borderless, an 18px currentColor glyph on
-     a 4px-radius hit target, with the player's accent as the hover chip. */
-  .mp-player-controls button,
-  .mp-player-op {
-    width: 32px; height: 32px; padding: 7px;
-    display: inline-flex; align-items: center; justify-content: center;
-    background: transparent; border: 0; border-radius: 4px;
-    color: var(--fg); cursor: pointer; line-height: 1;
-    transition: background 0.1s ease-in-out, color 0.1s ease-in-out;
-    pointer-events: auto;
-  }
-  .mp-player-controls button svg,
-  .mp-player-op svg {
-    width: 18px; height: 18px; fill: currentColor; display: block; pointer-events: none;
-  }
-  .mp-player-op-share { font-size: 18px; font-weight: 600; }
-  .mp-player-controls button:hover,
-  .mp-player-op:hover {
-    background: var(--accent);
-    color: var(--bg-deep);
-  }
-  /* ADR-194: the operator rail — the sounding row's external-play / copy /
-     permalink actions, stacked vertically at the player's bottom-right edge,
-     just above Plyr's control row. Hidden until the player is hovered (or a
-     child is focused). A subtle scrim keeps the borderless
-     icons legible over video; the buttons themselves stay Plyr-transparent. */
-  .mp-player-ops {
-    position: absolute; right: 8px;
-    bottom: var(--mp-controls-h, 56px);
-    display: none; flex-direction: column; gap: 2px;
-    padding: 4px; border-radius: 8px;
-    background: color-mix(in srgb, var(--bg-deep) 58%, transparent);
-    -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
-    z-index: 5; pointer-events: none;
-  }
-  .mp-player-ops > * { pointer-events: auto; }
   /* ADR-139: clipboard copy button in media player title bar */
   .mp-copy-btn {
     background: none; border: none; color: var(--fg-muted);
@@ -1429,6 +1378,94 @@
     width: 100%;
     --plyr-color-main: var(--accent, #fabd2f);
     --plyr-font-family: inherit;
+  }
+  /* ADR-209: Plyr controls overlays the whole frame. The seek bar spans the
+     full width along the bottom edge; the remaining controls (play, time,
+     mute, vertical volume bar, settings) stack vertically on the right edge;
+     fullscreen sits at the top-right corner. */
+  .mp-video-wrap.mp-has-plyr .plyr .plyr__controls {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 2px;
+    padding: 8px;
+    background:
+      linear-gradient(to left,
+        color-mix(in srgb, var(--bg-deep) 55%, transparent) 0,
+        transparent 150px),
+      linear-gradient(to top,
+        color-mix(in srgb, var(--bg-deep) 50%, transparent) 0,
+        transparent 44px);
+    color: var(--fg);
+    pointer-events: none;
+    text-align: center;
+  }
+  .mp-video-wrap.mp-has-plyr .plyr .plyr__controls > * {
+    pointer-events: auto;
+    margin: 0;
+  }
+  .mp-video-wrap.mp-has-plyr .plyr .plyr__controls .plyr__progress__container {
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    width: auto; max-width: none;
+    flex: none;
+    margin: 0;
+    padding: 0 4px 6px;
+  }
+  .mp-video-wrap.mp-has-plyr .plyr .plyr__controls .plyr__progress {
+    left: 0;
+    margin: 0 6.5px;
+  }
+  .mp-video-wrap.mp-has-plyr .plyr .plyr__controls .plyr__progress input[type=range],
+  .mp-video-wrap.mp-has-plyr .plyr .plyr__controls .plyr__progress__buffer {
+    margin-left: -6.5px;
+    margin-right: -6.5px;
+    width: calc(100% + 13px);
+  }
+  .mp-video-wrap.mp-has-plyr .plyr .plyr__controls [data-plyr="fullscreen"] {
+    position: absolute;
+    top: 8px; right: 8px;
+    background: color-mix(in srgb, var(--bg-deep) 55%, transparent);
+    border-radius: 4px;
+  }
+  .mp-video-wrap.mp-has-plyr .plyr .plyr__controls .plyr__volume {
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 84px;
+    gap: 2px;
+  }
+  .mp-video-wrap.mp-has-plyr .plyr .plyr__controls .plyr__volume input[type=range] {
+    width: 52px;
+    min-width: 0;
+    max-width: none;
+    margin: 0;
+    transform: rotate(-90deg);
+  }
+  @media (max-width: 768px) {
+    /* Short 16:9 phone frame: reserve the top-right fullscreen corner and the
+       bottom seek strip; drop the redundant side play button (play-large and
+       the bar transport still play/pause) and compact the volume bar. */
+    .mp-video-wrap.mp-has-plyr .plyr .plyr__controls {
+      padding: 40px 6px 26px;
+    }
+    .mp-video-wrap.mp-has-plyr .plyr .plyr__controls .plyr__control {
+      min-height: 0;
+    }
+    .mp-video-wrap.mp-has-plyr .plyr .plyr__controls [data-plyr="play"],
+    .mp-video-wrap.mp-has-plyr .plyr .plyr__controls .plyr__time--current {
+      display: none;
+    }
+    .mp-video-wrap.mp-has-plyr .plyr .plyr__controls .plyr__volume {
+      height: 84px;
+    }
+    .mp-video-wrap.mp-has-plyr .plyr .plyr__controls .plyr__volume input[type=range] {
+      width: 40px;
+    }
   }
   /* AUDIT-015 F-02 + ADR-158: transparent gesture layer over the video surface —
      sits above the iframe (z-index 0) and poster (z-index 1) but below the
@@ -3191,29 +3228,6 @@
     max-width: none; align-self: center;
     margin-top: 0; line-height: inherit;
   }
-  /* ADR-194: the operator rail surfaces on hover (or keyboard focus) over a
-     fine pointer, YouTube-style. Touch and coarse pointers keep it visible so
-     a tap never has to guess where the controls are. */
-  @media (hover: hover) and (pointer: fine) {
-    .media-player.bare:not(.full-mobile) .mp-player-ops {
-      opacity: 0;
-      transition: opacity 0.16s ease;
-    }
-    .media-player.bare:not(.full-mobile) .mp-player-ops > * {
-      pointer-events: none;
-    }
-    .media-player.bare:not(.full-mobile):hover .mp-player-ops,
-    .media-player.bare:not(.full-mobile):focus-within .mp-player-ops {
-      opacity: 1;
-    }
-    .media-player.bare:not(.full-mobile):hover .mp-player-ops > *,
-    .media-player.bare:not(.full-mobile):focus-within .mp-player-ops > * {
-      pointer-events: auto;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .mp-player-ops { transition: none; }
-  }
   .mp-queue-play {
     background: none; border: none; border-radius: 6px;
     color: var(--fg-sub); font-size: 0.74rem; cursor: pointer; padding: 0; line-height: 1;
@@ -3472,6 +3486,21 @@
     flex: 1 1 0; min-width: 0;
     overflow-x: scroll; cursor: default;
   }
+  /* ADR-209: while a content video is shown, the top chrome splits into
+     info bar (#pb-now-playing, pinned above the video) → video → play bar
+     (#playlist-bar, moved below the video). Minimizing removes the
+     video-docked class and restores the usual single-bar layout. */
+  body.video-docked #playlist-bar #pb-now-playing {
+    position: fixed;
+    top: 56px;
+    z-index: 750;
+    padding: 4px 8px;
+    background: color-mix(in srgb, var(--bg-panel) 92%, transparent);
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+    box-shadow: 0 4px 18px rgba(0,0,0,0.4);
+    cursor: pointer;
+  }
 
   /* ── ADR-195: the Playlist Editor form (hosted by #help-dialog) ───────────
      A draggable card per track: grip · position · wrapping chips · operators.
@@ -3595,6 +3624,26 @@
       order: 1; flex: 0 0 100%; width: 100%;
       padding-top: var(--row-act-gap);
       background: color-mix(in srgb, var(--bg-input) 55%, transparent);
+    }
+    /* ADR-209: info bar → video → play bar stack on mobile too. The info rail
+       detaches above the video; the bar moves below it (top set by JS). */
+    body.video-docked #playlist-bar #pb-now-playing {
+      position: fixed;
+      top: var(--chrome-top);
+      z-index: 210;
+      order: 0; flex: none;
+      padding: 4px 8px;
+      background: color-mix(in srgb, var(--bg-panel) 92%, transparent);
+      border: 1px solid var(--border-strong);
+      border-radius: 12px 12px 0 0;
+      box-shadow: 0 4px 18px rgba(0,0,0,0.4);
+      cursor: pointer;
+    }
+    body.video-docked #playlist-bar {
+      left: 8px; right: 8px;
+      border-radius: 0 0 12px 12px;
+      border-top: none;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.45);
     }
     /* ADR-175 mobile: the volume slider spills out of the phone-width bar and
        volume is directly controllable in the video (and elsewhere), so the bar
@@ -5060,47 +5109,28 @@
        `--playlist-ui-bottom` is the bar's published bottom edge. */
     .media-player.full-mobile {
       left: 8px; right: 8px; width: auto; min-width: 0;
-      top: max(var(--chrome-top), var(--playlist-ui-bottom, 0px)) !important;
+      /* ADR-209: the video hangs between the info bar (above) and the play
+         bar (below); --pb-player-top is published by _syncPlaylistStack. */
+      top: var(--pb-player-top, max(var(--chrome-top), var(--playlist-ui-bottom, 0px))) !important;
       bottom: auto;
       height: auto;
-      max-height: calc(100vh - max(var(--chrome-top), var(--playlist-ui-bottom, 0px)) - 64px);
+      max-height: calc(100vh - var(--pb-player-top, var(--chrome-top)) - 64px);
       transform: none;
       transition: none;
-      border-radius: 0 0 12px 12px;
+      border-radius: 0;
       border-top: none;
+      border-bottom: none;
       z-index: 205; /* ADR-043: above drawers (200), below tab bar (210) */
       overflow-x: hidden;
       overflow-y: auto;
-      box-shadow: 0 6px 18px rgba(0,0,0,0.45);
+      box-shadow: none;
       display: flex;
       flex-direction: column;
-    }
-    /* The bar and the attached player read as one card: square the seam. */
-    body:has(.media-player.full-mobile) #playlist-bar {
-      border-bottom-left-radius: 0;
-      border-bottom-right-radius: 0;
-      box-shadow: none;
     }
     .media-player.full-mobile .mp-mini-strip { display: none; }
     /* The drag handle is retired with the bottom sheet; the top-right chevron
        is the minimize affordance now (ADR-207). */
     .media-player.full-mobile .mp-full-handle { display: none; }
-    /* ADR-207: desktop-parity minimize + close cluster, top-right over video.
-       order/z-index keep it above the in-flow video (and its operator rail). */
-    .media-player.full-mobile .mp-player-controls { padding: 6px; order: 4; z-index: 6; }
-    .media-player.full-mobile .mp-player-controls button {
-      width: 44px; height: 44px; min-width: 44px; min-height: 44px;
-      padding: 13px;
-    }
-    .media-player.full-mobile .mp-player-controls button svg {
-      width: 18px; height: 18px;
-    }
-    /* The desktop operator rail sits bottom-right, which collides with the
-       top-right controls on a short 16:9 phone video. Move it to the top-left
-       corner; external-play · copy · permalink stay reachable and separate. */
-    .media-player.full-mobile .mp-player-ops {
-      right: auto; left: 6px; top: 6px; bottom: auto;
-    }
     /* ADR-168: two-row bar on mobile ─ chips row above, action row below */
     .media-player.full-mobile .mp-bar {
       flex-shrink: 0;

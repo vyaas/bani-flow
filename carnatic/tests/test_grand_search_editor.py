@@ -12,7 +12,7 @@ Pins the architecture the ADR introduces:
   ADR-184's per-row clause); no row carries a self-enqueue `+`, and the
   retired per-row chevron / "Up Next" head are gone.
 * `#pb-now-playing` paints the current item/chapter into the persistent bar;
-  `_syncPlayerOps()` maintains only the video's external/copy/share operators.
+  `_syncPlaylistStack()` splits the top chrome around the video (ADR-209).
 
 Failure means the surface drifted; update UIMAP §5 in the same commit.
 """
@@ -119,12 +119,13 @@ def test_now_playing_is_in_the_bar_and_the_video_placard_is_retired():
     css = _base()
     src = _mp()
     assert 'id="pb-now-playing"' in css
-    assert "function _syncPlayerOps" in src
+    assert "function _syncPlaylistStack" in src
+    assert "mp-player-ops" not in src, "video overlay operators are retired (ADR-209)"
     assert ".mp-now-playing" not in css
     assert ".mp-now-playing" not in src
     assert re.search(
-        r"function _refreshQueuePanels\(\)[\s\S]*?_syncPlayerOps\(\)", src
-    ), "_refreshQueuePanels must maintain the video operator rails"
+        r"function _renderPlaylistBar\(\)[\s\S]*?_syncPlaylistStack\(\)", src
+    ), "_renderPlaylistBar must keep the split top-chrome stack in step"
 
 
 # ── the grand search ──────────────────────────────────────────────────────────
@@ -236,7 +237,7 @@ def test_rendered_graph_contains_the_new_surface():
     html = GRAPH_HTML.read_text(encoding="utf-8")
     for needle in (
         'id="search-bar"', 'id="track-search-input"', 'id="track-search-dropdown"',
-        'id="pb-now-playing"', "function _syncPlayerOps",
+        'id="pb-now-playing"', "function _syncPlaylistStack",
         "function _getIndex", "function _entryFromTrack",
         "function _intentOrder", "function _buildSearchRowChips",
     ):

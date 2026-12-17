@@ -235,11 +235,16 @@ def test_render_playlist_bar_publishes_the_view_wall():
     )
     start = mp.index("function _renderPlaylistBar()")
     body = mp[start:start + 4000]
-    assert "_syncViewTopInset()" in body, (
-        "_renderPlaylistBar must re-publish --playlist-ui-bottom"
+    assert "_syncPlaylistStack()" in body, (
+        "_renderPlaylistBar must keep the split chrome stack (and its view wall) current"
     )
-    assert "refitViewWindow" in body, (
-        "_renderPlaylistBar must request a view refit when the bar toggles"
+    stack = mp[mp.index("function _syncPlaylistStack()"):]
+    stack = stack[:stack.index("\n}")]
+    assert "_syncViewTopInset()" in stack, (
+        "_syncPlaylistStack must re-publish --playlist-ui-bottom"
+    )
+    assert "refitViewWindow" in stack, (
+        "_syncPlaylistStack must request a view refit when the chrome toggles"
     )
 
 

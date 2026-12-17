@@ -50,25 +50,29 @@ def _function_body(src: str, name: str) -> str:
     raise AssertionError(f"unterminated function body: {name}")
 
 
-def test_mobile_full_player_docks_under_the_playlist_bar():
+def test_mobile_full_player_docks_between_the_info_and_play_bar():
     block = _rule(_base(), ".media-player.full-mobile")
-    assert "top: max(var(--chrome-top), var(--playlist-ui-bottom, 0px)) !important" in block, (
-        "the mobile video must hang directly under the Playlist Bar's bottom edge"
+    assert "top: var(--pb-player-top" in block, (
+        "the mobile video hangs under the info bar (ADR-209)"
     )
     assert "bottom: auto" in block, "the mobile player is no longer a bottom sheet"
     assert "height: auto" in block, "the video owns its natural 16:9 height"
     assert "left: 8px" in block and "right: 8px" in block, (
         "the player must match the bar's 8px side insets so it reads attached"
     )
-    assert "border-radius: 0 0 12px 12px" in block, (
-        "the seam under the bar is square; the player rounds at the bottom"
+    assert "border-radius: 0" in block, "the middle band is square on both seams"
+    assert "border-top: none" in block and "border-bottom: none" in block, (
+        "the attached player shares the info/play bar seams"
     )
-    assert "border-top: none" in block, "the attached player shares the bar's border"
     css = _base()
     assert re.search(
-        r"body:has\(\.media-player\.full-mobile\)\s*#playlist-bar\s*\{",
+        r"body\.video-docked #playlist-bar #pb-now-playing\s*\{",
         css,
-    ), "the Playlist Bar must square its seam while the video is attached"
+    ), "the mobile info bar must pin above the video"
+    assert re.search(
+        r"body\.video-docked #playlist-bar\s*\{",
+        css,
+    ), "the mobile play bar must move below the video"
 
 
 def test_mobile_video_is_attached_to_the_bar_not_stretched():
@@ -96,31 +100,16 @@ def test_mobile_video_is_attached_to_the_bar_not_stretched():
     )
 
 
-def test_mobile_player_has_desktop_parity_minimize_and_close_controls():
-    create = _function_body(_mp(), "_createMobilePlayer")
-    assert "controls.className = 'mp-player-controls'" in create
-    assert "_ICON_PLAYER_MIN" in create and "_ICON_PLAYER_CLOSE" in create
-    assert "_collapseMobilePlayer(false)" in create, (
-        "the chevron minimizes the video back to the Playlist Bar"
-    )
-    assert "_pbStopCurrent()" in create, (
-        "the ✕ stops the current item like the desktop close button"
-    )
-    open_body = _function_body(_mp(), "_openMobilePlayer")
-    assert "mp.controls" in open_body and "isContent" in open_body, (
-        "content players show the controls; utility players keep their own bar"
-    )
-    css = _base()
-    ctrl = _rule(css, ".media-player.full-mobile .mp-player-controls button")
-    assert "44px" in ctrl, "the top-right controls need mobile touch targets"
-    cluster = _rule(css, ".media-player.full-mobile .mp-player-controls")
-    assert "order: 4" in cluster and "z-index: 6" in cluster, (
-        "the controls must paint above the in-flow video and its operator rail"
-    )
-    ops = _rule(css, ".media-player.full-mobile .mp-player-ops")
-    assert "left: 6px" in ops and "top: 6px" in ops and "right: auto" in ops, (
-        "the mobile operator rail must move clear of the top-right controls"
-    )
+def test_mobile_player_overlay_controls_are_retired():
+    """ADR-209: mobile uses the Playlist Bar's controls like desktop; the
+    mobile player carries no own minimize/close or operator overlay."""
+    src = _mp()
+    create = _function_body(src, "_createMobilePlayer")
+    assert "mp-player-controls" not in create
+    assert "mp-player-min" not in create and "mp-player-close" not in create
+    open_body = _function_body(src, "_openMobilePlayer")
+    assert "mp.controls" not in open_body and "mp-player-ops" not in open_body
+    assert "mp-player-controls" not in _base() and "mp-player-ops" not in _base()
 
 
 def test_mobile_bar_surface_is_a_video_toggle():
@@ -131,13 +120,10 @@ def test_mobile_bar_surface_is_a_video_toggle():
     assert "_toggleVideoVisibility()" in body
 
 
-def test_mobile_collapse_and_expand_keep_the_video_chevron_in_sync():
+def test_mobile_collapse_and_expand_keep_the_bar_chevron_in_sync():
     src = _mp()
-    for name, minimized in (("_collapseMobilePlayer", "true"), ("_expandMobilePlayer", "false")):
+    for name in ("_collapseMobilePlayer", "_expandMobilePlayer"):
         body = _function_body(src, name)
-        assert f"_syncMinimizeUi(mp.el, {minimized})" in body, (
-            f"{name} must flip the player chevron to match the new state"
-        )
         assert "_refreshQueuePanels()" in body, (
-            f"{name} must refresh the Playlist Bar chevron when the player is auto-minimized/restored"
+            f"{name} must refresh the Playlist Bar chevron/stack when the video is auto-minimized/restored"
         )

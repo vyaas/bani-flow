@@ -20,7 +20,6 @@ let _volumeLevel = 1;
 const _CHEVRON_PATH = 'M9 12.6 2.7 6.3l1.4-1.4L9 9.8l4.9-4.9 1.4 1.4z';
 const _ICON_PLAYER_MIN = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" aria-hidden="true"><path d="' + _CHEVRON_PATH + '"/></svg>';
 const _ICON_PLAYER_MAX = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" aria-hidden="true"><path transform="rotate(180 9 9)" d="' + _CHEVRON_PATH + '"/></svg>';
-const _ICON_PLAYER_CLOSE = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" aria-hidden="true"><path d="M14.5 4.9 13.1 3.5 9 7.6 4.9 3.5 3.5 4.9 7.6 9l-4.1 4.1 1.4 1.4L9 10.4l4.1 4.1 1.4-1.4L10.4 9z"/></svg>';
 const _ICON_PLAYER_WATCH = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" aria-hidden="true"><use href="#plyr-logo-youtube" xlink:href="#plyr-logo-youtube"/></svg>';
 const _ICON_PLAYER_COPY = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 1H4C2.9 1 2 1.9 2 3v14h2V3h12V1zm3 4H8C6.9 5 6 5.9 6 7v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>';
 const _ICON_PLAYER_PERMALINK = '#';
@@ -328,12 +327,10 @@ function wireDrag(el, bar) {
       el.style.left = clamped.left + 'px';
       el.style.top  = clamped.top  + 'px';
       el._detached = true;   // ADR-175: independent of the playlist now
-      _syncPlayerControls(el);
     });
   });
   document.addEventListener('mouseup', () => {
     if (dragging) _snapPlayerIfNearBar(el);
-    _syncPlayerControls(el);
     dragging = false; bounds = null;
   });
 }
@@ -644,7 +641,7 @@ function _syncMinimizeUi(el, minimized) {
     cue.innerHTML = icon;
     cue.title = label;
   }
-  el.querySelectorAll('.mp-minimize, .mp-player-min').forEach(btn => {
+  el.querySelectorAll('.mp-minimize').forEach(btn => {
     btn.innerHTML = icon;
     btn.title = label;
     btn.setAttribute('aria-label', label);
@@ -664,6 +661,76 @@ function _playlistUiRect() {
   const br = bar.getBoundingClientRect();
   return { left: br.left, top: br.top, right: br.right, bottom: br.bottom,
            width: br.width, height: br.height };
+}
+
+// The now-playing chip rail doubles as the persistent info bar while a
+// content video is shown between it and the play bar. When the video is
+// minimized it returns inline to the usual single-bar layout.
+function _playlistInfoRect() {
+  if (!document.body.classList.contains('video-docked')) return null;
+  const bar = document.getElementById('playlist-bar');
+  const info = bar && bar.querySelector('#pb-now-playing');
+  if (!info) return null;
+  const r = info.getBoundingClientRect();
+  if (r.width < 2 || r.height < 2) return null;
+  return { left: r.left, top: r.top, right: r.right, bottom: r.bottom,
+           width: r.width, height: r.height };
+}
+
+// The top chrome reads as info bar → video → play bar while a content video
+// is shown, and collapses back to the usual single Playlist Bar when it is
+// minimized. The info bar is the now-playing rail pinned above the video; the
+// play bar is #playlist-bar moved below it. Both share the bar's column width.
+let _stackBusy = false;
+function _syncPlaylistStack() {
+  if (_stackBusy) return;
+  const bar = document.getElementById('playlist-bar');
+  if (!bar) return;
+  _stackBusy = true;
+  const root = document.documentElement;
+  const info = bar.querySelector('#pb-now-playing');
+  try {
+    const docked = !!(MediaQueue.active && MediaQueue.items.length > 0 && _videoVisible());
+    document.body.classList.toggle('video-docked', docked);
+    if (!docked) {
+      bar.style.removeProperty('top');
+      root.style.removeProperty('--pb-player-top');
+      if (info) {
+        info.style.removeProperty('left');
+        info.style.removeProperty('width');
+        info.style.removeProperty('right');
+      }
+      _syncViewTopInset();
+      if (typeof window.refitViewWindow === 'function') window.refitViewWindow();
+      return;
+    }
+    const ui = _playlistUiRect();
+    if (ui && info) {
+      info.style.left = Math.round(ui.left) + 'px';
+      info.style.width = Math.round(ui.width) + 'px';
+      info.style.right = 'auto';
+    }
+    const infoRect = _playlistInfoRect();
+    const gap = _isMobilePlayer() ? 0 : 8;
+    if (_isMobilePlayer()) {
+      const mp = _mobilePlayer;
+      if (!mp || !mp.el) return;
+      const top = infoRect ? infoRect.bottom + gap : 0;
+      root.style.setProperty('--pb-player-top', Math.round(top) + 'px');
+      const pr = mp.el.getBoundingClientRect();
+      bar.style.top = Math.round(pr.bottom + gap) + 'px';
+    } else {
+      const inst = _currentPlayerInst();
+      if (!inst || !inst.el) return;
+      _dockPlayer(inst.el);
+      const pr = inst.el.getBoundingClientRect();
+      bar.style.top = Math.round(pr.bottom + gap) + 'px';
+    }
+    _syncViewTopInset();
+    if (typeof window.refitViewWindow === 'function') window.refitViewWindow();
+  } finally {
+    _stackBusy = false;
+  }
 }
 
 // ADR-176 (view window): the bottom of the playlist UI (bar + open editor) is
@@ -710,10 +777,12 @@ function _openSidebarRects() {
 }
 
 // Every app-level surface a player must stay clear of.
-function _uiObstacleRects() {
+function _uiObstacleRects(opts) {
   const rects = _openSidebarRects();
   const ui = _playlistUiRect();
-  if (ui) rects.push({ left: ui.left, top: ui.top, right: ui.right, bottom: ui.bottom });
+  if (ui && !(opts && opts.skipPlayBar)) rects.push({ left: ui.left, top: ui.top, right: ui.right, bottom: ui.bottom });
+  const info = _playlistInfoRect();
+  if (info) rects.push({ left: info.left, top: info.top, right: info.right, bottom: info.bottom });
   return rects;
 }
 
@@ -834,40 +903,6 @@ function _playerMatchWidth(el) {
 // ADR-175 / ADR-183: the bare player's own minimize + close are ALWAYS shown —
 // the video is permanently docked and on screen, so its top controls must stay
 // reachable regardless of the editor row's own controls.
-function _syncPlayerControls(el) {
-  if (!el) return;
-  const overlay = el.querySelector('.mp-player-controls');
-  if (!overlay) return;
-  overlay.style.display = 'flex';
-}
-
-// ADR-194: the operator rail floats just above Plyr's control row. Measure the
-// real control-bar height and publish it as --mp-controls-h on the player so
-// the offset survives Plyr's responsive padding changes. Called after
-// mount and from every reflow path; a zero measurement (minimized/hidden) is
-// ignored so the last good value sticks.
-function _syncPlayerOverlayInset(el) {
-  if (!el) return;
-  const controls = el.querySelector('.plyr .plyr__controls');
-  if (!controls) { el.style.removeProperty('--mp-controls-h'); return; }
-  const h = Math.round(controls.getBoundingClientRect().height);
-  if (h > 0) el.style.setProperty('--mp-controls-h', h + 'px');
-}
-
-// ADR-194: Plyr builds its control bar asynchronously (embeds wait on the
-// provider API), so poll a few frames until the measured height lands, then
-// stop. Reflow paths (_dockPlayer / _repositionPlayers) keep it current later.
-function _pollPlayerOverlayInset(el) {
-  let tries = 0;
-  const tick = () => {
-    _syncPlayerOverlayInset(el);
-    if (!el.style.getPropertyValue('--mp-controls-h') && ++tries < 60) {
-      requestAnimationFrame(tick);
-    }
-  };
-  requestAnimationFrame(tick);
-}
-
 // ADR-175: magnetically dock a player under the Playlist UI (bar + open editor).
 // ADR-176: the dock target is the free column between the sidebars, and the
 // final position clears every obstacle (sidebars + playlist UI). left/top are
@@ -881,17 +916,21 @@ function _dockPlayer(el) {
   const pr = parent.getBoundingClientRect();
   const pw = el.offsetWidth  || 480;
   const ph = el.offsetHeight || 300;
-  const margin = 8;
-  // Preferred target: centred under the playlist UI, just below it.
+  const info = _playlistInfoRect();
+  const gap = info ? (_isMobilePlayer() ? 0 : 8) : 8;
+  const margin = gap;
+  // Preferred target: centred under the info bar (or the bar when un-split).
   const left = ui.left + (ui.width - pw) / 2;
-  const top  = ui.bottom + margin;
+  const top  = (info ? info.bottom : ui.bottom) + gap;
   const bounds = _columnBounds(pr, ui) || pr;
-  const pos = _resolveNonOverlap(left, top, pw, ph, _uiObstacleRects(), bounds, margin);
+  // When the bar is split around the player the play bar is placed below it,
+  // so it must not push the player away from its slot under the info strip.
+  const obstacles = _uiObstacleRects({ skipPlayBar: !!info });
+  const pos = _resolveNonOverlap(left, top, pw, ph, obstacles, bounds, margin);
   el.style.left = (pos.left - pr.left) + 'px';
   el.style.top  = (pos.top  - pr.top)  + 'px';
   el._detached = false;
-  _syncPlayerControls(el);
-  _syncPlayerOverlayInset(el);
+  if (!_stackBusy) _syncPlaylistStack();
 }
 
 // Drag release: if the player is dropped onto any app-level surface — or just
@@ -914,7 +953,6 @@ function _snapPlayerIfNearBar(el) {
     el.style.left = (pos.left - pr.left) + 'px';
     el.style.top  = (pos.top  - pr.top)  + 'px';
     el._detached = true;
-    _syncPlayerControls(el);
     return;
   }
   const near = ui && er.right > ui.left && er.left < ui.right &&
@@ -931,9 +969,8 @@ function _snapPlayerIfNearBar(el) {
 // re-docked — they keep their own anchor placement.
 function _repositionPlayers() {
   // Keep the published Playlist Bar bottom current on both desktop and mobile
-  // (mobile docks the video directly under it; ADR-207).
-  _syncViewTopInset();
-  if (window.innerWidth <= 768) return;   // floating geometry is desktop-only
+  // (mobile docks the video directly under the info bar; ADR-207).
+  if (window.innerWidth <= 768) { _syncPlaylistStack(); return; }   // floating geometry is desktop-only
   const parent = document.getElementById('main');
   if (!parent) return;
   const pr = parent.getBoundingClientRect();
@@ -947,8 +984,6 @@ function _repositionPlayers() {
     el.style.right = 'auto';
     el.style.left = (pos.left - pr.left) + 'px';
     el.style.top  = (pos.top  - pr.top)  + 'px';
-    _syncPlayerControls(el);
-    _syncPlayerOverlayInset(el);
   };
   playerRegistry.forEach(inst => {
     const el = inst && inst.el;
@@ -957,6 +992,7 @@ function _repositionPlayers() {
     else _dockPlayer(el);
   });
   namedPlayerRegistry.forEach(inst => settleClamped(inst && inst.el));
+  _syncPlaylistStack();
 }
 
 let _repositionRaf = 0;
@@ -1004,6 +1040,7 @@ function _toggleMinimized(el) {
     } else {
       el.style.display = 'none';
       el.classList.add('minimized');
+      _syncPlaylistStack();
     }
     _syncMinimizeUi(el, !hidden);
     return !hidden;
@@ -1573,11 +1610,6 @@ function mountPlayer(videoWrap, media, startSeconds, markerPoints) {
           wireTapGestures(catcher, wrap, player, seekStep);
           wrap.appendChild(catcher);
         }
-        // ADR-194: now that Plyr has built its control bar, publish its height
-        // so the operator rail clears it (covers slow/async embeds the
-        // bounded poll may have given up on).
-        const mpRoot = videoWrap.closest('.media-player');
-        if (mpRoot && typeof _syncPlayerOverlayInset === 'function') _syncPlayerOverlayInset(mpRoot);
       } catch (e) {}
     });
 
@@ -1768,40 +1800,8 @@ function createPlayer(media, trackLabel, artistName, startSeconds, concertTitle,
   // IFrame API needs the target element attached to initialise.
   document.getElementById('main').appendChild(el);
   const controller = mountPlayer(videoWrap, media, startSeconds, markerPointsFromTracks(tracks));
-  // ADR-194: the operator rail — the sounding row's external-play / copy /
-  // permalink actions, stacked vertically at the player's bottom-right edge.
-  // Filled by _syncPlayerOps so each button acts on the current item.
-  const ops = document.createElement('div');
-  ops.className = 'mp-player-ops';
 
   const fullMeta = Object.assign({ artistName: artistName || null }, meta || {});
-
-  // ADR-175 / ADR-183: the bare player's own minimize + close — always shown
-  // (see _syncPlayerControls), since the video is permanently docked on screen.
-  const controls = document.createElement('div');
-  controls.className = 'mp-player-controls';
-  const minBtn = document.createElement('button');
-  minBtn.type = 'button'; minBtn.className = 'mp-player-min';
-  minBtn.title = 'Minimize'; minBtn.setAttribute('aria-label', 'Minimize');
-  minBtn.innerHTML = _ICON_PLAYER_MIN;
-  minBtn.addEventListener('mousedown', e => e.stopPropagation());
-  // ADR-186: keep the row/bar film-strip toggle in step with the video's own
-  // minimize button.
-  minBtn.addEventListener('click', e => { e.stopPropagation(); _toggleMinimized(el); _refreshQueuePanels(); });
-  const closeBtn = document.createElement('button');
-  closeBtn.type = 'button'; closeBtn.className = 'mp-player-close';
-  closeBtn.title = 'Close player'; closeBtn.setAttribute('aria-label', 'Close player');
-  closeBtn.innerHTML = _ICON_PLAYER_CLOSE;
-  closeBtn.addEventListener('mousedown', e => e.stopPropagation());
-  closeBtn.addEventListener('click', e => { e.stopPropagation(); _pbStopCurrent(); });
-  controls.appendChild(minBtn);
-  controls.appendChild(closeBtn);
-  el.appendChild(controls);
-  videoWrap.appendChild(ops);
-  _syncPlayerControls(el);
-  // ADR-194: the control bar has no height until Plyr builds it; poll until the
-  // operator rail's offset lands above the real controls.
-  _pollPlayerOverlayInset(el);
 
   const instance = {
     el,
@@ -2792,57 +2792,6 @@ function buildQueuePanel() {
   return panel;
 }
 
-// Keep every mounted player's operator rail on the sounding queue item.
-// Identity chips live in the persistent Playlist Bar, not over the video.
-// Refreshed from _refreshQueuePanels so queue advances and activeChapter
-// changes both land.
-function _syncPlayerOps() {
-  const item = (MediaQueue.active && MediaQueue.index >= 0)
-    ? MediaQueue.items[MediaQueue.index] : null;
-  playerRegistry.forEach(inst => {
-    const el = inst && inst.el;
-    if (!el) return;
-    const ops = el.querySelector('.mp-player-ops');
-    const isCurrent = !!(item && MediaQueue.currentKey && inst.mediaKey === MediaQueue.currentKey);
-    // ADR-194: the operator rail mirrors the current row's operator set, so the
-    // video surface itself can play externally / copy / permalink the item.
-    if (ops) {
-      ops.innerHTML = '';
-      if (isCurrent) {
-        ops.appendChild(_buildPlayerOps(item));
-        ops.style.display = 'flex';
-      } else {
-        ops.style.display = 'none';
-      }
-    }
-  });
-}
-
-// ADR-194: the player's operator rail — the current row's external-play,
-// copy-YouTube-link and copy-permalink actions, stacked vertically at the
-// video's bottom-right edge. Rebuilt on every queue advance by
-// _syncPlayerOps, so each button always acts on the sounding item
-// (mirrors the row's own operator set, ADR-184).
-function _buildPlayerOps(item) {
-  const frag = document.createDocumentFragment();
-  if (!item || !item.media) return frag;
-  const mk = (cls, title, icon, fn) => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'mp-player-op ' + cls;
-    b.title = title;
-    b.setAttribute('aria-label', title);
-    b.innerHTML = icon;
-    b.addEventListener('mousedown', e => e.stopPropagation());
-    b.addEventListener('click', e => { e.stopPropagation(); fn(); });
-    return b;
-  };
-  frag.appendChild(mk('mp-player-op-watch', 'Play externally',   _ICON_PLAYER_WATCH,     () => _openMediaOnYouTube(item)));
-  frag.appendChild(mk('mp-player-op-copy',  'Copy YouTube link', _ICON_PLAYER_COPY,      () => _copyMediaLink(item)));
-  frag.appendChild(mk('mp-player-op-share', 'Copy permalink',    _ICON_PLAYER_PERMALINK, () => _copyMediaPermalink(item)));
-  return frag;
-}
-
 // Re-render the editor (when open) and sync the bar + overlays. Called by
 // MediaQueue on any mutation (start/advance/jump/remove/move/clear).
 function _refreshQueuePanels() {
@@ -2857,15 +2806,12 @@ function _refreshQueuePanels() {
   if (MediaQueue.panelOpen && _playlistEditorEl) _renderQueuePanel(_playlistEditorEl);
   // ADR-175: the app-level Playlist Bar mirrors every MediaQueue mutation.
   _renderPlaylistBar();
-  // Keep the video's operator rail on the sounding item.
-  _syncPlayerOps();
   // ADR-206 D9.4: the one coupling to radio.js (needle + graph halo refresh).
   if (window.Radio) window.Radio.onQueueChange();
-  // Keep the current player docked under the always-on Playlist Bar.
+  // Keep the current player docked under the info bar / Playlist Bar stack.
   const _cur = MediaQueue.currentKey ? playerRegistry.get(MediaQueue.currentKey) : null;
   if (_cur && _cur.el && !_cur._isMobileSingleton && _cur.el.style.display !== 'none') {
     if (!_cur.el._detached) _dockPlayer(_cur.el);
-    _syncPlayerControls(_cur.el);
   }
   // ADR-176: also sweep detached players clear of the bar after a resize.
   _scheduleReposition();
@@ -3216,10 +3162,9 @@ function _renderPlaylistBar() {
     play.setAttribute('aria-label', play.title);
     play.disabled = !has;
   }
-  // ADR-185: the bar's own visibility drives the view's top wall, so publish
-  // the inset and re-fit here too.
-  _syncViewTopInset();
-  if (typeof window.refitViewWindow === 'function') window.refitViewWindow();
+  // Keep the split chrome (info bar · video · play bar) in step with the bar
+  // and the current video's visibility, then publish the view's top wall.
+  _syncPlaylistStack();
 }
 
 // ADR-204 / ADR-207: the Playlist Bar itself is a video show/hide toggle on
@@ -5567,38 +5512,11 @@ function _createMobilePlayer() {
   tracklistDiv.className = 'mp-tracklist';
   el.appendChild(tracklistDiv);
 
-  // ── ADR-207: desktop-parity window controls (minimize · close) ────────────
-  // The mobile video is an extension of the Playlist Bar (docked under it),
-  // so it carries the same top-right title-bar pair as the desktop player.
-  const controls = document.createElement('div');
-  controls.className = 'mp-player-controls';
-  const ctlMinBtn = document.createElement('button');
-  ctlMinBtn.type = 'button'; ctlMinBtn.className = 'mp-player-min';
-  ctlMinBtn.title = 'Minimize'; ctlMinBtn.setAttribute('aria-label', 'Minimize');
-  ctlMinBtn.innerHTML = _ICON_PLAYER_MIN;
-  ctlMinBtn.addEventListener('click', e => {
-    e.stopPropagation();
-    _collapseMobilePlayer(false);
-    _refreshQueuePanels();
-  });
-  const ctlCloseBtn = document.createElement('button');
-  ctlCloseBtn.type = 'button'; ctlCloseBtn.className = 'mp-player-close';
-  ctlCloseBtn.title = 'Close player'; ctlCloseBtn.setAttribute('aria-label', 'Close player');
-  ctlCloseBtn.innerHTML = _ICON_PLAYER_CLOSE;
-  ctlCloseBtn.addEventListener('click', e => {
-    e.stopPropagation();
-    _pbStopCurrent();
-  });
-  controls.appendChild(ctlMinBtn);
-  controls.appendChild(ctlCloseBtn);
-  el.appendChild(controls);
-
   // Append to body (fixed positioning, not inside #main)
   document.body.appendChild(el);
 
   const mp = {
     el, strip, bar, videoWrap, tracklistDiv, tracklistEl: tracklistDiv, handle,
-    controls,
     miniTitle: titleSpan,
     miniExpand: expandBtn,
     miniClose: closeBtn,
@@ -5743,9 +5661,6 @@ function _openMobilePlayer(mediaArg, trackLabel, artistName, startSeconds, conce
   // row; show/hide is driven by that row. Utility players keep their bar.
   const isContent = !!(meta && meta.isQueueItem);
   mp.el.classList.toggle('bare', isContent);
-  // ADR-207: the desktop-parity top-right controls belong to the bare content
-  // player; utility players keep their own bar's minimize/close.
-  if (mp.controls) mp.controls.style.display = isContent ? 'flex' : 'none';
   mp.bar.innerHTML = '';
   if (!isContent) {
     const fullBar = buildPlayerBar(media, artistName, concertTitle || trackLabel, trackLabel,
@@ -5853,12 +5768,6 @@ function _openMobilePlayer(mediaArg, trackLabel, artistName, startSeconds, conce
   const controller = mountPlayer(mp.videoWrap, media, startSeconds, markerPointsFromTracks(mp.tracks));
   mp.controller = controller;
   mp.iframe = controller.iframe;   // null when Plyr-backed
-  // ADR-194: the operator rail travels with the video on mobile too — the
-  // external-play / copy-YouTube-link / copy-permalink set the desktop player
-  // shows. Filled by _syncPlayerOps for the current queue item.
-  const mpOps = document.createElement('div');
-  mpOps.className = 'mp-player-ops';
-  mp.videoWrap.appendChild(mpOps);
   // Live playhead so share/copy capture the real position (AUDIT-014 F-04).
   // Also advance the header rail and mini-strip when the playhead crosses a
   // segment boundary (mirrors the desktop createPlayer path).
@@ -5934,8 +5843,6 @@ function _openMobilePlayer(mediaArg, trackLabel, artistName, startSeconds, conce
   refreshPlayingIndicators();
   mp.el.style.display = '';
   _expandMobilePlayer();
-  // ADR-194: size the operator rail's bottom offset to this player's control row.
-  _pollPlayerOverlayInset(mp.el);
 }
 
 function _expandMobilePlayer() {

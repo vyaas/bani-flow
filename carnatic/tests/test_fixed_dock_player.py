@@ -63,27 +63,76 @@ def test_player_width_always_matches_the_playlist_ui():
     assert "el.style.width" in body
 
 
-def test_window_controls_group_at_the_top_right():
-    """Minimize + close read as an OS title-bar pair: grouped at the top-right,
-    not split across the two top corners."""
+def test_player_overlay_controls_are_retired():
+    """ADR-209: the video carries no chevron/close/operator overlay — every
+    action already lives on the Playlist Bar."""
+    src = _mp()
     css = BASE.read_text(encoding="utf-8")
-    block = re.search(r"\.mp-player-controls\s*\{(.*?)\}", css, re.DOTALL)
-    assert block, "missing .mp-player-controls rule"
-    body = block.group(1)
-    assert "justify-content: flex-end" in body, (
-        "minimize + close must both sit at the top-right"
-    )
-    assert "gap:" in body, "the two window buttons need a visible gap"
+    for gone in (
+        "mp-player-controls", "mp-player-ops", "_syncPlayerControls",
+        "_syncPlayerOverlayInset", "_pollPlayerOverlayInset",
+        "_buildPlayerOps", "_syncPlayerOps",
+    ):
+        assert gone not in src, f"{gone} should be retired (ADR-209)"
+        assert gone not in css, f"{gone} should be retired (ADR-209)"
+    create = _function_body(src, "createPlayer")
+    assert "mp-player-min" not in create and "mp-player-close" not in create
+    assert "mp-player-op" not in create
 
 
-def test_player_controls_are_always_shown():
-    body = _function_body(_mp(), "_syncPlayerControls")
-    assert "overlay.style.display = 'flex'" in body, (
-        "the docked video must always show its minimize/close controls"
+def test_split_chrome_docks_between_info_and_play_bar():
+    """ADR-209: the content player sits between the info bar and the play bar
+    while visible, and the bar restores its usual single-row layout on hide."""
+    src = _mp()
+    css = BASE.read_text(encoding="utf-8")
+    body = _function_body(src, "_syncPlaylistStack")
+    assert "video-docked" in body, "stack must toggle body.video-docked"
+    assert "_playlistInfoRect()" in body, "stack must measure the info rail"
+    assert "_dockPlayer(inst.el)" in body
+    assert "bar.style.top" in body, "the play bar moves below the video"
+    info_rule = re.search(
+        r"body\.video-docked #playlist-bar #pb-now-playing\s*\{(.*?)\}",
+        css, re.DOTALL,
     )
-    assert "_detached" not in body and "editorOpen" not in body, (
-        "control visibility must no longer depend on the editor row or detachment"
+    assert info_rule and "position: fixed" in info_rule.group(1)
+    dock = _function_body(src, "_dockPlayer")
+    assert "_playlistInfoRect()" in dock, "dock target is the info bar's bottom"
+
+
+def test_plyr_controls_use_full_width_seek_and_vertical_side_rail():
+    """ADR-209: the seek bar spans the frame; controls stack vertically on the
+    side; fullscreen sits top-right."""
+    css = BASE.read_text(encoding="utf-8")
+    controls = re.search(
+        r"\.mp-video-wrap\.mp-has-plyr \.plyr \.plyr__controls\s*\{(.*?)\}",
+        css, re.DOTALL,
     )
+    assert controls, "missing custom Plyr controls rule"
+    block = controls.group(1)
+    assert "position: absolute" in block and "inset: 0" in block
+    assert "flex-direction: column" in block and "align-items: flex-end" in block
+    progress = re.search(
+        r"\.mp-video-wrap\.mp-has-plyr \.plyr \.plyr__controls "
+        r"\.plyr__progress__container\s*\{(.*?)\}",
+        css, re.DOTALL,
+    )
+    assert progress, "missing full-width progress rule"
+    pblock = progress.group(1)
+    assert "left: 0" in pblock and "right: 0" in pblock and "bottom: 0" in pblock
+    full = re.search(
+        r'\.mp-video-wrap\.mp-has-plyr \.plyr \.plyr__controls '
+        r'\[data-plyr="fullscreen"\]\s*\{(.*?)\}',
+        css, re.DOTALL,
+    )
+    assert full and "top:" in full.group(1) and "right:" in full.group(1)
+    volume = re.search(
+        r"\.mp-video-wrap\.mp-has-plyr \.plyr \.plyr__controls "
+        r"\.plyr__volume\s*\{(.*?)\}",
+        css, re.DOTALL,
+    )
+    assert volume and "flex-direction: column" in volume.group(1)
+    # Player chrome is not re-introduced in template JS.
+    assert "mp-player-controls" not in _mp()
 
 
 def test_editor_height_cap_and_popdown_are_retired():

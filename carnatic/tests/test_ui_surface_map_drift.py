@@ -136,7 +136,7 @@ CLAIMS: dict[str, list[str]] = {
         "function _syncViewTopInset",
         "function _openPlaylistEditor", "function _closePlaylistEditor",
         "function _togglePlaylistEditor",
-        "function _syncPlayerControls",
+        "function _syncPlaylistStack", "function _playlistInfoRect",
         "function _pbSetPaused", "function _isCurrentPlaying",
         "function _pbCopyLink", "function _pbShareLink", "function _pbWatchOnYouTube",
         # §5 — ADR-186 film-strip video toggle + ADR-204 whole-bar toggle
@@ -144,12 +144,8 @@ CLAIMS: dict[str, list[str]] = {
         "function _toggleVideoVisibility",
         "function _onPlaylistBarClick", "function _isPlaylistBarControl",
         "function _copyMediaLink", "function _copyMediaPermalink", "function _openMediaOnYouTube",
-        "function _syncPlayerOps",
-        # §5 — ADR-194 vertical operator rail
-        "function _buildPlayerOps", "function _syncPlayerOverlayInset",
-        "function _pollPlayerOverlayInset", "mp-player-ops",
-        # §5 — ADR-194 Plyr-language chrome icons (external play = Plyr sprite)
-        "_ICON_PLAYER_MIN", "_ICON_PLAYER_MAX", "_ICON_PLAYER_CLOSE",
+        # §5 — ADR-194/ADR-209 Plyr-language chrome icons (external play = Plyr sprite)
+        "_ICON_PLAYER_MIN", "_ICON_PLAYER_MAX",
         "_ICON_PLAYER_WATCH", "_ICON_PLAYER_COPY", "_ICON_PLAYER_PERMALINK",
         "plyr-logo-youtube",
         "function _pbCurrentTarget",
