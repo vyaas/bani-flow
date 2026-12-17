@@ -479,7 +479,9 @@ only, so the playlist contents stay readable on a phone. No queue row carries a
 `+` — the row already *is* a queue item, so enqueue-into-self is retired
 (`_buildPlusBtn` remains on the not-yet-queued lists: trail, recordings,
 grand search, tracklist). Copy's tooltip reads **Copy YouTube link**; permalink
-is the TiddlyWiki-style **#** glyph (still `Copy permalink`). **ADR-188:** `#pb-play`
+is the TiddlyWiki-style **#** glyph (still `Copy permalink`). The bar's operator glyphs are shared with the player
+overlay and queue row verbatim: YouTube sprite (`_ICON_PLAYER_WATCH`), copy
+(`_ICON_PLAYER_COPY`), and `#` permalink. **ADR-188:** `#pb-play`
 is a play/pause toggle (`❚❚` while the current item sounds, `▶` otherwise,
 `_pbPlayPauseCurrent`) and `#pb-stop` is a dedicated, non-toggling stop; the
 current row carries the same toggle plus an `mp-queue-stop` button (styled by
@@ -624,9 +626,11 @@ buttons vertically at the bottom-right edge (`_buildPlayerOps`, rebuilt per
 advance so every button acts on the current item). Every player-chrome button
 — the rail, minimize and close — speaks **Plyr's control language**: borderless,
 an 18px `currentColor` glyph on a 4px-radius hit target, accent hover
-(`--accent` chip, `--bg-deep` glyph). The external-play button is the vendored
-Plyr sprite's own `#plyr-logo-youtube` symbol (`_ICON_PLAYER_WATCH`), so the
-overlay is literally part of the player's icon set. The same operator rail is
+(`--accent` chip, `--bg-deep` glyph). The three operator glyphs are the SAME
+glyphs used on the Playlist Bar and the current queue row: external-play is the
+vendored Plyr sprite's own `#plyr-logo-youtube` symbol (`_ICON_PLAYER_WATCH`),
+copy is `_ICON_PLAYER_COPY`, and permalink is the `#` glyph
+(`_ICON_PLAYER_PERMALINK`). The same operator rail is
 built on the mobile player (`_openMobilePlayer`), so external-play / copy /
 permalink are present there too; ADR-207 moves it to the video's **top-left**
 on mobile so it clears the top-right minimize/close controls. On a fine pointer
@@ -637,15 +641,19 @@ grouped at the **top-right** (minimize · close, the usual OS title-bar pair;
 ADR-183: always reachable) on a top gradient mirroring Plyr's control-bar
 gradient.
 
-**ADR-186: the film-strip video toggle.** Minimizing a content player hides the
+**ADR-186: the chevron video toggle.** Minimizing a content player hides the
 whole docked window (`display:none`); the Playlist Bar's `#pb-video-toggle` and
 the current row's `.mp-video-toggle` are the always-reachable way back, placed
 next to the play / copy / share / watch operators (bar inherits the row's set,
 per ADR-175). `_videoVisible()` reads the current instance's display state;
 `_toggleVideoVisibility()` calls `_toggleMinimized` (desktop) or the mobile
 expand/collapse pair, then `_refreshQueuePanels()` re-renders both faces. Pressed
-(`aria-pressed="true"`) = video shown; the icon is the `.mp-video-toggle` film
-strip, `.mp-toggle-btn` supplies the depressed state (ADR-161).
+(`aria-pressed="true"`) = video shown. Minimize and maximize share ONE chevron
+icon: the player controls' `_ICON_PLAYER_MIN` points down while the player is
+shown and flips to `_ICON_PLAYER_MAX` (rotated 180°) while it is hidden;
+`#pb-video-toggle` and `.mp-video-toggle` use the same two constants. The old
+film-strip glyph is retired. `.mp-toggle-btn` supplies the depressed state
+(ADR-161).
 
 **ADR-204 / ADR-207: the bar is a large video toggle.** On desktop and mobile
 a press anywhere on `#playlist-bar` that is not a control (button, range input,
@@ -654,7 +662,7 @@ bar is the show/hide hit target — useful for clearing the video to read behind
 it and restoring it without finding the film-strip button. `_onPlaylistBarClick`
 applies on both platforms; controls keep their own handlers. The bar's
 `cursor: pointer` signals the non-control surface; accessible activation
-remains the `#pb-video-toggle` button.
+remains the `#pb-video-toggle` chevron button.
 
 **ADR-207: the mobile video is docked to the Playlist Bar.** The mobile
 `.media-player.full-mobile` is no longer a bottom sheet: it mirrors ADR-183's
@@ -667,8 +675,10 @@ bar → video → tracklist; the `.mp-full-handle` drag handle is retired. The
 desktop-parity `.mp-player-controls` cluster (minimize chevron `_ICON_PLAYER_MIN`,
 close ✕ `_ICON_PLAYER_CLOSE`) is built in `_createMobilePlayer` for content
 players: the chevron calls `_collapseMobilePlayer(false)` (minimize to the
-Playlist Bar, audio continues) and the ✕ calls `_pbStopCurrent()`. Maximize is
-the bar's `#pb-video-toggle` or a non-control bar press.
+Playlist Bar, audio continues) and the ✕ calls `_pbStopCurrent()`. `_expandMobilePlayer`
+and `_collapseMobilePlayer` keep the chevron's orientation in step (down while
+shown, `_ICON_PLAYER_MAX` while hidden). Maximize is the bar's chevron
+`#pb-video-toggle` or a non-control bar press.
 
 **Owns:** `media_player.js` (~4740 ln) + `media_providers.js` (provider
 registry: `parseMediaUrl`, `mediaKey`, `embedSource`, `resolveMedia` — ADR-154)

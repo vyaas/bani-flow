@@ -11,19 +11,20 @@ let spawnCount = 0;
 // track change never resets the level. The slider in the Playlist Bar / current
 // row reads and writes this through _setPlayerVolume().
 let _volumeLevel = 1;
-// ADR-186: film-strip glyph for the video show/hide toggle (Playlist Bar +
-// current queue row). `currentColor` keeps it on the theme's text colour.
-const _MEDIA_TOGGLE_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="1.5"/><path d="M2.5 9h19M2.5 15h19"/><path d="M6 5v4M10 5v4M14 5v4M18 5v4M6 15v4M10 15v4M14 15v4M18 15v4"/></svg>';
-
-// ADR-194: player-chrome glyphs. They speak Plyr's 18px solid-fill control
-// language (ADR-155), and the external-play button uses the vendored Plyr
-// sprite's own YouTube symbol, so the whole overlay is literally part of the
-// player's icon set. Colours come from `fill: currentColor` (base.html).
-const _ICON_PLAYER_MIN = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 12.6 2.7 6.3l1.4-1.4L9 9.8l4.9-4.9 1.4 1.4z"/></svg>';
+// ADR-186 / ADR-194: player chrome uses ONE icon language across the video
+// overlay, the Playlist Bar and the current queue row. Minimize/maximize is a
+// single chevron that flips: down while the player is shown (click to
+// collapse), up while it is hidden (click to restore). The three operators
+// share one glyph each everywhere: YouTube play, copy link, and the `#`
+// permalink.
+const _CHEVRON_PATH = 'M9 12.6 2.7 6.3l1.4-1.4L9 9.8l4.9-4.9 1.4 1.4z';
+const _ICON_PLAYER_MIN = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" aria-hidden="true"><path d="' + _CHEVRON_PATH + '"/></svg>';
+const _ICON_PLAYER_MAX = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" aria-hidden="true"><path transform="rotate(180 9 9)" d="' + _CHEVRON_PATH + '"/></svg>';
 const _ICON_PLAYER_CLOSE = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" aria-hidden="true"><path d="M14.5 4.9 13.1 3.5 9 7.6 4.9 3.5 3.5 4.9 7.6 9l-4.1 4.1 1.4 1.4L9 10.4l4.1 4.1 1.4-1.4L10.4 9z"/></svg>';
 const _ICON_PLAYER_WATCH = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" aria-hidden="true"><use href="#plyr-logo-youtube" xlink:href="#plyr-logo-youtube"/></svg>';
 const _ICON_PLAYER_COPY = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 1H4C2.9 1 2 1.9 2 3v14h2V3h12V1zm3 4H8C6.9 5 6 5.9 6 7v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>';
-const _ICON_PLAYER_PERMALINK = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.9 12c0-1.7 1.4-3.1 3.1-3.1h4V7H7a5 5 0 0 0 0 10h4v-1.9H7c-1.7 0-3.1-1.4-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.7 0 3.1 1.4 3.1 3.1s-1.4 3.1-3.1 3.1h-4V17h4a5 5 0 0 0 0-10z"/></svg>';
+const _ICON_PLAYER_PERMALINK = '#';
+const _iconChevron = (minimized) => minimized ? _ICON_PLAYER_MAX : _ICON_PLAYER_MIN;
 
 // ── ADR-158: relative-seek gesture constants ──────────────────────────────────
 // SEEK_STEP is the universal "skip" quantum (YouTube/NewPipe default). Tap-zone
@@ -593,7 +594,7 @@ function buildPlayerBar(media, artistName, concertTitle, trackLabel, hasTracks, 
   const copyBtn = document.createElement('button');
   copyBtn.className = 'mp-copy-btn';
   copyBtn.title = 'Copy YouTube link';
-  copyBtn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M16 1H4C2.9 1 2 1.9 2 3v14h2V3h12V1zm3 4H8C6.9 5 6 5.9 6 7v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>';
+  copyBtn.innerHTML = _ICON_PLAYER_COPY;
   rightGroup.appendChild(copyBtn);
 
   // ADR-151: share button — encodes full UI state (trail + player + panel) as permalink.
@@ -601,7 +602,7 @@ function buildPlayerBar(media, artistName, concertTitle, trackLabel, hasTracks, 
   const shareBtn = document.createElement('button');
   shareBtn.className = 'mp-share-btn';
   shareBtn.title = 'Copy permalink';
-  shareBtn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92s2.92-1.31 2.92-2.92-1.31-2.92-2.92-2.92z"/></svg>';
+  shareBtn.innerHTML = _ICON_PLAYER_PERMALINK;
   rightGroup.appendChild(shareBtn);
 
   // Watch on YouTube — native anchor so LibRedirect / privacy-redirect extensions intercept it.
@@ -612,7 +613,7 @@ function buildPlayerBar(media, artistName, concertTitle, trackLabel, hasTracks, 
   ytLink.target = '_blank';
   ytLink.rel = 'noopener noreferrer';
   ytLink.title = 'Watch on YouTube';
-  ytLink.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M14 3v2h3.59l-9.3 9.29 1.42 1.42L19 6.41V10h2V3z"/><path d="M19 19H5V5h7V3H3v18h18v-9h-2z"/></svg>';
+  ytLink.innerHTML = _ICON_PLAYER_WATCH;
   rightGroup.appendChild(ytLink);
 
   // ADR-175: the tracklist toggle (burger) is retired — the Playlist Bar's
@@ -623,7 +624,7 @@ function buildPlayerBar(media, artistName, concertTitle, trackLabel, hasTracks, 
   minBtn.title = 'Minimize';
   minBtn.setAttribute('aria-label', 'Minimize');
   minBtn.setAttribute('aria-pressed', 'false');
-  minBtn.textContent = '\u2014';
+  minBtn.innerHTML = _ICON_PLAYER_MIN;
   rightGroup.appendChild(minBtn);
 
   bar.appendChild(rightGroup);
@@ -637,18 +638,18 @@ function buildPlayerBar(media, artistName, concertTitle, trackLabel, hasTracks, 
 // ADR-175: sync the minimize affordance (button; the old fold-cue may be absent).
 function _syncMinimizeUi(el, minimized) {
   const label = minimized ? 'Restore' : 'Minimize';
+  const icon = _iconChevron(minimized);
   const cue = el.querySelector('.mp-fold-cue');
   if (cue) {
-    cue.textContent = minimized ? '▴' : '▾';
+    cue.innerHTML = icon;
     cue.title = label;
   }
-  const btn = el.querySelector('.mp-minimize');
-  if (btn) {
-    btn.textContent = minimized ? '□' : '—';
+  el.querySelectorAll('.mp-minimize, .mp-player-min').forEach(btn => {
+    btn.innerHTML = icon;
     btn.title = label;
     btn.setAttribute('aria-label', label);
     btn.setAttribute('aria-pressed', minimized ? 'true' : 'false');
-  }
+  });
 }
 
 // ADR-175 / ADR-195: the viewport rect of the Playlist Bar. Since ADR-195 the
@@ -2682,22 +2683,22 @@ function _renderQueuePanel(panel) {
       const mkOp = (cls, title, glyph, fn) => {
         const b = document.createElement('button');
         b.type = 'button'; b.className = 'mp-queue-op ' + cls;
-        b.title = title; b.setAttribute('aria-label', title); b.textContent = glyph;
+        b.title = title; b.setAttribute('aria-label', title); b.innerHTML = glyph;
         b.addEventListener('click', e => { e.stopPropagation(); fn(); });
         return b;
       };
-      actions.appendChild(mkOp('mp-queue-copy',  'Copy YouTube link', '\u29c9', () => _copyMediaLink(item)));
-      actions.appendChild(mkOp('mp-queue-share', 'Copy permalink',    '#',      () => _copyMediaPermalink(item)));
-      actions.appendChild(mkOp('mp-queue-watch', 'Watch on YouTube',  '\u2197', () => _openMediaOnYouTube(item)));
+      actions.appendChild(mkOp('mp-queue-copy',  'Copy YouTube link', _ICON_PLAYER_COPY,      () => _copyMediaLink(item)));
+      actions.appendChild(mkOp('mp-queue-share', 'Copy permalink',    _ICON_PLAYER_PERMALINK, () => _copyMediaPermalink(item)));
+      actions.appendChild(mkOp('mp-queue-watch', 'Watch on YouTube',  _ICON_PLAYER_WATCH,     () => _openMediaOnYouTube(item)));
     }
-    // ADR-186: the current row owns the film-strip video toggle (the Playlist
+    // ADR-186: the current row owns the chevron video toggle (the Playlist
     // Bar inherits it when the editor folds). Restores a minimized docked video.
     if (isCurrent) {
       const vt = document.createElement('button');
       vt.type = 'button';
       vt.className = 'mp-queue-op mp-video-toggle mp-toggle-btn';
-      vt.innerHTML = _MEDIA_TOGGLE_SVG;
       const shown = _videoVisible();
+      vt.innerHTML = shown ? _ICON_PLAYER_MIN : _ICON_PLAYER_MAX;
       vt.disabled = !_currentPlayerInst();
       vt.title = shown ? 'Hide video' : 'Show video';
       vt.setAttribute('aria-label', vt.title);
@@ -3192,6 +3193,7 @@ function _renderPlaylistBar() {
   if (videoBtn) {
     videoBtn.disabled = !has || !_currentPlayerInst();
     const shown = _videoVisible();
+    videoBtn.innerHTML = shown ? _ICON_PLAYER_MIN : _ICON_PLAYER_MAX;
     videoBtn.title = shown ? 'Hide video' : 'Show video';
     videoBtn.setAttribute('aria-label', videoBtn.title);
     videoBtn.setAttribute('aria-pressed', shown ? 'true' : 'false');
@@ -5766,7 +5768,7 @@ function _openMobilePlayer(mediaArg, trackLabel, artistName, startSeconds, conce
   const barFoldCue = mp.bar.querySelector('.mp-fold-cue');
   if (barFoldCue) {
     barFoldCue.classList.add('mp-fold-active');
-    barFoldCue.textContent = '▾';
+    barFoldCue.innerHTML = _ICON_PLAYER_MIN;
     barFoldCue.title = 'Minimize';
     barFoldCue.addEventListener('click', e => {
       e.stopPropagation();
@@ -5950,6 +5952,7 @@ function _expandMobilePlayer() {
 
   mp.el.classList.remove('mini');
   mp.el.classList.add('full-mobile');
+  _syncMinimizeUi(mp.el, false);
   // ADR-042: full player covers lower half; mini strip gone, restore normal offset
   document.body.classList.remove('mobile-mini-player');
   if (typeof cy !== 'undefined') setTimeout(function () { cy.resize(); }, 40);
@@ -5965,6 +5968,7 @@ function _collapseMobilePlayer(restoreState) {
   mp.el.classList.remove('full-mobile');
   mp.el.classList.add('mini');
   mp.el.style.display = 'none';
+  _syncMinimizeUi(mp.el, true);
   document.body.classList.remove('mobile-mini-player');
 
   // Restore saved panel state only when called programmatically (restoreState=true).

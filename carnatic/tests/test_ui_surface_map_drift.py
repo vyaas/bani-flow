@@ -149,7 +149,8 @@ CLAIMS: dict[str, list[str]] = {
         "function _buildPlayerOps", "function _syncPlayerOverlayInset",
         "function _pollPlayerOverlayInset", "mp-player-ops",
         # §5 — ADR-194 Plyr-language chrome icons (external play = Plyr sprite)
-        "_ICON_PLAYER_MIN", "_ICON_PLAYER_CLOSE", "_ICON_PLAYER_WATCH",
+        "_ICON_PLAYER_MIN", "_ICON_PLAYER_MAX", "_ICON_PLAYER_CLOSE",
+        "_ICON_PLAYER_WATCH", "_ICON_PLAYER_COPY", "_ICON_PLAYER_PERMALINK",
         "plyr-logo-youtube",
         "function _pbCurrentTarget",
         "function _setPlayerVolume", "function _syncVolumeControls",
