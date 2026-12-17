@@ -2508,7 +2508,7 @@ function _buildQueueRowChips(item, activeChapter) {
   // the item, so saved playlists keep their original identity.
   const act = activeChapter || null;
   const m = act
-    ? { nodeId: base.nodeId, ragaId: act.raga_id || null, compositionId: act.composition_id || null }
+    ? { nodeId: base.nodeId, ragaId: act.raga_id || null, compositionId: act.composition_id || null, composerId: act.composer_id || null }
     : base;
   const label = act ? (act.subject || act.display_title || item.label) : item.label;
   const frag = document.createDocumentFragment();
@@ -2522,6 +2522,12 @@ function _buildQueueRowChips(item, activeChapter) {
       })
     : [];
   subj.forEach(c => frag.appendChild(c));
+  // The composer follows raga · composition as the fourth identity chip so a
+  // composed track offers a route into the composer's other works.
+  if (typeof buildComposerChip === 'function') {
+    const composerChip = buildComposerChip(m.compositionId || null, m.composerId || null);
+    if (composerChip) frag.appendChild(composerChip);
+  }
   if (!m.compositionId && !subj.length && label) {
     const lbl = document.createElement('span');
     lbl.className = 'yt-label-chip';

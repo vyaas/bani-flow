@@ -639,7 +639,10 @@ do not stack.
 minimized. It shares the queue row's chip builder and follows
 `MediaQueue.activeChapter`; desktop keeps it inline and scrollable, while
 mobile places it below the controls. Identity chips are no longer mounted on
-the video surface.
+the video surface. `_buildQueueRowChips` appends the composition's
+`.composer-chip` (`buildComposerChip`) after raga and composition, so a
+composed track's identity rail reads performer · raga · composition · composer
+and the composer chip opens the composer's other works.
 
 **ADR-209: Plyr-only controls — bottom play/seek row, bottom-right volume stack.**
 The retired ADR-194 operator rail (`.mp-player-ops`) and window controls

@@ -105,6 +105,20 @@ def test_now_playing_rail_is_a_persistent_separate_row():
     assert "_buildQueueRowChips(item, chapter)" in mp
 
 
+def test_now_playing_info_rail_adds_composer_as_fourth_chip():
+    """A composed track's info rail reads performer · raga · composition ·
+    composer; the composer chip links to the composer's other works."""
+    mp = (
+        PROJECT_ROOT / "carnatic" / "render" / "templates" / "media_player.js"
+    ).read_text(encoding="utf-8")
+    start = mp.index("function _buildQueueRowChips(item, activeChapter)")
+    body = mp[start:mp.index("\n}", start)]
+    subj_at = body.index("subj.forEach(c => frag.appendChild(c));")
+    composer_at = body.index("buildComposerChip(m.compositionId || null, m.composerId || null)")
+    assert subj_at < composer_at, "composer must follow performer · raga · composition"
+    assert "frag.appendChild(composerChip)" in body
+
+
 def test_playlist_rows_are_capped_at_two_lines():
     """ADR-196: a row is exactly two non-wrapping groups (metadata + actions),
     so it can never exceed two lines. Chips scroll on one line in the modal too
