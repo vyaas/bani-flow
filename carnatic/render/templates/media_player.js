@@ -5953,6 +5953,7 @@ function _expandMobilePlayer() {
   mp.el.classList.remove('mini');
   mp.el.classList.add('full-mobile');
   _syncMinimizeUi(mp.el, false);
+  _refreshQueuePanels();
   // ADR-042: full player covers lower half; mini strip gone, restore normal offset
   document.body.classList.remove('mobile-mini-player');
   if (typeof cy !== 'undefined') setTimeout(function () { cy.resize(); }, 40);
@@ -5969,6 +5970,9 @@ function _collapseMobilePlayer(restoreState) {
   mp.el.classList.add('mini');
   mp.el.style.display = 'none';
   _syncMinimizeUi(mp.el, true);
+  // Keep the Playlist Bar's chevron (and any queue-row toggle) in step when
+  // an outside interaction (panel/wheel/graph selection) auto-minimizes.
+  _refreshQueuePanels();
   document.body.classList.remove('mobile-mini-player');
 
   // Restore saved panel state only when called programmatically (restoreState=true).

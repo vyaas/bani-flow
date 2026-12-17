@@ -129,3 +129,15 @@ def test_mobile_bar_surface_is_a_video_toggle():
         "the whole-bar video toggle must not be desktop-only (ADR-207)"
     )
     assert "_toggleVideoVisibility()" in body
+
+
+def test_mobile_collapse_and_expand_keep_the_video_chevron_in_sync():
+    src = _mp()
+    for name, minimized in (("_collapseMobilePlayer", "true"), ("_expandMobilePlayer", "false")):
+        body = _function_body(src, name)
+        assert f"_syncMinimizeUi(mp.el, {minimized})" in body, (
+            f"{name} must flip the player chevron to match the new state"
+        )
+        assert "_refreshQueuePanels()" in body, (
+            f"{name} must refresh the Playlist Bar chevron when the player is auto-minimized/restored"
+        )
