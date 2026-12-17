@@ -263,6 +263,10 @@
       background: none; border: 0; cursor: pointer; display: flex; justify-content: center;
     }
     .radio-sheet-handle span { width: 36px; height: 4px; border-radius: 2px; background: var(--border-strong); }
+    #radio-sheet .radio-intro {
+      margin: 0; font-size: 0.72rem; line-height: 1.35;
+      color: var(--fg-muted);
+    }
     #radio-sheet .radio-body { flex-direction: column; align-items: stretch; flex: none; }
     #radio-sheet .radio-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
     #radio-sheet .radio-tune, #radio-sheet .radio-size, #radio-sheet .radio-replace { min-height: 44px; }
@@ -6668,6 +6672,7 @@
 <!-- ADR-206: mobile radio sheet (above the tab bar, below the drawers) -->
 <div id="radio-sheet" role="group" aria-label="Radio station">
   <button type="button" class="radio-sheet-handle" aria-label="Fold radio"><span></span></button>
+  <p class="radio-intro">Filter items on the wheel or the guru-shishya graph to populate the playlist, then Tune in.</p>
 </div>
 
 <!-- ADR-027: reflective metadata inspector overlay -->

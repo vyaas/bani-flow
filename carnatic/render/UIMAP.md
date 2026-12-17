@@ -823,7 +823,8 @@ input, so a hidden action toast cannot leave an invisible input shield. Mobile (
 — the bay control is hidden; `#tab-radio` is the centre of `#mobile-tab-bar`
 (Bani Flow · Radio · Musician): first tap = radio on + `#radio-sheet` (z 215,
 between scrim 199 and drawers 220; the same `.radio-body`, stacked, re-mounted by
-`mountBody`), the handle minimizes it — folds the sheet **and turns radio off**;
+`mountBody`, preceded by `.radio-intro`, a one-line explanation of filter →
+playlist → Tune in), the handle minimizes it — folds the sheet **and turns radio off**;
 a tap on a folded (off) sheet turns radio on and reopens it, a tap on an open one
 turns radio off. `#mp-copy-toast` lifts above the open sheet by the measured
 `--radio-sheet-h`, published on open/fold/remount/resize. A drawer opening (via
