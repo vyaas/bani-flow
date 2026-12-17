@@ -145,16 +145,16 @@ tab, `#tab-radio`, giving **Bani Flow · Radio · Musician**:
 - The first tap turns radio on and opens `#radio-sheet`: a short bottom sheet
   above the tab bar holding the strip in a stacked layout (chips; count + size +
   Keep tuned + action; one-line hint).
-- The sheet's handle minimizes radio: it folds the sheet **and turns radio
-  off** (radio is a mode — on or off; "minimized" means inactive). The tab
-  loses its accent.
-- A tap on the tab with the sheet folded turns radio on and reopens it; a tap
-  with it open turns radio off.
+- **Amended 2026-12-01 (user):** the sheet has no handle or intro — it opens
+  straight to the station controls. The tab is the sole maximize/minimize
+  affordance: a tap with the sheet open minimizes radio (folds the sheet **and
+  turns radio off**; "minimized" means inactive) and the tab loses its accent;
+  a tap on the tab with the sheet folded turns radio on and reopens it.
 - **Amended 2026-11-30 (user):** while radio is on, the view's selection clicks
   retune the station instead of opening a panel over the sheet
   (`Radio.suppressesPanels()` = `Radio.on`); `mobile.js setPanelState` honours
   it for every non-`IDLE` state, and the bottom tab bar passes `{force:true}` to
-  leave radio into a panel. Minimizing radio (handle) or turning it off
+  leave radio into a panel. Minimizing radio (the tab) or turning it off
   restores normal panels.
 - The sheet sits at `z-index` between the scrim (199) and the drawers (220), per
   ADR-200. Opening a drawer closes the sheet.
@@ -621,8 +621,8 @@ Built as planned, with these deviations and findings:
   graph at all: the pool rim (`radio-pool`), out-of-pool fade (`radio-out`) and
   accent edges (`radio-reach`) were removed. Only the D9.3 playing halo remains.
 - **Panel suppression while radio is on (user, post-review).** D2's mobile
-  handle now *minimizes* radio — it folds the sheet **and** turns radio off, so
-  "minimized" means inactive. While radio is on, `Radio.suppressesPanels()`
+  minimize affordance (now the tab, after the handle was removed) folds the
+  sheet **and** turns radio off, so "minimized" means inactive. While radio is on, `Radio.suppressesPanels()`
   (`Radio.on`) makes `mobile.js setPanelState` ignore every non-`IDLE` open, so
   the wheel/graph selection retunes the station instead of drawing a drawer
   over the sheet; the bottom tab bar passes `{force:true}` to leave radio into a

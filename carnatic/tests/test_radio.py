@@ -46,10 +46,10 @@ def test_radio_chrome_contract() -> None:
     assert "--radio-strip-h" in html, "the Patch button lifts by the published strip height"
     assert "--radio-sheet-h" in html, "the mobile toast lifts by the published sheet height"
     sheet = html[html.index('<div id="radio-sheet"'):html.index("<!-- ADR-027:", html.index('<div id="radio-sheet"'))]
-    assert 'class="radio-sheet-handle"' in sheet and 'class="radio-intro"' in sheet, (
-        "the mobile radio sheet opens with the filter → playlist → Tune in intro"
+    assert 'radio-sheet-handle' not in sheet and 'radio-intro' not in sheet, (
+        "the mobile radio sheet opens straight to the station controls; #tab-radio is the only minimize affordance"
     )
-    assert sheet.index('class="radio-sheet-handle"') < sheet.index('class="radio-intro"')
+    assert 'radio-sheet-handle' not in html and 'radio-intro' not in html
 
 
 def test_action_toast_does_not_shield_radio_controls() -> None:

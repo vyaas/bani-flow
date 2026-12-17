@@ -189,7 +189,6 @@ function fakeDocument() {
   const strip = mk('div', 'radio-strip');
   mk('button', 'radio-toggle', strip);
   const sheet = mk('div', 'radio-sheet');
-  const handle = new FakeNode('button'); handle.className = 'radio-sheet-handle'; sheet.appendChild(handle);
   mk('button', 'tab-radio');
   return doc;
 }
@@ -772,10 +771,11 @@ scenario('mobile-tab-turns-radio-on-folds-reopens-and-turns-off', () => {
   assert.equal(Radio.on, true);
   assert.ok(sheet.classList.contains('radio-sheet-open'));
   assert.ok(tab.classList.contains('radio-active'));
-  // The handle minimizes radio: it folds the sheet and turns the mode off.
-  sheet.querySelector('.radio-sheet-handle').click();
-  assert.equal(sheet.classList.contains('radio-sheet-open'), false, 'the handle folds the sheet');
-  assert.equal(Radio.on, false, 'the handle turns radio off (minimize = inactive)');
+  // The tab is the maximize/minimize affordance: tapping it while open
+  // minimizes radio — folds the sheet and turns the mode off.
+  tab.click();
+  assert.equal(sheet.classList.contains('radio-sheet-open'), false, 'the tab folds the sheet');
+  assert.equal(Radio.on, false, 'the tab turns radio off (minimize = inactive)');
   assert.equal(tab.classList.contains('radio-active'), false);
   tab.click();
   assert.equal(Radio.on, true, 'a tap on the folded sheet turns radio on again');
@@ -817,8 +817,8 @@ scenario('radio-mode-suppresses-selection-driven-panels', () => {
   assert.ok(sheet.classList.contains('radio-sheet-open'));
   // Radio mode on: raga/graph taps must retune, not open a drawer over it.
   assert.equal(Radio.suppressesPanels(), true);
-  // The handle minimizes radio (off), so normal panel behaviour returns.
-  sheet.querySelector('.radio-sheet-handle').click();
+  // The tab minimizes radio (off), so normal panel behaviour returns.
+  byId(doc, 'tab-radio').click();
   assert.equal(Radio.on, false);
   assert.equal(sheet.classList.contains('radio-sheet-open'), false);
   assert.equal(Radio.suppressesPanels(), false);

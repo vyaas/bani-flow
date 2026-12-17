@@ -253,20 +253,11 @@
     #radio-sheet {
       position: fixed; left: 0; right: 0; z-index: 215;   /* ADR-200: scrim 199 < sheet < drawers 220 */
       bottom: calc(56px + env(safe-area-inset-bottom, 0px));
-      padding: 4px 12px 10px; flex-direction: column; gap: 8px;
+      padding: 10px 12px; flex-direction: column; gap: 8px;
       background: var(--bg-panel); border-top: 1px solid var(--accent);
       border-radius: 12px 12px 0 0; box-shadow: 0 -4px 16px rgba(0,0,0,0.35);
     }
     #radio-sheet.radio-sheet-open { display: flex; }
-    .radio-sheet-handle {
-      align-self: center; width: 100%; min-height: 24px; padding: 8px 0 4px;
-      background: none; border: 0; cursor: pointer; display: flex; justify-content: center;
-    }
-    .radio-sheet-handle span { width: 36px; height: 4px; border-radius: 2px; background: var(--border-strong); }
-    #radio-sheet .radio-intro {
-      margin: 0; font-size: 0.72rem; line-height: 1.35;
-      color: var(--fg-muted);
-    }
     #radio-sheet .radio-body { flex-direction: column; align-items: stretch; flex: none; }
     #radio-sheet .radio-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
     #radio-sheet .radio-tune, #radio-sheet .radio-size, #radio-sheet .radio-replace { min-height: 44px; }
@@ -6677,10 +6668,7 @@
 </nav>
 
 <!-- ADR-206: mobile radio sheet (above the tab bar, below the drawers) -->
-<div id="radio-sheet" role="group" aria-label="Radio station">
-  <button type="button" class="radio-sheet-handle" aria-label="Fold radio"><span></span></button>
-  <p class="radio-intro">Filter items on the wheel or the guru-shishya graph to populate the playlist, then Tune in.</p>
-</div>
+<div id="radio-sheet" role="group" aria-label="Radio station"></div>
 
 <!-- ADR-027: reflective metadata inspector overlay -->
 <div id="meta-inspector" style="display:none">

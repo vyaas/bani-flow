@@ -921,15 +921,11 @@
     mountBody();
     if (ui.mq.addEventListener) ui.mq.addEventListener('change', mountBody);
     if (ui.toggle) ui.toggle.addEventListener('click', () => Radio.toggle());
-    const handle = ui.sheet.querySelector('.radio-sheet-handle');
-    // The handle minimizes radio: folding the sheet leaves the mode, so the
-    // station stops suppressing panels. (A drawer folding the sheet via
-    // Radio.foldSheet keeps radio on — that fold is a side effect, not a
-    // deliberate minimize.)
-    if (handle) handle.addEventListener('click', () => Radio.toggle(false));
     if (ui.tab) {
-      // First tap: radio on + sheet. Tap with the sheet folded: reopen. Tap with
-      // it open: radio off. (No long-press: it already opens the meta inspector.)
+      // The tab is the sole maximize/minimize affordance. First tap: radio on +
+      // sheet. Tap with the sheet folded: reopen. Tap with it open: radio off
+      // (minimize = inactive, so panels work again). (No long-press: it already
+      // opens the meta inspector.)
       ui.tab.addEventListener('click', () => {
         if (!Radio.on) {
           if (typeof window.setPanelState === 'function') window.setPanelState('IDLE');
