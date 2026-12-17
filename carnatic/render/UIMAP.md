@@ -646,7 +646,8 @@ player's only chrome is Plyr: `.mp-video-wrap.mp-has-plyr .plyr__controls`
 overlays the whole frame; `[data-plyr="play"]`, `.plyr__time` and
 `.plyr__progress__container` run horizontally along the bottom edge. At the
 bottom-right, `.plyr__volume` stacks the mute toggle above a taller vertical
-volume slider (`writing-mode: vertical-lr`) with a gap between them, and
+volume slider (`writing-mode: vertical-lr`, bottom-up fill gradient) with a
+gap between them, and
 `.plyr__menu` (settings) sits below it. `[data-plyr="fullscreen"]` stays at the
 top-right corner. The operator glyphs remain the queue row's
 (`_ICON_PLAYER_WATCH` / `_ICON_PLAYER_COPY` / `_ICON_PLAYER_PERMALINK`).

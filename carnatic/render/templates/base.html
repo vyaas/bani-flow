@@ -1459,6 +1459,17 @@
     direction: rtl;
     transform: none;
   }
+  /* Vertical slider: Plyr paints the default fill with a horizontal gradient
+     (to right); swap it for a bottom-up fill so the bar tracks vertically. */
+  .mp-video-wrap.mp-has-plyr .plyr .plyr__controls .plyr__volume input[type=range]::-webkit-slider-runnable-track {
+    background-image: linear-gradient(to top, currentColor var(--value, 0), transparent var(--value, 0));
+  }
+  .mp-video-wrap.mp-has-plyr .plyr .plyr__controls .plyr__volume input[type=range]::-moz-range-track {
+    background-image: linear-gradient(to top, currentColor var(--value, 0), transparent var(--value, 0));
+  }
+  .mp-video-wrap.mp-has-plyr .plyr .plyr__controls .plyr__volume input[type=range]::-moz-range-progress {
+    background: transparent;
+  }
   @media (max-width: 768px) {
     .mp-video-wrap.mp-has-plyr .plyr .plyr__controls .plyr__time {
       display: none;

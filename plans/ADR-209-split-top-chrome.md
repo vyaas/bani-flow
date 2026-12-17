@@ -48,7 +48,8 @@ Plyr remains the player's only chrome, restyled via CSS overrides in
 `base.html`: `.plyr__controls` overlays the full frame. The play button,
 current-time and seek bar run horizontally along the bottom edge. At the
 bottom-right, the mute toggle and a taller vertical volume slider
-(`writing-mode: vertical-lr`) are stacked with an explicit gap, and the
+(`writing-mode: vertical-lr`, bottom-up fill gradient) are stacked with an
+explicit gap, and the
 settings button sits below the volume group. The fullscreen button stays at
 the top-right corner. Mobile hides the current-time readout and compacts the
 volume slider so the stack clears the fullscreen corner and bottom row.

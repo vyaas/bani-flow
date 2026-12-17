@@ -144,6 +144,12 @@ def test_plyr_controls_use_bottom_row_and_bottom_right_volume_stack():
     vol_input = decl(r"\.plyr__volume input\[type=range\]")
     assert "writing-mode: vertical-lr" in vol_input, "volume bar is vertical"
     assert "height: 96px" in vol_input, "the vertical volume bar is taller"
+    vol_track = decl(
+        r"\.plyr__volume input\[type=range\]::-webkit-slider-runnable-track"
+    )
+    assert "to top" in vol_track and "var(--value" in vol_track, (
+        "the vertical volume fill must run bottom-up, not horizontally"
+    )
     # Player chrome is not re-introduced in template JS.
     assert "mp-player-controls" not in _mp()
 
