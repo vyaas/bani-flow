@@ -74,10 +74,11 @@ def test_bar_is_clamped_to_open_sidebars_on_desktop():
     assert "--right-panel-width" in right.group(0)
 
 
-def test_now_playing_rail_sits_between_fixed_controls_and_wraps_on_mobile():
-    """The current item stays identifiable while its video is hidden. Desktop
-    gives identity the flexible space without moving any button; phone layouts
-    put the same scrollable rail on a full-width second row."""
+def test_now_playing_rail_is_a_persistent_separate_row():
+    """The current item stays identifiable while its video is hidden. The
+    now-playing rail is always its own fixed row beneath the play bar (and
+    beneath the video while shown), so control positions never shift when the
+    video is minimized; on a phone it stays a full-width attached row."""
     css = _base()
     assert 'id="pb-now-playing"' in css
     assert "pb-empty-hint" not in css
@@ -91,10 +92,13 @@ def test_now_playing_rail_sits_between_fixed_controls_and_wraps_on_mobile():
         r"#playlist-bar #pb-now-playing\s*\{(.*?)\}", css, re.DOTALL
     )
     assert rails and "overflow-x: scroll" in rails[0]
+    assert "position: fixed" in rails[0], (
+        "the info rail must persist as its own row even with the video minimized"
+    )
     assert any(
-        "order: 1" in block and "flex: 0 0 100%" in block
-        for block in rails
-    ), "mobile must wrap now-playing into a full-width strip below the controls"
+        "border-radius: 0 0 12px 12px" in block for block in rails
+    ), "mobile keeps the info rail as a full-width attached row below the bar"
+    assert "flex-wrap: wrap" not in _rule(css, "#playlist-bar")
     mp = (
         PROJECT_ROOT / "carnatic" / "render" / "templates" / "media_player.js"
     ).read_text(encoding="utf-8")

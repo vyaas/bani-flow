@@ -663,24 +663,22 @@ function _playlistUiRect() {
            width: br.width, height: br.height };
 }
 
-// The now-playing chip rail doubles as the persistent info bar while a
-// content video is shown between it and the play bar. When the video is
-// minimized it returns inline to the usual single-bar layout.
+// The now-playing chip rail is the persistent info bar: always its own row
+// beneath the play bar (and beneath the docked video while it is shown).
 function _playlistInfoRect() {
-  if (!document.body.classList.contains('video-docked')) return null;
   const bar = document.getElementById('playlist-bar');
   const info = bar && bar.querySelector('#pb-now-playing');
-  if (!info) return null;
+  if (!bar || !info || bar.classList.contains('pb-empty')) return null;
   const r = info.getBoundingClientRect();
   if (r.width < 2 || r.height < 2) return null;
   return { left: r.left, top: r.top, right: r.right, bottom: r.bottom,
            width: r.width, height: r.height };
 }
 
-// The top chrome reads as info bar → video → play bar while a content video
-// is shown, and collapses back to the usual single Playlist Bar when it is
-// minimized. The info bar is the now-playing rail pinned above the video; the
-// play bar is #playlist-bar moved below it. Both share the bar's column width.
+// ADR-209: the play bar (#playlist-bar) persists at the top and the info rail
+// (#pb-now-playing) persists as its own row beneath it. While a content video
+// is shown the video slots between them; minimizing hides ONLY the video, so
+// the two bars stay put and every control keeps its position.
 let _stackBusy = false;
 function _syncPlaylistStack() {
   if (_stackBusy) return;
@@ -690,9 +688,10 @@ function _syncPlaylistStack() {
   const root = document.documentElement;
   const info = bar.querySelector('#pb-now-playing');
   try {
-    const docked = !!(MediaQueue.active && MediaQueue.items.length > 0 && _videoVisible());
-    document.body.classList.toggle('video-docked', docked);
-    if (!docked) {
+    const active = !!(MediaQueue.active && MediaQueue.items.length > 0);
+    const hasVideo = active && _videoVisible();
+    document.body.classList.toggle('video-docked', hasVideo);
+    if (!active) {
       root.style.removeProperty('--pb-player-top');
       if (info) {
         info.style.removeProperty('top');
@@ -704,32 +703,34 @@ function _syncPlaylistStack() {
       if (typeof window.refitViewWindow === 'function') window.refitViewWindow();
       return;
     }
-    // ADR-209: the play bar (#playlist-bar) always stays at the top; the video
-    // hangs below it and the now-playing info rail sits beneath the video.
     const ui = _playlistUiRect();
     const gap = _isMobilePlayer() ? 0 : 8;
+    const placeInfo = top => {
+      if (!info || !ui) return;
+      info.style.top = Math.round(top) + 'px';
+      info.style.left = Math.round(ui.left) + 'px';
+      info.style.width = Math.round(ui.width) + 'px';
+      info.style.right = 'auto';
+    };
     if (_isMobilePlayer()) {
       const mp = _mobilePlayer;
-      if (!mp || !mp.el) return;
-      const top = ui ? ui.bottom : 0;
-      root.style.setProperty('--pb-player-top', Math.round(top) + 'px');
-      const pr = mp.el.getBoundingClientRect();
-      if (info && ui) {
-        info.style.top = Math.round(pr.bottom) + 'px';
-        info.style.left = Math.round(ui.left) + 'px';
-        info.style.width = Math.round(ui.width) + 'px';
-        info.style.right = 'auto';
+      if (hasVideo && mp && mp.el) {
+        const top = ui ? ui.bottom : 0;
+        root.style.setProperty('--pb-player-top', Math.round(top) + 'px');
+        const pr = mp.el.getBoundingClientRect();
+        placeInfo(pr.bottom + gap);
+      } else {
+        root.style.removeProperty('--pb-player-top');
+        placeInfo(ui ? ui.bottom + gap : 0);
       }
     } else {
       const inst = _currentPlayerInst();
-      if (!inst || !inst.el) return;
-      _dockPlayer(inst.el);
-      const pr = inst.el.getBoundingClientRect();
-      if (info && ui) {
-        info.style.top = Math.round(pr.bottom + gap) + 'px';
-        info.style.left = Math.round(ui.left) + 'px';
-        info.style.width = Math.round(ui.width) + 'px';
-        info.style.right = 'auto';
+      if (hasVideo && inst && inst.el) {
+        _dockPlayer(inst.el);
+        const pr = inst.el.getBoundingClientRect();
+        placeInfo(pr.bottom + gap);
+      } else {
+        placeInfo(ui ? ui.bottom + gap : 0);
       }
     }
     _syncViewTopInset();

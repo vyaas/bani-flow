@@ -22,12 +22,18 @@ and its mobile controls; the ADR-155 default Plyr control-bar layout.
 ### D1 — Play bar (top) → video (mid) → info rail (bottom)
 
 `#playlist-bar` (the **play bar**: transport + operators + volume) always
-persists at the top. While a content video is visible, the docked player hangs
-below it and `#pb-now-playing` (the **info rail**) moves to the bottom of the
-stack. `_syncPlaylistStack()` toggles the body class `video-docked` and
-positions the video and info rail; `_playlistInfoRect()` supplies the stack's
-bottom edge to `_syncViewTopInset()`. Minimizing the video removes the class,
-clears the inline geometry and restores the usual single Playlist Bar.
+persists at the top, and `#pb-now-playing` (the **info rail**) always persists
+as its own row beneath it. While a content video is visible, the docked player
+hangs between them: play bar → video → info. `_syncPlaylistStack()` toggles the
+body class `video-docked` and positions the video and info rail;
+`_playlistInfoRect()` supplies the stack's bottom edge to `_syncViewTopInset()`.
+Minimizing hides **only** the video: the play bar and info rail remain two
+separate rows (play bar → info), so no control or chip changes its relative
+position when the video is toggled.
+
+Play-bar controls use the full row: count + transport stay left, operators
+(`#pb-copy` / `#pb-share` / `#pb-watch` / `#pb-volume`) sit right, and the
+video-toggle chevron `#pb-video-toggle` is the rightmost control.
 
 Desktop uses an 8px gap between the three bands; mobile stacks them flush as
 one card. The canvas's published top wall (`--playlist-ui-bottom`) is the info
@@ -57,6 +63,7 @@ volume slider so the stack clears the fullscreen corner and bottom row.
 ## Consequences
 
 - The bar's video toggle and stop are the single show/hide and close surfaces.
-- Player width/height stays matched to the bar column; the play bar moves
-  below it, so the canvas inset grows and shrinks with the stack.
+- Player width/height stays matched to the bar column; the video slots
+  between the play bar and the info rail, so the canvas inset grows and
+  shrinks with the stack.
 - Utility players (sruti/tanpura) keep their own `.mp-bar` and drag/resize.

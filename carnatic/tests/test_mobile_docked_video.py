@@ -66,9 +66,9 @@ def test_mobile_full_player_docks_between_the_play_bar_and_info():
     )
     css = _base()
     assert re.search(
-        r"body\.video-docked #playlist-bar #pb-now-playing\s*\{",
+        r"#playlist-bar #pb-now-playing\s*\{",
         css,
-    ), "the mobile info rail must dock below the video"
+    ), "the mobile info rail must persist as its own row"
     assert re.search(
         r"body\.video-docked #playlist-bar\s*\{",
         css,

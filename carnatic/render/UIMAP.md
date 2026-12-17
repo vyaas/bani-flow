@@ -463,10 +463,11 @@ recordings leaf card).
 docked `.media-player` (spawned at `nextSpawnPosition()`, z-order via
 `bringToFront`/`topZ`; ADR-183: not draggable or resizable). Mobile:
 docked `.media-player.full-mobile` (ADR-207; the ADR-043 `.mini` strip is
-**retired** — ADR-175). **ADR-209:** the Playlist Bar always persists at the top;
-while a content video is shown, it hangs below the bar and `#pb-now-playing`
-(the info rail) moves to the bottom of the stack: play bar → video → info.
-Minimizing restores the usual single-bar layout. The player itself carries no overlay controls. Chrome: bar
+**retired** — ADR-175). **ADR-209:** the Playlist Bar always persists at the top
+and `#pb-now-playing` (the info rail) always persists as its own row beneath it.
+While a content video is shown it hangs between them: play bar → video → info.
+Minimizing hides only the video, leaving both rows in place so controls never
+shift: play bar → info. The player itself carries no overlay controls. Chrome: bar
 (`buildPlayerBar`), chip rail (`buildPlayerRail`), tracklist (`.mp-tracklist`,
 opens upward `bottom:100%`), the Playlist Editor modal
 (`.mp-queue.playlist-editor`, hosted by `#help-dialog` — ADR-195), video wrap
@@ -511,8 +512,9 @@ magnetically rests a player **under the persistent `#playlist-bar`**
 and is the only placement path
 for content players (ADR-183; `_snapPlayerIfNearBar` still serves the utility
 players' drag release). `_syncPlaylistStack()` toggles `body.video-docked`,
-keeps the play bar at the top, docks the player below it, and places the info
-rail beneath the video. **ADR-176 (non-overlap
+keeps the play bar at the top, docks the player below it while shown, and
+places the info rail beneath the video (or directly beneath the play bar when
+the video is minimized). **ADR-176 (non-overlap
 contract):** the four app-level surfaces — left
 sidebar, right sidebar, playlist UI, and every floating player — must never
 overlap. `_uiObstacleRects()` unions the two open sidebars (`_openSidebarRects`)
@@ -714,7 +716,7 @@ registry: `parseMediaUrl`, `mediaKey`, `embedSource`, `resolveMedia` — ADR-154
 - Queue UI: `buildQueuePanel()` / `_renderQueuePanel(panel)` /
   `_refreshQueuePanels()` (two-way binding — call after every mutation).
 - **ADR-209 split chrome:** `_syncPlaylistStack()` (toggles body
-  `video-docked`, positions the info rail / player / play bar) and
+  `video-docked`, positions the play bar / player / persistent info rail) and
   `_playlistInfoRect()` (the fixed bottom info rail's rect when split). ADR-194's
   `_syncPlayerOps` / `_buildPlayerOps` / `_syncPlayerOverlayInset` /
   `_pollPlayerOverlayInset` and `.mp-player-ops` / `.mp-player-controls` are

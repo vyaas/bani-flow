@@ -81,9 +81,9 @@ def test_player_overlay_controls_are_retired():
 
 
 def test_split_chrome_docks_between_play_bar_and_info():
-    """ADR-209: the Playlist Bar persists at the top, the video hangs below it,
-    and the now-playing info rail sits at the bottom; hiding the video removes
-    the video-docked class and restores the usual single-row bar."""
+    """ADR-209: the Playlist Bar persists at the top, the video slots between it
+    and the now-playing info rail, and minimizing hides only the video — the
+    play bar and info rail remain two separate rows."""
     src = _mp()
     css = BASE.read_text(encoding="utf-8")
     body = _function_body(src, "_syncPlaylistStack")
@@ -92,16 +92,40 @@ def test_split_chrome_docks_between_play_bar_and_info():
     assert "info.style.top" in body and "pr.bottom" in body, (
         "the info rail is placed below the video"
     )
+    assert "ui.bottom + gap" in body, (
+        "with the video hidden the info rail sits below the play bar"
+    )
     assert "bar.style.top" not in body, "the play bar must stay pinned at the top"
     info_rule = re.search(
-        r"body\.video-docked #playlist-bar #pb-now-playing\s*\{(.*?)\}",
+        r"#playlist-bar #pb-now-playing\s*\{(.*?)\}",
         css, re.DOTALL,
     )
-    assert info_rule and "position: fixed" in info_rule.group(1)
+    assert info_rule and "position: fixed" in info_rule.group(1), (
+        "the info rail is always its own fixed row"
+    )
+    info_fn = _function_body(src, "_playlistInfoRect")
+    assert "video-docked" not in info_fn, (
+        "the info rail rect must not depend on the video being shown"
+    )
     dock = _function_body(src, "_dockPlayer")
     assert "ui.bottom" in dock, "the video hangs directly under the persistent bar"
     assert "_playlistInfoRect()" not in dock, (
         "the info rail sits below the video and must not displace the dock target"
+    )
+
+
+def test_play_bar_uses_full_row_with_chevron_rightmost():
+    """The play bar spreads transport left / operators right and keeps the
+    video-toggle chevron as the rightmost control."""
+    css = BASE.read_text(encoding="utf-8")
+    assert re.search(r"#playlist-bar #pb-copy\s*\{[^}]*margin-left:\s*auto", css)
+    start = css.index('id="playlist-bar"')
+    end = css.index('id="graph-absent-toast"', start)
+    ids = re.findall(r'id="(pb-[^"]+)"', css[start:end])
+    assert ids, "missing Playlist Bar markup"
+    controls = [i for i in ids if i not in ("pb-now-playing",)]
+    assert controls[-1] == "pb-video-toggle", (
+        "the minimize/show chevron must be the rightmost control in the bar"
     )
 
 
