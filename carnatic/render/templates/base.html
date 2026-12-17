@@ -1379,26 +1379,22 @@
     --plyr-color-main: var(--accent, #fabd2f);
     --plyr-font-family: inherit;
   }
-  /* ADR-209: Plyr controls overlays the whole frame. The seek bar spans the
-     full width along the bottom edge; the remaining controls (play, time,
-     mute, vertical volume bar, settings) stack vertically on the right edge;
-     fullscreen sits at the top-right corner. */
+  /* ADR-209: Plyr controls overlay the whole frame. Play + current-time +
+     seek bar run horizontally along the bottom edge; fullscreen sits top-right;
+     the volume group (mute + tall vertical slider, spaced apart) and the
+     settings button stack at the bottom-right. */
   .mp-video-wrap.mp-has-plyr .plyr .plyr__controls {
     position: absolute;
     inset: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    justify-content: center;
-    gap: 2px;
-    padding: 8px;
+    display: block;
+    padding: 0;
     background:
       linear-gradient(to left,
         color-mix(in srgb, var(--bg-deep) 55%, transparent) 0,
-        transparent 150px),
+        transparent 130px),
       linear-gradient(to top,
         color-mix(in srgb, var(--bg-deep) 50%, transparent) 0,
-        transparent 44px);
+        transparent 70px);
     color: var(--fg);
     pointer-events: none;
     text-align: center;
@@ -1407,13 +1403,20 @@
     pointer-events: auto;
     margin: 0;
   }
+  .mp-video-wrap.mp-has-plyr .plyr .plyr__controls [data-plyr="play"] {
+    position: absolute;
+    left: 8px; bottom: 4px;
+  }
+  .mp-video-wrap.mp-has-plyr .plyr .plyr__controls .plyr__time {
+    position: absolute;
+    left: 48px; bottom: 9px;
+  }
   .mp-video-wrap.mp-has-plyr .plyr .plyr__controls .plyr__progress__container {
     position: absolute;
-    left: 0; right: 0; bottom: 0;
+    left: 100px; right: 52px; bottom: 4px;
     width: auto; max-width: none;
-    flex: none;
     margin: 0;
-    padding: 0 4px 6px;
+    padding: 0;
   }
   .mp-video-wrap.mp-has-plyr .plyr .plyr__controls .plyr__progress {
     left: 0;
@@ -1431,40 +1434,57 @@
     background: color-mix(in srgb, var(--bg-deep) 55%, transparent);
     border-radius: 4px;
   }
+  .mp-video-wrap.mp-has-plyr .plyr .plyr__controls .plyr__menu {
+    position: absolute;
+    right: 8px; bottom: 4px;
+  }
   .mp-video-wrap.mp-has-plyr .plyr .plyr__controls .plyr__volume {
+    position: absolute;
+    right: 8px; bottom: 44px;
+    display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
+    justify-content: flex-start;
     width: 32px;
-    height: 84px;
-    gap: 2px;
+    height: 148px;
+    gap: 12px;
   }
   .mp-video-wrap.mp-has-plyr .plyr .plyr__controls .plyr__volume input[type=range] {
-    width: 52px;
+    width: 32px;
+    height: 96px;
     min-width: 0;
     max-width: none;
     margin: 0;
-    transform: rotate(-90deg);
+    writing-mode: vertical-lr;
+    direction: rtl;
+    transform: none;
   }
   @media (max-width: 768px) {
-    /* Short 16:9 phone frame: reserve the top-right fullscreen corner and the
-       bottom seek strip; drop the redundant side play button (play-large and
-       the bar transport still play/pause) and compact the volume bar. */
-    .mp-video-wrap.mp-has-plyr .plyr .plyr__controls {
-      padding: 40px 6px 26px;
-    }
-    .mp-video-wrap.mp-has-plyr .plyr .plyr__controls .plyr__control {
-      min-height: 0;
-    }
-    .mp-video-wrap.mp-has-plyr .plyr .plyr__controls [data-plyr="play"],
-    .mp-video-wrap.mp-has-plyr .plyr .plyr__controls .plyr__time--current {
+    .mp-video-wrap.mp-has-plyr .plyr .plyr__controls .plyr__time {
       display: none;
     }
+    .mp-video-wrap.mp-has-plyr .plyr .plyr__controls [data-plyr="play"] {
+      left: 8px; bottom: 4px;
+    }
+    .mp-video-wrap.mp-has-plyr .plyr .plyr__controls .plyr__progress__container {
+      left: 48px; right: 44px; bottom: 4px;
+    }
     .mp-video-wrap.mp-has-plyr .plyr .plyr__controls .plyr__volume {
-      height: 84px;
+      height: 112px;
+      gap: 10px;
     }
     .mp-video-wrap.mp-has-plyr .plyr .plyr__controls .plyr__volume input[type=range] {
-      width: 40px;
+      width: 28px;
+      height: 68px;
+    }
+  }
+  @media (max-width: 360px) {
+    .mp-video-wrap.mp-has-plyr .plyr .plyr__controls .plyr__volume {
+      height: 84px;
+      gap: 8px;
+    }
+    .mp-video-wrap.mp-has-plyr .plyr .plyr__controls .plyr__volume input[type=range] {
+      height: 42px;
     }
   }
   /* AUDIT-015 F-02 + ADR-158: transparent gesture layer over the video surface —
@@ -4716,7 +4736,7 @@
     }
     /* Exclude circular icon buttons and inline tree toggles — they size themselves */
     /* .vp-btn excluded: same visual size as .filter-dropdown-btn (both are pill controls) */
-    button:not(.rec-play-btn):not(.mp-plus-btn):not(.tree-rec-toggle):not(.row-accordion-chevron):not(.filter-dropdown-btn):not(.filter-clear):not(.help-btn):not(.co-add-chip):not(.co-edit-chip):not(.panel-nav-btn):not(.vp-btn):not(.lineage-popup-btn):not(.section-play-btn):not(.section-enqueue-btn):not(.section-help-btn):not(.mp-playlist-info-btn):not(.mp-queue-play):not(.track-result-play):not(.track-result-enqueue) {
+    button:not(.rec-play-btn):not(.mp-plus-btn):not(.tree-rec-toggle):not(.row-accordion-chevron):not(.filter-dropdown-btn):not(.filter-clear):not(.help-btn):not(.co-add-chip):not(.co-edit-chip):not(.panel-nav-btn):not(.vp-btn):not(.lineage-popup-btn):not(.section-play-btn):not(.section-enqueue-btn):not(.section-help-btn):not(.mp-playlist-info-btn):not(.mp-queue-play):not(.track-result-play):not(.track-result-enqueue):not(.plyr__control) {
       min-height: 44px;
     }
     /* Global mela-wheel operator rail: now that the keys live in a docked

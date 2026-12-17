@@ -105,9 +105,10 @@ def test_split_chrome_docks_between_play_bar_and_info():
     )
 
 
-def test_plyr_controls_use_full_width_seek_and_vertical_side_rail():
-    """ADR-209: the seek bar spans the frame; controls stack vertically on the
-    side; fullscreen sits top-right."""
+def test_plyr_controls_use_bottom_row_and_bottom_right_volume_stack():
+    """ADR-209: play + seek run horizontally along the bottom; fullscreen sits
+    top-right; a spaced mute+vertical volume group and settings stack at the
+    bottom-right."""
     css = BASE.read_text(encoding="utf-8")
     controls = re.search(
         r"\.mp-video-wrap\.mp-has-plyr \.plyr \.plyr__controls\s*\{(.*?)\}",
@@ -116,27 +117,33 @@ def test_plyr_controls_use_full_width_seek_and_vertical_side_rail():
     assert controls, "missing custom Plyr controls rule"
     block = controls.group(1)
     assert "position: absolute" in block and "inset: 0" in block
-    assert "flex-direction: column" in block and "align-items: flex-end" in block
-    progress = re.search(
-        r"\.mp-video-wrap\.mp-has-plyr \.plyr \.plyr__controls "
-        r"\.plyr__progress__container\s*\{(.*?)\}",
-        css, re.DOTALL,
+
+    def decl(selector_regex):
+        m = re.search(
+            r"\.mp-video-wrap\.mp-has-plyr \.plyr \.plyr__controls "
+            + selector_regex + r"\s*\{(.*?)\}",
+            css, re.DOTALL,
+        )
+        assert m, f"missing control rule: {selector_regex}"
+        return m.group(1)
+
+    play = decl(r'\[data-plyr="play"\]')
+    assert "bottom:" in play and "left:" in play
+    progress = decl(r"\.plyr__progress__container")
+    assert "left:" in progress and "right:" in progress and "bottom:" in progress, (
+        "seek bar sits horizontally along the bottom row"
     )
-    assert progress, "missing full-width progress rule"
-    pblock = progress.group(1)
-    assert "left: 0" in pblock and "right: 0" in pblock and "bottom: 0" in pblock
-    full = re.search(
-        r'\.mp-video-wrap\.mp-has-plyr \.plyr \.plyr__controls '
-        r'\[data-plyr="fullscreen"\]\s*\{(.*?)\}',
-        css, re.DOTALL,
-    )
-    assert full and "top:" in full.group(1) and "right:" in full.group(1)
-    volume = re.search(
-        r"\.mp-video-wrap\.mp-has-plyr \.plyr \.plyr__controls "
-        r"\.plyr__volume\s*\{(.*?)\}",
-        css, re.DOTALL,
-    )
-    assert volume and "flex-direction: column" in volume.group(1)
+    full = decl(r'\[data-plyr="fullscreen"\]')
+    assert "top:" in full and "right:" in full
+    menu = decl(r"\.plyr__menu")
+    assert "bottom:" in menu and "right:" in menu
+    volume = decl(r"\.plyr__volume")
+    assert "flex-direction: column" in volume
+    assert "gap:" in volume, "mute toggle and volume slider must be spaced apart"
+    assert "bottom: 44px" in volume, "volume group sits above settings (not on it)"
+    vol_input = decl(r"\.plyr__volume input\[type=range\]")
+    assert "writing-mode: vertical-lr" in vol_input, "volume bar is vertical"
+    assert "height: 96px" in vol_input, "the vertical volume bar is taller"
     # Player chrome is not re-introduced in template JS.
     assert "mp-player-controls" not in _mp()
 

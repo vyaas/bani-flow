@@ -639,16 +639,17 @@ minimized. It shares the queue row's chip builder and follows
 mobile places it below the controls. Identity chips are no longer mounted on
 the video surface.
 
-**ADR-209: Plyr-only controls, vertical side rail, full-width seek.**
+**ADR-209: Plyr-only controls — bottom play/seek row, bottom-right volume stack.**
 The retired ADR-194 operator rail (`.mp-player-ops`) and window controls
 (`.mp-player-controls`) are replaced by the Playlist Bar operators above. The
 player's only chrome is Plyr: `.mp-video-wrap.mp-has-plyr .plyr__controls`
-overlays the whole frame, with `.plyr__progress__container` spanning the full
-width along the bottom edge, the remaining controls (play · current-time ·
-mute · vertical volume bar · settings) stacked vertically along the right edge,
-and `[data-plyr="fullscreen"]` at the top-right corner. The operator glyphs
-remain the queue row's (`_ICON_PLAYER_WATCH` / `_ICON_PLAYER_COPY` /
-`_ICON_PLAYER_PERMALINK`).
+overlays the whole frame; `[data-plyr="play"]`, `.plyr__time` and
+`.plyr__progress__container` run horizontally along the bottom edge. At the
+bottom-right, `.plyr__volume` stacks the mute toggle above a taller vertical
+volume slider (`writing-mode: vertical-lr`) with a gap between them, and
+`.plyr__menu` (settings) sits below it. `[data-plyr="fullscreen"]` stays at the
+top-right corner. The operator glyphs remain the queue row's
+(`_ICON_PLAYER_WATCH` / `_ICON_PLAYER_COPY` / `_ICON_PLAYER_PERMALINK`).
 
 **ADR-186: the chevron video toggle.** Minimizing a content player hides the
 whole docked window (`display:none`); the Playlist Bar's `#pb-video-toggle` and

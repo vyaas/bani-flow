@@ -42,15 +42,16 @@ or copy-permalink buttons: every one of them already exists on the Playlist Bar
 `_syncPlayerControls`, `_syncPlayerOverlayInset` and
 `_pollPlayerOverlayInset` are removed from both desktop and mobile paths.
 
-### D3 — Plyr controls: full-width seek, vertical side rail, top-right fullscreen
+### D3 — Plyr controls: bottom play + seek row, bottom-right volume/settings
 
 Plyr remains the player's only chrome, restyled via CSS overrides in
-`base.html`: `.plyr__controls` overlays the full frame; the progress bar spans
-the full width along the bottom edge; the remaining controls (play, time, mute,
-vertical volume slider, settings) stack vertically along the right edge; the
-fullscreen button sits at the top-right corner. On mobile the redundant side
-play button is hidden and control heights/volume compacted so the rail clears
-the top-right fullscreen corner and the bottom seek strip.
+`base.html`: `.plyr__controls` overlays the full frame. The play button,
+current-time and seek bar run horizontally along the bottom edge. At the
+bottom-right, the mute toggle and a taller vertical volume slider
+(`writing-mode: vertical-lr`) are stacked with an explicit gap, and the
+settings button sits below the volume group. The fullscreen button stays at
+the top-right corner. Mobile hides the current-time readout and compacts the
+volume slider so the stack clears the fullscreen corner and bottom row.
 
 ## Consequences
 
