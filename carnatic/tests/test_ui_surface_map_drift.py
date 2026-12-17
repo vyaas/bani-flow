@@ -37,7 +37,7 @@ CLAIMS: dict[str, list[str]] = {
         'id="cy"', 'id="cy-labels"', 'id="timeline-ruler"',
         # §4 mela-janya view
         'id="raga-wheel"', 'id="wheel-detail-panel"', 'id="wheel-comp-panel"',
-        'id="wheel-rec-panel"',
+        'id="wheel-rec-panel"', 'id="wheel-nav-frame"',
         # §4 — arohana swara strip in the WDP header
         'wdp-swaras', 'wdp-swara',
         # §5 media player
@@ -95,8 +95,8 @@ CLAIMS: dict[str, list[str]] = {
         # §4 — expansion chain + WDP
         "function _expandMela", "function _expandComps", "function _expandMusicians",
         "function _collapseAll", "function _openWheelDetailPanel",
-        # §4 — mela-ring navigation hub (replaces the WDP ×)
-        "function _buildWdpNav", "function _navigateToMela",
+        # §4 — mela-ring navigation frame (global operators, outside the WDP)
+        "function _buildWdpNav", "function _renderWheelNav", "function _navigateToMela",
         "function _melaPrev", "function _melaNext", "function _melaOpposite",
         # §4 — arohana swara strip in the WDP header
         "function _buildWdpSwaras", "function _melaArohana",

@@ -1,11 +1,10 @@
 """
 test_wheel_swara_strip.py — WDP header arohana-strip guard.
 
-The raga panel (``#wheel-detail-panel``) header fills its top grid row — the
-space beside the ▲ key of the mela-ring navigation hub — with the selected
-melakarta's arohana: S R G M P D N, one coloured cell per swara. The cell hue
-comes from ``THEME.swara`` (the wheel's own decode palette) so the strip legends
-the lit rings; the achala S and P take the neutral chrome token.
+The raga panel (``#wheel-detail-panel``) header fills its top grid row with the
+selected melakarta's arohana: S R G M P D N, one coloured cell per swara. The
+cell hue comes from ``THEME.swara`` (the wheel's own decode palette) so the strip
+legends the lit rings; the achala S and P take the neutral chrome token. Ring navigation now lives in the global #wheel-nav-frame dock.
 
 Failure here means the strip drifted: it stopped deriving its swaras from the
 mela tuple, stopped wearing the wheel's colours, or moved out of the header's
@@ -78,6 +77,6 @@ def test_strip_sits_in_the_header_top_row():
     html = BASE.read_text(encoding="utf-8")
     assert "#wheel-detail-panel .wdp-swaras" in html
     assert "grid-column: 1; grid-row: 1;" in html, (
-        "the strip must fill the header's top row, beside the ▲ key"
+        "the strip must fill the header's full-width top row"
     )
     assert ".wdp-swara {" in html

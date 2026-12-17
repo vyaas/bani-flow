@@ -303,10 +303,14 @@ bani-flow panel instead; tooltip group. Permanent mela-slot annotation:
 `.mela-population-fill` (population sketch A), a logarithmic cream level whose
 hover tooltip gives the exact total plus janya / composition / recording /
 lecdem breakdown. The WDP header's close × is **retired**:
-clicking outside the wheel closes the chain, and the header instead carries the
-mela-ring navigation hub (`.wdp-nav` — up / opposite / down). The header's top
-grid row carries the selected melakarta's **arohana strip** (`.wdp-swaras`,
-grid row 1 beside the ▲ key): one coloured cell (`.wdp-swara`) per swara —
+clicking outside the wheel closes the chain. Ring navigation is promoted out of
+the card to a fixed canvas-frame dock, `#wheel-nav-frame` (`.wdp-nav` — up /
+opposite / down), a sibling of the WDP cards inside `#cy-wrap` that never pans
+with the wheel or travels with the WDP; it shows only in raga view and stays
+live from the last selected melakarta after the panel closes (disabled keys
+until one is selected). The header's top grid row carries the selected
+melakarta's **arohana strip** (`.wdp-swaras`, grid row 1): one coloured cell
+(`.wdp-swara`) per swara —
 S R G M P D N — each tinted with the wheel's own decode colour (`THEME.swara`),
 so the strip legends the lit rings; the achala S and P take the neutral chrome
 token. Permanent centre annotation: the 12-sector sruti pie (ADR-131 R3).
@@ -329,17 +333,20 @@ whole app** (`switchView`, `_updateViewportToolbar`, `vpFit`, `vpRelayout`,
 - **Labels:** `_labelWithBg(layer, text, cx, cy, fontSize, extraAttrs,
   clickHandler)` — all text goes in `_labelLayer` (top-most `<g>`);
   `_bringLabelsToFront(vp)` after draws.
-- **Mela-ring navigation hub:** `_buildWdpNav(melaNum)` renders the gamepad
-  cluster in the raga panel header (replacing the retired ×): `▲` up, `▼` down,
-  `⇄` `_melaOpposite` (n±36 — same ri-ga/da-ni, other madhyama). The up/down
-  keys are **screen-relative**, not ring-relative: the ring runs clockwise from
-  the top, so melas 1–36 (right half) walk `_melaPrev` on ▲ and `_melaNext` on
-  ▼, while 37–72 (left half) invert that — ▲ always lifts, ▼ always drops. Each
-  key calls `_navigateToMela(n)`, which re-fires that mela's own
-  `.mela-node[data-mela]` click so highlight, spine light-up and the bani filter
-  stay in step with a pointer tap; a target with no raga disables the key. The
-  raga panel header is a 3-row grid (`#wheel-detail-panel .wdp-header`) so the
-  chip sits flush with the middle (opposite) key.
+- **Mela-ring navigation frame:** `_buildWdpNav(melaNum)` renders the gamepad
+  cluster (`▲` up, `▼` down, `⇄` `_melaOpposite` n±36 — same ri-ga/da-ni, other
+  madhyama) and `_renderWheelNav(melaNum)` mounts it in the fixed
+  `#wheel-nav-frame` dock outside the raga panel; `_wheelNavMela` remembers the
+  last selected melakarta so the keys stay live after the WDP closes, and render
+  idle disabled keys before any selection. The up/down keys are
+  **screen-relative**, not ring-relative: the ring runs clockwise from the top,
+  so melas 1–36 (right half) walk `_melaPrev` on ▲ and `_melaNext` on ▼, while
+  37–72 (left half) invert that — ▲ always lifts, ▼ always drops. Each key calls
+  `_navigateToMela(n)`, which re-fires that mela's own `.mela-node[data-mela]`
+  click so highlight, spine light-up and the bani filter stay in step with a
+  pointer tap; a target with no raga disables the key. The raga panel header is
+  a full-width 3-row grid (`#wheel-detail-panel .wdp-header`: arohana strip,
+  mela chip, mela info) with no nav column.
 - **Arohana strip:** `_buildWdpSwaras(melaNum)` renders the header-top swara row;
   `_melaArohana(melaNum)` derives its cells from the mela tuple (`_melaToTuple`,
   ADR-124) with colours from `THEME.swara`. Both are called from
@@ -398,24 +405,26 @@ whole app** (`switchView`, `_updateViewportToolbar`, `vpFit`, `vpRelayout`,
   `hideRagaWheel()`, `wheelFit()`.
 
 **State globals:** `currentView` ('graph'|'raga'); `_wdpData`, `_wdpMelaNum`,
+`_wheelNavMela` (last selected melakarta for the global operator frame),
 `_wdpCorner`, `_wdpCompRaga` (ADR-192: raga id whose child comp panel is open),
 `_wdpRecComp` (ADR-193: composition id whose recordings leaf is open);
 `_expandedMela/_expandedJanya/_expandedComp`; `_litMelaId`;
 pan/zoom transform state (`_dragging`, `_gestureMode`, `_pinchStartScale`) —
 mutated only via `_applyTransform()` (`window._wheelApplyTransform`).
 
-**Navigation hub DOM/CSS:** `.wdp-nav` + `.wdp-nav-btn`
-(`.wdp-nav-up` / `.wdp-nav-opposite` / `.wdp-nav-down`), built by
-`_buildWdpNav`; the `.wdp-close` class survives for the composition and
-recordings child cards only. The arohana strip is `.wdp-swaras` (header grid
-row 1) + `.wdp-swara` cells — layout in `base.html`, swara hue set inline from
-`THEME.swara`. The raga-panel header is a **uniform 2×3 grid**: the three
-left-column rows (arohana strip, mela chip, mela info) and the three nav keys
-take one shared height, `--wdp-head-row` (26px), on desktop and mobile alike.
-The nav hub is a nested 3-row grid with the same `--wdp-head-gap`, and its
-rocker outline is an inset `::after` overlay (not a border) so the two grids
-align to the pixel; the mobile 44px `button` touch-floor excludes
-`.wdp-nav-btn` so it cannot re-inflate the header on phones.
+**Navigation frame DOM/CSS:** `#wheel-nav-frame` (absolute, right-edge
+vertically centred on `#cy-wrap`, z 68 — above the WDP chain 65–67, below the
+sruti modal 70; `.wheel-nav-visible` toggled by `showRagaWheel`/`hideRagaWheel`)
+contains `.wdp-nav` + `.wdp-nav-btn` (`.wdp-nav-up` / `.wdp-nav-opposite` /
+`.wdp-nav-down`), built by `_buildWdpNav` through `_renderWheelNav`, which
+preserves focus across re-renders. Idle frame carries `.wdp-nav-idle`. The
+`.wdp-close` class survives for the composition and recordings child cards only.
+The arohana strip is `.wdp-swaras` (header grid row 1) + `.wdp-swara` cells —
+layout in `base.html`, swara hue set inline from `THEME.swara`. The raga-panel
+header is a **uniform 1×3 grid**; the three rows (arohana strip, mela chip, mela
+info) take one shared height, `--wdp-head-row` (26px), on desktop and mobile
+alike. The mobile 44px `button` touch-floor includes `.wdp-nav-btn`, with
+`#wheel-nav-frame .wdp-nav-btn` explicitly 44×44.
 
 **CSS hooks:** SVG colors from `THEME` (e.g. `THEME.bgPanel` via
 `getCakraColor`) and chip tokens via `_readChipTokens()` /

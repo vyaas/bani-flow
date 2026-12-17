@@ -1639,34 +1639,48 @@
   .wdp-close { background: none; border: none; cursor: pointer; color: var(--fg-dim); font-size: 1.1rem; line-height: 1; padding: 0 2px; flex-shrink: 0; }
   .wdp-close:hover { color: var(--fg); }
 
-  /* ── Melakarta navigation hub (the raga panel's retired ×) ─────────────────────
-     A compact gamepad-style rocker in the panel header: ▲ up, ⇄ opposite, ▼
-     down around the 72-slot ring. Neutral chrome so the wheel's cakra colours
-     stay the only saturated thing on the surface; the opposite key carries the
-     accent because it is the one non-adjacent move. */
+  /* ── Melakarta navigation frame (global mela-wheel operators) ───────────────
+     The ring walk keys (▲ up, ⇄ opposite, ▼ down) are lifted out of the raga
+     panel header and docked to the canvas frame. The frame never pans with the
+     wheel and never travels with the WDP, so navigation is always in the same
+     place wherever the selected melakarta sits. Neutral chrome so the wheel's
+     cakra colours stay the only saturated thing on the surface; the opposite
+     key carries the accent because it is the one non-adjacent move. */
+  #wheel-nav-frame {
+    display: none;
+    position: absolute;
+    right: 12px; top: 50%;
+    transform: translateY(-50%);
+    z-index: 68;   /* above the WDP chain (65–67), below the sruti modal (70) */
+    padding: 3px;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--bg-deep) 86%, transparent);
+    border: 1px solid color-mix(in srgb, var(--border-strong) 70%, transparent);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
+    pointer-events: auto;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #wheel-nav-frame.wheel-nav-visible { display: block; }
   .wdp-nav {
     display: flex; flex-direction: column; align-items: stretch;
-    flex-shrink: 0; align-self: center;
-    border: 1px solid var(--border-strong); border-radius: 6px;
-    overflow: hidden; background: var(--bg-input);
+    flex-shrink: 0;
+    border-radius: 8px;
+    overflow: hidden;
   }
+  .wdp-nav-idle { opacity: 0.85; }
   /* ── Uniform WDP header grid ─────────────────────────────────────────────────
-     The raga panel header is a clean 2×3 grid: the three left-column rows
-     (arohana strip, mela chip, mela info) mirror the three nav keys
-     (▲ / ⇄ / ▼) in the right column. All six cells take one row height —
-     --wdp-head-row — on desktop and mobile alike, so the header reads as a grid
-     instead of six independently-sized boxes. The key is a nested 3-row grid
-     using the same gap, and the rocker outline is painted by an overlaid
-     ::after rather than a border, so the border never eats into the track math
-     and each key lands exactly on its matching row. Scoped to the raga panel —
-     the child cards keep the simple flex header. */
+     With the nav rocker moved out to the canvas-edge frame, the raga panel
+     header is a clean 1×3 grid: arohana strip, mela chip, mela info. All three
+     rows take one shared height — --wdp-head-row — on desktop and mobile alike,
+     so the header stays a grid instead of three independently-sized boxes.
+     Scoped to the raga panel — the child cards keep the simple flex header. */
   #wheel-detail-panel { --wdp-head-row: 26px; --wdp-head-gap: 3px; }
   #wheel-detail-panel .wdp-header {
     display: grid;
-    grid-template-columns: 1fr auto;
+    grid-template-columns: 1fr;
     grid-template-rows: repeat(3, var(--wdp-head-row));
     align-items: stretch;
-    gap: var(--wdp-head-gap) 6px;
+    gap: var(--wdp-head-gap) 0;
   }
   #wheel-detail-panel .wdp-title {
     grid-column: 1; grid-row: 2; min-width: 0;
@@ -1677,34 +1691,17 @@
     grid-column: 1; grid-row: 3;
     display: flex; align-items: center;
   }
-  /* The hub spans the 3-row block; its own rows use the same gap so each key is
-     exactly one --wdp-head-row tall (its border is the ::after overlay, not a
-     layout border, so the two grids line up to the pixel). */
-  #wheel-detail-panel .wdp-nav {
-    grid-column: 2; grid-row: 1 / span 3; align-self: stretch;
-    display: grid;
-    grid-template-rows: repeat(3, 1fr);
-    gap: var(--wdp-head-gap) 0;
-    position: relative;
-    border: none;
-  }
-  #wheel-detail-panel .wdp-nav::after {
-    content: ''; position: absolute; inset: 0;
-    border: 1px solid var(--border-strong); border-radius: 6px;
-    pointer-events: none;
-  }
-  #wheel-detail-panel .wdp-nav-btn { min-height: 0; }
-  /* The arohana strip fills the header's top grid row, the free space beside
-     the ▲ key. One equal cell per swara; each cell's colour is set inline from
-     THEME.swara (the wheel's own decode palette) so the strip legends the lit
-     rings. Kept deliberately uniform — the strip is a scale, not a card set. */
+  /* The arohana strip fills the header's top grid row. One equal cell per
+     swara; each cell's colour is set inline from THEME.swara (the wheel's own
+     decode palette) so the strip legends the lit rings. Kept deliberately
+     uniform — the strip is a scale, not a card set. */
   #wheel-detail-panel .wdp-swaras {
     grid-column: 1; grid-row: 1;
     display: flex; align-items: center; gap: 2px; min-width: 0;
   }
   .wdp-nav-btn {
     display: inline-flex; align-items: center; justify-content: center;
-    width: 26px; height: var(--wdp-head-row, 26px); padding: 0;
+    width: 30px; height: 30px; padding: 0;
     background: transparent; border: none;
     border-bottom: 1px solid var(--border-strong);
     color: var(--fg-dim);
@@ -4680,9 +4677,16 @@
     }
     /* Exclude circular icon buttons and inline tree toggles — they size themselves */
     /* .vp-btn excluded: same visual size as .filter-dropdown-btn (both are pill controls) */
-    button:not(.rec-play-btn):not(.mp-plus-btn):not(.tree-rec-toggle):not(.row-accordion-chevron):not(.filter-dropdown-btn):not(.filter-clear):not(.help-btn):not(.co-add-chip):not(.co-edit-chip):not(.panel-nav-btn):not(.vp-btn):not(.lineage-popup-btn):not(.section-play-btn):not(.section-enqueue-btn):not(.section-help-btn):not(.mp-playlist-info-btn):not(.mp-queue-play):not(.track-result-play):not(.track-result-enqueue):not(.wdp-nav-btn) {
+    button:not(.rec-play-btn):not(.mp-plus-btn):not(.tree-rec-toggle):not(.row-accordion-chevron):not(.filter-dropdown-btn):not(.filter-clear):not(.help-btn):not(.co-add-chip):not(.co-edit-chip):not(.panel-nav-btn):not(.vp-btn):not(.lineage-popup-btn):not(.section-play-btn):not(.section-enqueue-btn):not(.section-help-btn):not(.mp-playlist-info-btn):not(.mp-queue-play):not(.track-result-play):not(.track-result-enqueue) {
       min-height: 44px;
     }
+    /* Global mela-wheel operator rail: now that the keys live in a docked
+       frame rather than the WDP header, they can honor the 44px touch floor
+       without inflating any card grid. Docked flush to the screen edge on
+       phones so it stays clear of the 228px WDP cards. */
+    #wheel-nav-frame { right: 0; padding: 0; border-right: none; border-radius: 10px 0 0 10px; }
+    #wheel-nav-frame .wdp-nav { border-radius: 9px 0 0 9px; }
+    #wheel-nav-frame .wdp-nav-btn { width: 44px; height: 44px; min-height: 44px; }
     .view-btn {
       min-height: 44px;
       padding: 0 9px;   /* ADR-045: full labels fit at tighter padding */
@@ -6526,6 +6530,9 @@
       <div id="wheel-detail-panel"></div>
       <div id="wheel-comp-panel"></div>
       <div id="wheel-rec-panel"></div>
+      <!-- Global mela-wheel operators: ring walk keys docked to the canvas
+           frame, independent of the WDP cards and the wheel pan/zoom. -->
+      <div id="wheel-nav-frame"></div>
       <!-- ADR-206: radio — the pill that expands into the station strip (desktop;
            radio.js mounts the strip body here, or in #radio-sheet on mobile) -->
       <div id="radio-strip" role="group" aria-label="Radio station">
