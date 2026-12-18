@@ -1,15 +1,20 @@
 {
   "id": "mayamma",
-  "title": "Mayamma",
-  "aliases": [],
+  "title": "Mayamma Yanine",
+  "aliases": [
+    "Mayamma",
+    "Mayammayani"
+  ],
   "composer_id": "shyama_shastri",
   "raga_id": "ahiri",
   "language": "Telugu",
   "sources": [
     {
-      "url": "https://www.karnatik.com/c2765.shtml",
+      "url": "https://www.karnatik.com/c8803.shtml",
       "label": "Karnatik.com",
       "type": "article"
     }
-  ]
+  ],
+  "tala": "adi",
+  "notes": "Kriti in Ahiri; karnatik.com title: mAyammA yaninE"
 }

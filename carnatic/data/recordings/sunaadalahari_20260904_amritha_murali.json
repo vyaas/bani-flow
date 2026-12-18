@@ -1,0 +1,170 @@
+{
+  "id": "sunaadalahari_20260904_amritha_murali",
+  "video_id": "D43ooN98kp4",
+  "url": "https://youtu.be/D43ooN98kp4",
+  "title": "Sangita and Sahitya — The Genius of Syama Sastri",
+  "short_title": "Amritha Murali — Syama Sastri (Sunaadalahari 2026)",
+  "date": "2026-09-04",
+  "venue": "Sunaadalahari",
+  "occasion": "Thematic concert on the musical and lyrical genius of Syama Sastri (Sangita and Sahitya), recorded live at Sunaadalahari",
+  "sources": [
+    {
+      "url": "https://youtu.be/D43ooN98kp4",
+      "label": "YouTube — KavyaVriksha",
+      "type": "other"
+    }
+  ],
+  "sessions": [
+    {
+      "session_index": 1,
+      "performers": [
+        {
+          "musician_id": "amritha_murali",
+          "role": "vocal"
+        },
+        {
+          "musician_id": "rk_shriramkumar",
+          "role": "violin"
+        },
+        {
+          "musician_id": "manoj_siva",
+          "role": "mridangam"
+        }
+      ],
+      "performances": [
+        {
+          "performance_index": 1,
+          "timestamp": "00:00:00",
+          "offset_seconds": 0,
+          "composition_id": "janani_natajana",
+          "raga_id": "saveri",
+          "tala": "adi",
+          "composer_id": "shyama_shastri",
+          "display_title": "Janani Nata Jana",
+          "type": "kriti",
+          "notes": "slokam precedes kriti (combined in source; no separate timestamp); source calls it the first kriti composed by Syama Sastri"
+        },
+        {
+          "performance_index": 2,
+          "timestamp": "00:09:16",
+          "offset_seconds": 556,
+          "composition_id": "parvati_janani",
+          "raga_id": "bhairavi",
+          "tala": "khanda_matya",
+          "composer_id": "shyama_shastri",
+          "display_title": "Parvati Janani",
+          "type": "gitam",
+          "notes": "gitam"
+        },
+        {
+          "performance_index": 3,
+          "timestamp": "00:14:42",
+          "offset_seconds": 882,
+          "composition_id": "na_manavini",
+          "raga_id": "sowrashtram",
+          "tala": "ata",
+          "composer_id": "shyama_shastri",
+          "display_title": "Na Manavini",
+          "type": "varnam",
+          "notes": "varnam; source tala 'Chatusra Ata' (qualifier)"
+        },
+        {
+          "performance_index": 4,
+          "timestamp": "00:25:34",
+          "offset_seconds": 1534,
+          "composition_id": "pahi_sri_girirajasute",
+          "raga_id": "ananda_bhairavi",
+          "tala": "rupakam",
+          "composer_id": "shyama_shastri",
+          "display_title": "Pahi Sri Girirajasute",
+          "type": "kriti",
+          "notes": "raga alapana precedes (combined in source; no separate timestamp)"
+        },
+        {
+          "performance_index": 5,
+          "timestamp": "00:50:22",
+          "offset_seconds": 3022,
+          "composition_id": "nannu_brovu",
+          "raga_id": "lalitha",
+          "tala": "misra_capu",
+          "composer_id": "shyama_shastri",
+          "display_title": "Nannu Brovu",
+          "type": "kriti",
+          "notes": "raga alapana precedes (combined in source; no separate timestamp)"
+        },
+        {
+          "performance_index": 6,
+          "timestamp": "01:22:08",
+          "offset_seconds": 4928,
+          "composition_id": "kamakshi_ni_pada",
+          "raga_id": "yadukulakamboji",
+          "tala": "misra_capu",
+          "composer_id": "shyama_shastri",
+          "display_title": "Kamakshi Ni Pada",
+          "type": "swarajathi",
+          "notes": "swarajathi"
+        },
+        {
+          "performance_index": 7,
+          "timestamp": "01:35:12",
+          "offset_seconds": 5712,
+          "composition_id": "parvati_ninnu_ne",
+          "raga_id": "kalkada",
+          "tala": "adi",
+          "composer_id": "shyama_shastri",
+          "display_title": "Parvati Ninnu Ne",
+          "type": "kriti",
+          "notes": "raga described as vivaadi in source; tala Adi, Tisra Nadai"
+        },
+        {
+          "performance_index": 8,
+          "timestamp": "01:42:15",
+          "offset_seconds": 6135,
+          "composition_id": "devi_meena_netri",
+          "raga_id": "shankarabharanam",
+          "tala": "adi",
+          "composer_id": "shyama_shastri",
+          "display_title": "Devi Meena Netri",
+          "type": "kriti",
+          "notes": "raga alapana precedes; tani avartanam follows in same line/timestamp (split when timing known)"
+        },
+        {
+          "performance_index": 9,
+          "timestamp": "02:27:27",
+          "offset_seconds": 8847,
+          "composition_id": "mayamma",
+          "raga_id": "ahiri",
+          "tala": "adi",
+          "composer_id": "shyama_shastri",
+          "display_title": "Mayamma Yanine",
+          "type": "kriti",
+          "notes": "source calls it 'mayammayani'"
+        },
+        {
+          "performance_index": 10,
+          "timestamp": "02:37:27",
+          "offset_seconds": 9447,
+          "composition_id": "brova_samayamide",
+          "raga_id": "punnagavarali",
+          "tala": "adi",
+          "composer_id": "shyama_shastri",
+          "display_title": "Brova Samayamide",
+          "type": "kriti",
+          "notes": null
+        },
+        {
+          "performance_index": 11,
+          "timestamp": "02:45:02",
+          "offset_seconds": 9902,
+          "composition_id": "karuna_joodu",
+          "raga_id": "sriraga",
+          "tala": "adi",
+          "composer_id": "shyama_shastri",
+          "display_title": "Karuna Joodu Ninnu",
+          "type": "kriti",
+          "notes": null
+        }
+      ]
+    }
+  ]
+}

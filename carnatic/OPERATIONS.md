@@ -289,6 +289,21 @@ Additive field additions (new optional field on an existing item) do NOT bump th
 Only genuinely-open items live here. When an item is resolved, move it to
 `plans/open-questions-archive.md` rather than marking it in place.
 
+#### KavyaVriksha Syama Sastri concert — editorial gaps (raised 2026-12-18, librarian)
+Recording `sunaadalahari_20260904_amritha_murali` (Amritha Murali, R K Shriramkumar,
+Manoj Siva; KavyaVriksha upload `D43ooN98kp4`) added with 7 new compositions, the new
+raga `kalkada`, the new tala `khanda_matya`, and the new musician `manoj_siva`.
+- Karnatik source pages for `janani_natajana`, `parvati_janani`, `na_manavini`,
+  `pahi_sri_girirajasute`, `devi_meena_netri`, and `brova_samayamide` do not list a
+  language; `parvati_ninnu_ne` lists Telugu. Add languages if a reliable source is found.
+- Karnatik title for `na_manavini` is `nA manavini (tv)`; the `(tv)` marker is unexplained
+  on the page — verify whether it means tana varnam or another classification.
+- The two tanpura performers in the upload description (Aathrayee Krishnaa and Dhanush
+  Anatharaman) were omitted from the recording per developer decision.
+- `parvati_janani` and `devi_meena_netri` have combined segments under one timestamp
+  (gitam/slokam/alapana/tani mentions noted in performance notes); split only if timing
+  evidence appears.
+
 #### Vaak Music Academy 1978 — Thirandezhudhalai viruttam (raised 2026-12-18, librarian)
 The Vaak upload `W0Zl049vbQM` (Maharajapuram Santhanam, Music Academy, 29 Oct 1978)
 contains a Ragamalika viruttam `Thirandezhudhalai` (excerpts from Periya Thirumozhi)

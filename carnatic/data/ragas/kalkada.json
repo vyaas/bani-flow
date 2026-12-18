@@ -1,0 +1,17 @@
+{
+  "id": "kalkada",
+  "name": "Kalkada",
+  "tradition": "carnatic",
+  "aliases": [
+    "Kalgada"
+  ],
+  "melakarta": 13,
+  "parent_raga": "gayakapriya",
+  "sources": [
+    {
+      "url": "https://www.drmradhakrishnan.com/post/rare-raga-series-kalkada-kalgada-janya-of-mela-13-ragam-gayakapriya",
+      "label": "Dr Radhakrishnan — Rare Raga Series: Kalkada (Kalgada)"
+    }
+  ],
+  "notes": "Janya of mela 13 (Gayakapriya); arohana S R1 G3 P D1 N1 S, avarohana S N1 D1 P M1 G3 R1 S; vivadi D1/N1; source notes an alternate D2/N2 rendering treated as Chakravakam janya by some schools; associated with Syama Shastri's 'Parvati Ninnu Ne'"
+}

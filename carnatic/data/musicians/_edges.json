@@ -1231,5 +1231,12 @@
     "confidence": 0.9,
     "source_url": "https://en.wikipedia.org/wiki/Doreswamy_Iyengar",
     "note": "Taught by father's friend Veena Venkatagiriyappa (Wikipedia)"
+  },
+  {
+    "source": "palghat_raghu",
+    "target": "manoj_siva",
+    "confidence": 0.9,
+    "source_url": "https://www.facebook.com/firsteditionarts/posts/know-your-artiste-manoj-siva-a-prime-disciple-of-the-legendary-mridangam-maestro/1153869088091464/",
+    "note": "prime disciple of Palghat Raghu"
   }
 ]
