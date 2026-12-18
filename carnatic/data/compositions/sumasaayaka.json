@@ -4,13 +4,13 @@
   "aliases": [],
   "composer_id": "swati_tirunal",
   "raga_id": "karnataka_kapi",
-  "tala": "Adi",
+  "tala": "rupakam",
   "language": "Sanskrit",
   "sources": [
     {
-      "url": "https://en.wikipedia.org/wiki/Sumasaayaka",
-      "label": "Wikipedia",
-      "type": "wikipedia"
+      "url": "https://www.karnatik.com/c30243.shtml",
+      "label": "Karnatik.com",
+      "type": "article"
     }
   ],
   "notes": "Swati Tirunal varnam in Karnataka Kapi raga."

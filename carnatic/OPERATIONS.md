@@ -331,6 +331,26 @@ whose source description does not name a composer/author or tala. The recording
 `raga_id: "ragamalika"`, and explanatory notes. Add a composition/source only if a
 verifiable reference for the viruttam setting is found.
 
+#### Ramnad Krishnan Centenary 2019 (TM Krishna) — editorial gaps (raised 2026-12-18, librarian)
+Recording `ramnad_krishnan_centenary_2019_tm_krishna` (TM Krishna, RK Shriramkumar,
+Trichy Sankaran, Anirudh Athreya; YouTube `XCLKYN2Q9lU`, Ramnad Krishnan Jukebox;
+date 2019-01-12, Bharatiya Vidya Bhavan, Mylapore) added with new musicians
+`trichy_sankaran` and `anirudh_athreya`, new composition `entati_kuluke`, alias
+`RK Sriram Kumar`, and `sumasaayaka` source/tala update.
+- `[FLAG]` `entati_kuluke` language: karnatik `c16930.shtml` leaves the Language
+  field blank (lyrics are Telugu); language omitted from composition JSON.
+- `[FLAG]` Viruttam performance at 00:44:58: only ragas Poorvikalyani + Varali
+  supplied; verse text/author/tala not stated. Stored with `raga_id: ragamalika`,
+  `composition_id: null`.
+- `[FLAG]` `sumasaayaka`: catalog raga `karnataka_kapi` retained per developer
+  decision despite `https://www.karnatik.com/c30243.shtml` listing raga `kApi` and
+  tag `(pv)`; tala set to `rupakam` per developer. The page's `(pv)` classification
+  remains unverified.
+- `[FLAG]` `ka_va_va` and `thyagaraja_palaya` have no tala in catalog or source;
+  their performances keep `tala: null`.
+- `[FLAG]` Trichy Sankaran and Anirudh Athreya nodes added; lineage edges for
+  Trichy Sankaran (guru Palani Subramaniam Pillai) still to be sourced/added.
+
 #### Wikipedia URL health (last checked 2026-04-07)
 Nodes whose `wikipedia` field has no own article — flagged for community attention:
 | node id | status | note |
@@ -363,7 +383,8 @@ Nodes whose `wikipedia` field has no own article — flagged for community atten
 - **MS Subbulakshmi bani=dhanammal** — confirmed stylistically via T. Brinda; not a direct
   Dhanammal tutelage. The field is correct but worth a `note` on the node if confusion arises.
 - **Madurai Mani Iyer** lineage before Muthiah Bhagavatar — unestablished.
-- **Mridangam lineage** underrepresented: Palghat Mani Iyer → Trichy Sankaran, Karaikudi
+- **Mridangam lineage** underrepresented: Trichy Sankaran node added 2026-12-18 (guru
+  Palani Subramaniam Pillai); lineage edges not yet added. Palghat Mani Iyer → Karaikudi
   Mani, Guruvayur Dorai not yet added.
 - **C.S. Sankarasivam dates** unknown (`born/died: null`).
 - **Sanjay Subrahmanyan** also studied under Semponarkoil S.R.D. Vaidyanathan (2002–2013);

@@ -1,0 +1,18 @@
+{
+  "id": "entati_kuluke",
+  "title": "Entati Kuluke",
+  "aliases": [
+    "entaTi kulukE"
+  ],
+  "composer_id": "dharmapuri_subbaraya_iyer",
+  "raga_id": "kalyani",
+  "tala": "rupakam",
+  "sources": [
+    {
+      "url": "https://www.karnatik.com/c16930.shtml",
+      "label": "Karnatik.com",
+      "type": "article"
+    }
+  ],
+  "notes": "Javali by Dharmapuri Subbaraya Iyer in Kalyani; karnatik.com tags (j); language not stated in source"
+}

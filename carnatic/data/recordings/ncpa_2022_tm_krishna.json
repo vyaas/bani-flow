@@ -32,9 +32,8 @@
           "label": "Praveen Sparsh"
         },
         {
-          "musician_id": null,
-          "role": "kanjira",
-          "label": "Anirudh Athreya"
+          "musician_id": "anirudh_athreya",
+          "role": "kanjira"
         }
       ],
       "performances": [
