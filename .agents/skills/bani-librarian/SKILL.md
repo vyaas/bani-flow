@@ -49,6 +49,12 @@ the plain `add-youtube` path. It fetches the Vaak metadata, parses the structure
 tracklist, reports exact/close/missing matches and duplicates, and **stops for
 explicit developer approval before writing any data**.
 
+For a **non-Vaak concert upload with a loose / free-prose description**
+(KavyaVriksha, festival or artist channels, etc.), use
+`/skill:bani-librarian-misc`. It parses flexible performer lines and loose
+timestamped prose, suggests raga-compatible compositions and flags combined
+segments, and follows the same review-first / approval-gated write path.
+
 ## Never
 
 - Edit `.py`, `.js`, `.html` files
