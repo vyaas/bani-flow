@@ -1,0 +1,21 @@
+{
+  "id": "veena_pustaka_darini",
+  "title": "Veena Pustaka Darini",
+  "aliases": [
+    "Veena Pustaka Dharini",
+    "Vina Pustaka Dharini",
+    "vINA pustaka dhAriNImAshrayE"
+  ],
+  "composer_id": "muthuswami_dikshitar",
+  "raga_id": "vegavahini",
+  "tala": "misra_jhampa",
+  "language": "Sanskrit",
+  "sources": [
+    {
+      "url": "https://www.karnatik.com/c6035.shtml",
+      "label": "Karnatik.com",
+      "type": "article"
+    }
+  ],
+  "notes": "Kriti by Muthuswami Dikshitar in Vegavahini; Vaak tracklist gives Misra Jhampa tala while karnatik.com lists jhampa; opening line: vINA pustaka dhAriNIm AshrayE"
+}

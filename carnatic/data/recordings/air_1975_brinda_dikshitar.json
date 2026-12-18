@@ -1,0 +1,132 @@
+{
+  "id": "air_1975_brinda_dikshitar",
+  "video_id": "q7P9ednNPbw",
+  "url": "https://youtu.be/q7P9ednNPbw",
+  "title": "T. Brinda — Rare 1975 AIR Concert: Muthuswamy Dikshitar Radio Special",
+  "short_title": "AIR 1975 Dikshitar Special",
+  "date": "1975",
+  "venue": "AIR",
+  "occasion": "All India Radio Dikshitar bicentenary special concert (1975)",
+  "sources": [
+    {
+      "url": "https://youtu.be/q7P9ednNPbw",
+      "label": "YouTube — Vaak Foundation",
+      "type": "other"
+    }
+  ],
+  "sessions": [
+    {
+      "session_index": 1,
+      "performers": [
+        {
+          "musician_id": "t_brinda",
+          "role": "vocal"
+        },
+        {
+          "musician_id": "vegavahini_vijayaraghavan",
+          "role": "vocal_support"
+        },
+        {
+          "musician_id": "t_kesavulu",
+          "role": "violin"
+        },
+        {
+          "musician_id": "coimbatore_n_ramaswamy",
+          "role": "mridangam"
+        }
+      ],
+      "performances": [
+        {
+          "performance_index": 1,
+          "timestamp": "00:00:00",
+          "offset_seconds": 0,
+          "composition_id": "chetasri_balakrishnam",
+          "raga_id": "dwijavanthi",
+          "tala": "tisra_ekam",
+          "composer_id": "muthuswami_dikshitar",
+          "display_title": "Chetasri Balakrishnam",
+          "notes": null
+        },
+        {
+          "performance_index": 2,
+          "timestamp": "00:08:35",
+          "offset_seconds": 515,
+          "composition_id": null,
+          "raga_id": "begada",
+          "tala": null,
+          "composer_id": null,
+          "display_title": "Begada — Alapana",
+          "notes": null,
+          "type": "alapana"
+        },
+        {
+          "performance_index": 3,
+          "timestamp": "00:15:54",
+          "offset_seconds": 954,
+          "composition_id": "tyagarajaya_namaste",
+          "raga_id": "begada",
+          "tala": "tisra_ekam",
+          "composer_id": "muthuswami_dikshitar",
+          "display_title": "Tyagarajaya Namaste",
+          "notes": null
+        },
+        {
+          "performance_index": 4,
+          "timestamp": "00:28:01",
+          "offset_seconds": 1681,
+          "composition_id": "veena_pustaka_darini",
+          "raga_id": "vegavahini",
+          "tala": "misra_jhampa",
+          "composer_id": "muthuswami_dikshitar",
+          "display_title": "Veena Pustaka Darini",
+          "notes": null
+        },
+        {
+          "performance_index": 5,
+          "timestamp": "00:34:50",
+          "offset_seconds": 2090,
+          "composition_id": "mamava_pattabhirama",
+          "raga_id": "manirangu",
+          "tala": "misra_capu",
+          "composer_id": "muthuswami_dikshitar",
+          "display_title": "Mamava Pattabhirama",
+          "notes": null
+        },
+        {
+          "performance_index": 6,
+          "timestamp": "00:39:38",
+          "offset_seconds": 2378,
+          "composition_id": null,
+          "raga_id": null,
+          "tala": "misra_capu",
+          "composer_id": null,
+          "display_title": "Tani Avarthanam",
+          "notes": null,
+          "type": "tani"
+        },
+        {
+          "performance_index": 7,
+          "timestamp": "00:43:39",
+          "offset_seconds": 2619,
+          "composition_id": "sri_venugopala",
+          "raga_id": "kurinji",
+          "tala": "misra_jhampa",
+          "composer_id": "muthuswami_dikshitar",
+          "display_title": "Sri Venugopala",
+          "notes": null
+        },
+        {
+          "performance_index": 8,
+          "timestamp": "00:51:51",
+          "offset_seconds": 3111,
+          "composition_id": "sri_kamalambike_sive",
+          "raga_id": "sriraga",
+          "tala": "khanda_ekam",
+          "composer_id": "muthuswami_dikshitar",
+          "display_title": "Sri Kamalambike Sive",
+          "notes": "Incomplete"
+        }
+      ]
+    }
+  ]
+}

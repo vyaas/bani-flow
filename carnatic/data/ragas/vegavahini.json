@@ -1,0 +1,18 @@
+{
+  "id": "vegavahini",
+  "name": "Vegavahini",
+  "tradition": "carnatic",
+  "aliases": [
+    "vEgavAhini",
+    "Vegavāhini"
+  ],
+  "melakarta": null,
+  "parent_raga": "chakravakam",
+  "sources": [
+    {
+      "url": "https://www.drmradhakrishnan.com/post/rare-raga-series-ragam-vegavahini-janya-of-mela-16-ragam-chakravakam",
+      "label": "Dr M Radhakrishnan"
+    }
+  ],
+  "notes": "Rare janya of Chakravakam (16th melakarta); generally accepted ragaswaroopam: arohana S R1 G3 M1 D2 N2 D2 S, avarohana S N2 D2 P M1 G3 R1 S (vakra sampoorna, with R1 vakra in arohana). Considered distinct from Toya Vegavahini (Dikshitar's equivalent of Chakravakam) despite frequent conflation; associated with Muthuswami Dikshitar's 'Veena Pustaka Darini'."
+}
