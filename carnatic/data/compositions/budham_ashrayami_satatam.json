@@ -1,0 +1,20 @@
+{
+  "id": "budham_ashrayami_satatam",
+  "title": "Budham Ashrayami Satatam",
+  "aliases": [
+    "Budhamasrayami",
+    "budham AshrayAmi satatam"
+  ],
+  "composer_id": "muthuswami_dikshitar",
+  "raga_id": "nattakurinji",
+  "tala": "misra_jhampa",
+  "language": "sanskrit",
+  "sources": [
+    {
+      "url": "https://www.karnatik.com/c5664.shtml",
+      "label": "Karnatik.com — budham AshrayAmi satatam",
+      "type": "article"
+    }
+  ],
+  "notes": "Dikshitar kriti in Nattakurinji; tala given on karnatik as m/jhampa (Misra Jhampa); source page lists Sanskrit."
+}

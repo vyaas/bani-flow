@@ -1,0 +1,18 @@
+{
+  "id": "triloka_mata",
+  "title": "Triloka Mata",
+  "aliases": [
+    "trilOka mAtA"
+  ],
+  "composer_id": "shyama_shastri",
+  "raga_id": "paras",
+  "tala": "misra_capu",
+  "sources": [
+    {
+      "url": "https://www.karnatik.com/c8838.shtml",
+      "label": "Karnatik.com — trilOka mAtA",
+      "type": "article"
+    }
+  ],
+  "notes": "Shyama Shastri kriti in Paras (karnatik raga: paraju); karnatik lists tala as capu, recorded as misra_capu pending confirmation; language not stated on karnatik."
+}

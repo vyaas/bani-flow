@@ -1,0 +1,20 @@
+{
+  "id": "ni_daya_ravalegaka",
+  "title": "Ni Daya Ravalegaka",
+  "aliases": [
+    "nee daya raavalegaaka",
+    "nI daya rAvalegAka"
+  ],
+  "composer_id": "tyagaraja",
+  "raga_id": "thodi",
+  "tala": "adi",
+  "language": "telugu",
+  "sources": [
+    {
+      "url": "https://www.karnatik.com/c2652.shtml",
+      "label": "Karnatik.com — nI daya rAvalegAka",
+      "type": "article"
+    }
+  ],
+  "notes": "Tyagaraja kriti in Thodi; tala given on karnatik as aadi; source page lists Telugu."
+}

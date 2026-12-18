@@ -1,7 +1,9 @@
 {
   "id": "umayalpuram_sivaraman",
   "label": "Umayalpuram Sivaraman",
-  "aliases": [],
+  "aliases": [
+    "UK Sivaraman"
+  ],
   "sources": [
     {
       "url": "https://en.wikipedia.org/wiki/Umayalpuram_K._Sivaraman",

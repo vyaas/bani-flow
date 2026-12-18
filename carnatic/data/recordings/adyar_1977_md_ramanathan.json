@@ -1,0 +1,122 @@
+{
+  "id": "adyar_1977_md_ramanathan",
+  "video_id": "6RxkiXGiIXs",
+  "url": "https://youtu.be/6RxkiXGiIXs",
+  "title": "MD Ramanathan — House Concert at Adyar, 27 December 1977",
+  "short_title": "Adyar 1977",
+  "date": "1977-12-27",
+  "venue": "Adyar, Madras",
+  "occasion": "House concert recorded at Adyar, 27 December 1977; enhanced transfer of a digitized copy uploaded by Sarasvathi Gaanam",
+  "sources": [
+    {
+      "url": "https://youtu.be/6RxkiXGiIXs",
+      "label": "YouTube — Sarasvathi Gaanam (enhanced transfer)",
+      "type": "other"
+    }
+  ],
+  "sessions": [
+    {
+      "session_index": 1,
+      "performers": [
+        {
+          "musician_id": "md_ramanathan",
+          "role": "vocal"
+        },
+        {
+          "musician_id": "tn_krishnan",
+          "role": "violin"
+        },
+        {
+          "musician_id": "umayalpuram_sivaraman",
+          "role": "mridangam"
+        }
+      ],
+      "performances": [
+        {
+          "performance_index": 1,
+          "timestamp": "00:00:00",
+          "offset_seconds": 0,
+          "composition_id": null,
+          "raga_id": null,
+          "tala": null,
+          "composer_id": null,
+          "display_title": "Intro",
+          "type": "misc",
+          "notes": null
+        },
+        {
+          "performance_index": 2,
+          "timestamp": "00:01:50",
+          "offset_seconds": 110,
+          "composition_id": "valaci_vacciyunna",
+          "raga_id": "ragamalika",
+          "tala": null,
+          "composer_id": "kottavasal_venkatarama_iyer",
+          "display_title": "Valaci Vacciyunna (Navaragamalika Varnam)",
+          "type": "varnam",
+          "notes": "Navaragamalika varnam; source line: 'Varanam - Navaragamalika'"
+        },
+        {
+          "performance_index": 3,
+          "timestamp": "00:15:11",
+          "offset_seconds": 911,
+          "composition_id": "budham_ashrayami_satatam",
+          "raga_id": "nattakurinji",
+          "tala": "misra_jhampa",
+          "composer_id": "muthuswami_dikshitar",
+          "display_title": "Budham Ashrayami Satatam",
+          "type": "kriti",
+          "notes": null
+        },
+        {
+          "performance_index": 4,
+          "timestamp": "00:34:38",
+          "offset_seconds": 2078,
+          "composition_id": "ni_daya_ravalegaka",
+          "raga_id": "thodi",
+          "tala": "adi",
+          "composer_id": "tyagaraja",
+          "display_title": "Ni Daya Ravalegaka",
+          "type": "kriti",
+          "notes": null
+        },
+        {
+          "performance_index": 5,
+          "timestamp": "00:42:36",
+          "offset_seconds": 2556,
+          "composition_id": "triloka_mata",
+          "raga_id": "paras",
+          "tala": "misra_capu",
+          "composer_id": "shyama_shastri",
+          "display_title": "Triloka Mata",
+          "type": "kriti",
+          "notes": null
+        },
+        {
+          "performance_index": 6,
+          "timestamp": "00:47:22",
+          "offset_seconds": 2842,
+          "composition_id": "ramakatha",
+          "raga_id": "madhyamavati",
+          "tala": null,
+          "composer_id": "tyagaraja",
+          "display_title": "Rama Katha Sudha",
+          "type": "kriti",
+          "notes": "Tani avartanam follows (source line at 00:52:40); folded into this performance per developer decision"
+        },
+        {
+          "performance_index": 7,
+          "timestamp": "00:55:47",
+          "offset_seconds": 3347,
+          "composition_id": "biranabrova_ide",
+          "raga_id": "kalyani",
+          "tala": null,
+          "composer_id": "tyagaraja",
+          "display_title": "Birana Brova",
+          "type": "kriti",
+          "notes": "Catalog attribution is Tyagaraja; karnatik c33043 lists T. Panchanada Iyer and tala Adi — attribution/tala conflict flagged in OPERATIONS Open questions"
+        }
+      ]
+    }
+  ]
+}

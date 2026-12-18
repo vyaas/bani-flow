@@ -1,7 +1,9 @@
 {
   "id": "biranabrova_ide",
   "title": "Biranabrova Ide",
-  "aliases": [],
+  "aliases": [
+    "Birana Brova"
+  ],
   "composer_id": "tyagaraja",
   "raga_id": "kalyani",
   "language": "Telugu",

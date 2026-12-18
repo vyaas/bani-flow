@@ -1,7 +1,9 @@
 {
   "id": "valaci_vacciyunna",
   "title": "Valaci Vacciyunna",
-  "aliases": [],
+  "aliases": [
+    "Navaragamalika Varnam"
+  ],
   "composer_id": "kottavasal_venkatarama_iyer",
   "raga_id": "ragamalika",
   "language": "telugu",
