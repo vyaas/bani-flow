@@ -111,10 +111,10 @@
           "composition_id": "biranabrova_ide",
           "raga_id": "kalyani",
           "tala": null,
-          "composer_id": "tyagaraja",
+          "composer_id": "tarangampadi_panchanada_iyer",
           "display_title": "Birana Brova",
           "type": "kriti",
-          "notes": "Catalog attribution is Tyagaraja; karnatik c33043 lists T. Panchanada Iyer and tala Adi — attribution/tala conflict flagged in OPERATIONS Open questions"
+          "notes": "Composer per karnatik c33043 (T. Panchanada Iyer); tala not given in concert description (karnatik lists Adi)."
         }
       ]
     }

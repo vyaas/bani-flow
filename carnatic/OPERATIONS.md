@@ -289,7 +289,7 @@ Additive field additions (new optional field on an existing item) do NOT bump th
 Only genuinely-open items live here. When an item is resolved, move it to
 `plans/open-questions-archive.md` rather than marking it in place.
 
-#### MD Ramanathan Adyar 1977 house concert — editorial gaps (raised 2026-07-13, librarian)
+#### MD Ramanathan Adyar 1977 house concert — editorial gaps (raised 2026-12-18, librarian)
 Recording `adyar_1977_md_ramanathan` (MD Ramanathan, TN Krishnan, Umayalpuram
 Sivaraman; YouTube `6RxkiXGiIXs`, Sarasvathi Gaanam enhanced transfer) added with
 new compositions `budham_ashrayami_satatam`, `ni_daya_ravalegaka`, `triloka_mata`
@@ -297,21 +297,16 @@ and aliases `UK Sivaraman` (musician), `Navaragamalika Varnam`, `Rama Kata Sudha
 `Birana Brova` (compositions). Event date 1977-12-27 and venue Adyar, Madras were
 supplied by the developer (not in YouTube metadata).
 
-- `[FLAG]` `biranabrova_ide` attribution conflict: catalog has composer `tyagaraja`
-  with no tala; karnatik `c33043.shtml` lists composer **T. Panchanada Iyer** and
-  tala Adi. Performance keeps catalog composer and `tala: null` pending verification.
 - `[FLAG]` `triloka_mata` tala: karnatik `c8838.shtml` gives `cApu` and no language;
   recorded as `misra_capu`, language omitted. Confirm tala and add language if sourced.
-- `[FLAG]` `ramakatha` has no tala in catalog or source description, so its
-  performance has `tala: null`. Also its catalog source URL `karnatik.com/c2530.shtml`
-  currently resolves to a different song (`lAlAganu jUcu` in divyamani) — verify or
-  replace the reference.
+- `[FLAG]` `ramakatha` has no tala in catalog; its corrected source
+  `https://www.karnatik.com/c2751.shtml` lists tala `madhyaadi`, which is not in
+  `talas.json`; its performance has `tala: null`. Add the tala if confirmed.
 - `[FLAG]` `valaci_vacciyunna` has no tala in catalog or source description;
   performance has `tala: null`.
-- The unnamed tambura performer (`?` in the description) was omitted from the
-  recording per developer decision.
-- The tani avartanam at 00:52:40 was folded into the `ramakatha` performance notes
-  per developer decision (no separate tani performance).
+- `[FLAG]` `biranabrova_ide` performance tala: karnatik `c33043.shtml` lists Adi
+  while the concert description gives none; performance has `tala: null`.
+  (Composer resolved to `tarangampadi_panchanada_iyer`.)
 
 #### KavyaVriksha Syama Sastri concert — editorial gaps (raised 2026-12-18, librarian)
 Recording `sunaadalahari_20260904_amritha_murali` (Amritha Murali, R K Shriramkumar,

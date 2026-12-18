@@ -6,6 +6,16 @@ resolved, move it here.
 
 ---
 
+#### MD Ramanathan Adyar 1977 house concert — resolved items (raised 2026-12-18, resolved 2026-12-18)
+- **RESOLVED** — `biranabrova_ide` `composer_id` changed from `tyagaraja` to
+  `tarangampadi_panchanada_iyer` per karnatik `c33043.shtml` (composer T. Panchanada
+  Iyer); alias `T. Panchanada Iyer` added to the musician; the Adyar performance
+  composer was updated to match.
+- **RESOLVED** — `ramakatha` source URL corrected from `karnatik.com/c2530.shtml`
+  (wrong song) to `https://www.karnatik.com/c2751.shtml`.
+- Decisions: unnamed tambura performer (`?`) omitted from the recording; tani
+  avartanam at 00:52:40 folded into the `ramakatha` performance notes.
+
 #### ADR-164 queue/playlist permalinks (raised 2026-10-17, resolved 2026-10-17)
 - **RESOLVED** — implemented on branch `adr/164-shareable-queue-permalinks`.
   `encodePermalink` emits an optional `q` block on the v:2 state (no version
