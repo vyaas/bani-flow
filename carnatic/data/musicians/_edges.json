@@ -1238,5 +1238,19 @@
     "confidence": 0.9,
     "source_url": "https://www.facebook.com/firsteditionarts/posts/know-your-artiste-manoj-siva-a-prime-disciple-of-the-legendary-mridangam-maestro/1153869088091464/",
     "note": "prime disciple of Palghat Raghu"
+  },
+  {
+    "source": "tyagaraja",
+    "target": "veenai_kuppayyar",
+    "confidence": 0.95,
+    "source_url": "https://en.wikipedia.org/wiki/Veena_Kuppayyar",
+    "note": "student of Tyagaraja; learnt music and composition from him"
+  },
+  {
+    "source": "veenai_kuppayyar",
+    "target": "tiruvottiyur_tyagayya",
+    "confidence": 0.85,
+    "source_url": "https://en.wikipedia.org/wiki/Tiruvottriyur_Tyagayyar",
+    "note": "son of Veenai Kuppayyar; first guru was his father's disciple Fiddle Ponnuswamy"
   }
 ]
