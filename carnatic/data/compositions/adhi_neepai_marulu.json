@@ -1,13 +1,23 @@
 {
   "id": "adhi_neepai_marulu",
-  "title": "adhi neepai marulu",
-  "aliases": [],
+  "title": "Adhi Neepai Marulu",
+  "aliases": [
+    "Adhi Nipai Marulu",
+    "Adi Neepai"
+  ],
   "composer_id": "dharmapuri_subbaraya_iyer",
   "raga_id": "yamuna_kalyani",
+  "tala": "deshadi",
+  "language": "Telugu",
   "sources": [
     {
       "url": "https://www.karnatik.com/c1241.shtml",
       "label": "karnatik.com"
+    },
+    {
+      "url": "http://www.sangeetasudha.org/othercomposers/javalis_padams/jp20.html",
+      "label": "www.sangeetasudha.org"
     }
-  ]
+  ],
+  "notes": "Javali/Padam by Dharmapuri Subbaraya Iyer in Yamuna Kalyani"
 }
