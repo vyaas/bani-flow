@@ -134,9 +134,12 @@ def test_strip_keeps_cream_glyphs_with_the_wheel_label_halo():
     swara_rule = html[html.index(".wdp-swara {"):]
     swara_rule = swara_rule[:swara_rule.index("}")]
     assert "color: var(--fg);" in swara_rule
+    assert "font-weight: 700;" in swara_rule
     part_rule = html[html.index(".wdp-swara-part {"):]
     part_rule = part_rule[:part_rule.index("}")]
+    # Crisp 1px bgDeep outline (all 8 directions), not a soft blur-only halo.
     assert "text-shadow:" in part_rule and "var(--bg-deep)" in part_rule
+    assert "1px 0 0 var(--bg-deep)" in part_rule
     assert "border-left: 1px solid var(--bg-deep);" in html
 
 

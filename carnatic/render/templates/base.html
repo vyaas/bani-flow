@@ -1834,7 +1834,7 @@
     border: 1px solid var(--border-strong); border-radius: 3px;
     background: transparent;
     color: var(--fg);
-    font-family: inherit; font-size: 0.55rem; font-weight: 600; line-height: 1;
+    font-family: inherit; font-size: 0.55rem; font-weight: 700; line-height: 1;
     white-space: nowrap; overflow: hidden;
     user-select: none; -webkit-user-select: none;
   }
@@ -1850,7 +1850,15 @@
     flex: 1 1 0; min-width: 0;
     display: inline-flex; align-items: center; justify-content: center;
     white-space: nowrap; overflow: hidden;
-    text-shadow: 0 0 1px var(--bg-deep), 0 0 2px var(--bg-deep);
+    /* Crisp 1px outline in bgDeep — the HTML counterpart of the wheel
+       labels' paint-order stroke halo — so cream glyphs stay legible on
+       every swara fill, including bright M₁ / G₂ / R₃. */
+    text-shadow:
+      1px 0 0 var(--bg-deep), -1px 0 0 var(--bg-deep),
+      0 1px 0 var(--bg-deep), 0 -1px 0 var(--bg-deep),
+      1px 1px 0 var(--bg-deep), -1px -1px 0 var(--bg-deep),
+      1px -1px 0 var(--bg-deep), -1px 1px 0 var(--bg-deep),
+      0 0 2px var(--bg-deep);
   }
   .wdp-swara-part + .wdp-swara-part { border-left: 1px solid var(--bg-deep); }
   .wdp-section-label { font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.07em; color: var(--fg-sub); margin-top: 2px; }
