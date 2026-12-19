@@ -127,6 +127,36 @@ def test_mobile_first_visit_lands_on_the_wheel_with_both_drawers_withdrawn():
     ), "triggerBaniSearch must honour the suppressPanelOpen option"
 
 
+def test_mobile_wheel_zoom_cap_and_natural_size_wdp():
+    """Phones need a deeper wheel zoom cap than the WDP-width formula gave
+    (~1.2–1.4×), while the WDP stays at natural size so the card leaves canvas
+    real estate to pinch back out from."""
+    js = WHEEL.read_text(encoding="utf-8")
+    zoom = _wheel_src_fn(js, "_computeWheelZoomMax")
+    assert "window.matchMedia('(max-width: 768px)').matches" in zoom
+    assert "Math.max(2.5, Math.min(4.0, minDim / 120))" in zoom
+    assert "minDim / 120" in zoom, (
+        "mobile zoom must scale with viewport real estate, not just WDP width"
+    )
+    assert "function _wdpVisualScale()" in js
+    assert "Math.min(s, 1)" in js, "phones keep the WDP at natural size"
+    pos = _wheel_src_fn(js, "_positionWdpAtMela")
+    assert "_wdpVisualScale()" in pos
+    assert "'scale(' + s.scale + ')'" not in pos
+    anim = _wheel_src_fn(js, "_animateWheelToMela")
+    assert "const pScale = _wdpVisualScale();" in anim
+    assert "panel.offsetWidth  || 0) * pScale" in anim
+
+
+def _wheel_src_fn(src: str, name: str) -> str:
+    marker = f"function {name}("
+    a = src.index(marker)
+    b = src.find("\nfunction ", a + 1)
+    if b == -1:
+        b = len(src)
+    return src[a:b]
+
+
 def test_wheel_switchview_does_not_touch_iife_private_cache():
     js = WHEEL.read_text(encoding="utf-8")
     assert "if (!_wdpData) drawRagaWheel();" not in js, (

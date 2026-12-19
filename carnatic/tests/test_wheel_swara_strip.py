@@ -145,12 +145,31 @@ def test_strip_keeps_cream_glyphs_with_the_wheel_label_halo():
 
 def test_inner_ring_fonts_scale_with_the_resized_decoding_rings():
     """The mala pivot shrank the decoding rings to ~0.61x; the labels must
-    scale with them so cakra names like Brahma stay inside their wedge."""
+    scale with them so cakra names like Brahma stay inside their wedge, while
+    keeping phone floors high enough for the swara labels to stay legible."""
     src = _wheel_src()
-    assert "const madFontSize = Math.max(6, minDim * 0.011);" in src
-    assert "'font-size': Math.max(5, minDim * 0.0104) + 'px'" in src
-    assert "const rigaFontSize = Math.max(6, minDim * 0.0122);" in src
-    assert "const daniFontSize = Math.max(5, minDim * 0.0092);" in src
+    assert "const madFontSize = Math.max(7, minDim * 0.011);" in src
+    assert "'font-size': Math.max(5.5, minDim * 0.0104) + 'px'" in src
+    assert "const rigaFontSize = Math.max(7, minDim * 0.0122);" in src
+    assert "const daniFontSize = Math.max(6, minDim * 0.0092);" in src
+    # Mela numbers sit a rank below the swara labels, not above them.
+    assert "const numFontSize = Math.max(5.5, minDim * 0.0105);" in src
+
+
+def test_dani_labels_are_never_hidden_on_narrow_viewports():
+    src = _wheel_src()
+    assert "if (arcLen >= 7)" not in src, (
+        "da-ni labels must always render; phones under ~390px were dropping them"
+    )
+    assert "dlbl.textContent = midDeg <= 180 ? _DANI_LABELS[daniIdx]" in src
+
+
+def test_mobile_touch_floor_excludes_the_dense_arohana_strip():
+    html = BASE.read_text(encoding="utf-8")
+    assert ":not(.wdp-swara)" in html, (
+        "the 44px mobile button floor must not stretch the 26px arohana strip "
+        "onto the mela chip"
+    )
 
 
 def test_wheel_swara_labels_are_lifted_and_haloed():

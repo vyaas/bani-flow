@@ -196,14 +196,18 @@ function hideRagaWheel() {
 function getCakraColor(_n) { return THEME.bgPanel; }
 
 // ── Viewport-responsive zoom cap ──────────────────────────────────────────────
-// At ZOOM_MAX the WDP (228px wide, scales with s.scale) occupies exactly
-// (viewport_min − 80px), leaving ≥80px of accessible SVG so the user can
-// always scroll/pinch out even with the panel open.
-// Note: this whole block becomes dead code once ADR-124 deletes pan/zoom.
+// Phones can zoom deep (3–4×) to read the inner swara rings; the WDP is held
+// at natural visual size on phones (see _wdpVisualScale) so a fixed-size card
+// always leaves enough SVG real estate to pinch/scroll back out from. Desktops
+// keep the WDP-width cap: at ZOOM_MAX the 228px WDP occupies (viewport_min −
+// 80px), leaving ≥80px of accessible SVG even with the panel open.
 function _computeWheelZoomMax() {
+  const minDim = Math.min(window.innerWidth, window.innerHeight);
+  if (window.matchMedia('(max-width: 768px)').matches) {
+    return Math.max(2.5, Math.min(4.0, minDim / 120));
+  }
   const WDP_WIDTH = 228;    // CSS fixed width of #wheel-detail-panel
   const ACCESSIBLE_PX = 80; // min SVG strip to keep reachable
-  const minDim = Math.min(window.innerWidth, window.innerHeight);
   return Math.max(1.2, Math.min(4.0, (minDim - ACCESSIBLE_PX) / WDP_WIDTH));
 }
 window.addEventListener('resize', () => {
@@ -695,6 +699,13 @@ window._closeWheelDetailPanel = _closeWheelDetailPanel;
 //   [180°, 270°] bot-left   -> top-right    (panel extends lower-left)
 //   [270°, 360°] top-left   -> bottom-right (panel extends upper-left)
 // 0° = 12-o'clock, clockwise. Called every _applyTransform() frame.
+// Phones keep the WDP at natural size while the wheel zooms: the card stays
+// legible and always leaves canvas real estate to pinch back out from.
+function _wdpVisualScale() {
+  const s = RagaWheel._state.scale;
+  return window.matchMedia('(max-width: 768px)').matches ? Math.min(s, 1) : s;
+}
+
 function _positionWdpAtMela(melaNum) {
   const panel = document.getElementById('wheel-detail-panel');
   if (!panel || !panel.classList.contains('wdp-open')) return;
@@ -741,7 +752,7 @@ function _positionWdpAtMela(melaNum) {
   const ORIGINS = { tl: '0 0', tr: '100% 0', bl: '0 100%', br: '100% 100%' };
   panel.style.left            = L + 'px';
   panel.style.top             = T + 'px';
-  panel.style.transform       = 'scale(' + s.scale + ')';
+  panel.style.transform       = 'scale(' + _wdpVisualScale() + ')';
   panel.style.transformOrigin = ORIGINS[corner];
   _positionCompPanel();
 }
@@ -948,8 +959,9 @@ function _animateWheelToMela(melaNum, durationMs) {
   let targetPanY = H / 2 - ry * targetScale;
   const panel = document.getElementById('wheel-detail-panel');
   if (panel && panel.classList.contains('wdp-open')) {
-    const PW = (panel.offsetWidth  || 0) * targetScale;
-    const PH = (panel.offsetHeight || 0) * targetScale;
+    const pScale = _wdpVisualScale();
+    const PW = (panel.offsetWidth  || 0) * pScale;
+    const PH = (panel.offsetHeight || 0) * pScale;
     // Determine corner from visual angle (same formula as _positionWdpAtMela).
     const vAngRad = Math.atan2(ry - g.cy, rx - g.cx);
     const vAngDeg = (((vAngRad + Math.PI / 2) * 180 / Math.PI) + 360) % 360;
@@ -2376,7 +2388,7 @@ window.drawRagaWheel = function() {
   });
   // Hemisphere labels (M₁ / M₂) at 3-o'clock / 9-o'clock inside the annulus.
   // ADR-131 R3: pushed outward so they sit in the annulus, not the sruti pie.
-  const madFontSize = Math.max(6, minDim * 0.011);
+  const madFontSize = Math.max(7, minDim * 0.011);
   const madLabelR = (R_SRUTI + R_MADHYAMA) / 2;
   [['M\u2081', 90], ['M\u2082', 270]].forEach(([lbl, deg]) => {
     const lp = polar(cx, cy, madLabelR, deg);
@@ -2774,7 +2786,7 @@ window.drawRagaWheel = function() {
     const cakraRotDeg = midDeg <= 180 ? midDeg - 90 : midDeg + 90;
     const nameLbl = svgEl('text', {
       x: lp.x, y: lp.y, 'text-anchor': 'middle', 'dominant-baseline': 'middle',
-      fill: THEME.fg, 'font-size': Math.max(5, minDim * 0.0104) + 'px',
+      fill: THEME.fg, 'font-size': Math.max(5.5, minDim * 0.0104) + 'px',
       'font-weight': 'bold', 'pointer-events': 'none',
       transform: `rotate(${cakraRotDeg}, ${lp.x}, ${lp.y})`,
       'data-ring': 'cakra-label', 'data-cakra': cakra, 'data-orig-opacity': 1,
@@ -2786,7 +2798,7 @@ window.drawRagaWheel = function() {
   // Ring 2 — Ri-ga arc ring (R_CAKRA → R_RIGA): 12 arcs, one per cakra wedge
   // ADR-126: vertical split — inner half = R swara colour, outer half = G swara colour.
   // Each half rendered at full saturation; group opacity controls overall brightness.
-  const rigaFontSize = Math.max(6, minDim * 0.0122);
+  const rigaFontSize = Math.max(7, minDim * 0.0122);
   for (let cakra = 1; cakra <= 12; cakra++) {
     const startDeg = (cakra - 1) * 30, endDeg = cakra * 30;
     const rigaIdx = (cakra - 1) % 6;  // 0..5, repeats identically in each hemisphere
@@ -2855,7 +2867,7 @@ window.drawRagaWheel = function() {
   // Ring 3 — Da-ni cell ring (R_RIGA → R_DANI): 72 cells, 5° each (6 per cakra wedge)
   // ADR-126: vertical split — inner half = D swara colour, outer half = N swara colour.
   // Each half rendered at full saturation; group opacity controls overall brightness.
-  const daniFontSize = Math.max(5, minDim * 0.0092);
+  const daniFontSize = Math.max(6, minDim * 0.0092);
   for (let n = 1; n <= 72; n++) {
     const startDeg = (n - 1) * 5, endDeg = n * 5;
     const daniIdx = (n - 1) % 6;
@@ -2898,29 +2910,27 @@ window.drawRagaWheel = function() {
     });
     daniG.appendChild(daniHit);
     vp.appendChild(daniG);
-    // Show da-ni subscript only when the cell arc is wide enough to be legible
-    const arcLen = R_DANI * 5 * Math.PI / 180;
-    if (arcLen >= 7) {
-      const midDeg = startDeg + 2.5;
-      const lp = polar(cx, cy, (R_RIGA + R_DANI) / 2, midDeg);
-      const rotDeg = midDeg <= 180 ? midDeg - 90 : midDeg + 90;
-      // Sibling label group — same decoupling + halo as the ri-ga ring.
-      const daniLblG = svgEl('g', {
-        'data-ring': 'dani-label', 'data-mela': n, 'data-orig-opacity': 1,
-        'pointer-events': 'none',
-      });
-      const dlbl = svgEl('text', {
-        x: lp.x, y: lp.y, 'text-anchor': 'middle', 'dominant-baseline': 'middle',
-        fill: THEME.fg, stroke: THEME.bgDeep, 'stroke-width': daniFontSize * 0.25,
-        'paint-order': 'stroke', 'stroke-linejoin': 'round',
-        'font-size': daniFontSize + 'px',
-        'font-weight': 'bold', 'pointer-events': 'none',
-        transform: `rotate(${rotDeg}, ${lp.x}, ${lp.y})`
-      });
-      dlbl.textContent = midDeg <= 180 ? _DANI_LABELS[daniIdx] : _DANI_LABELS_REV[daniIdx];
-      daniLblG.appendChild(dlbl);
-      vp.appendChild(daniLblG);
-    }
+    // Da-ni labels always render — the mobile 5° cells are narrow, but hiding
+    // them on small phones leaves the whole ring unlabelled.
+    const midDeg = startDeg + 2.5;
+    const lp = polar(cx, cy, (R_RIGA + R_DANI) / 2, midDeg);
+    const rotDeg = midDeg <= 180 ? midDeg - 90 : midDeg + 90;
+    // Sibling label group — same decoupling + halo as the ri-ga ring.
+    const daniLblG = svgEl('g', {
+      'data-ring': 'dani-label', 'data-mela': n, 'data-orig-opacity': 1,
+      'pointer-events': 'none',
+    });
+    const dlbl = svgEl('text', {
+      x: lp.x, y: lp.y, 'text-anchor': 'middle', 'dominant-baseline': 'middle',
+      fill: THEME.fg, stroke: THEME.bgDeep, 'stroke-width': daniFontSize * 0.25,
+      'paint-order': 'stroke', 'stroke-linejoin': 'round',
+      'font-size': daniFontSize + 'px',
+      'font-weight': 'bold', 'pointer-events': 'none',
+      transform: `rotate(${rotDeg}, ${lp.x}, ${lp.y})`
+    });
+    dlbl.textContent = midDeg <= 180 ? _DANI_LABELS[daniIdx] : _DANI_LABELS_REV[daniIdx];
+    daniLblG.appendChild(dlbl);
+    vp.appendChild(daniLblG);
   }
 
   // Vertical hemisphere dividing line (top \u2192 bottom through centre)
@@ -2964,7 +2974,7 @@ window.drawRagaWheel = function() {
 
     // Mela number inside the slot — ADR-126: THEME.fg (cream on neutral bgDeep)
     if (raga) {
-      const numFontSize = Math.max(7, minDim * 0.012);
+      const numFontSize = Math.max(5.5, minDim * 0.0105);
       const midDeg = startDeg + 2.5;
       const numPos = polar(cx, cy, (R_DANI + R_MELA) * 0.5, midDeg);
       const numRotDeg = midDeg <= 180 ? midDeg - 90 : midDeg + 90;

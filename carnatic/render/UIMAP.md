@@ -353,9 +353,11 @@ whole app** (`switchView`, `_updateViewportToolbar`, `vpFit`, `vpRelayout`,
   The decoding/mela radii were scaled down (madhyama 0.061 → mela 0.256, orbits
   0.434 → 0.491 of `minDim`) to fit the garland, and the inner ring label fonts
   (madhyama / cakra / ri-ga / da-ni) scaled down with them so cakra names stay
-  inside their wedges; `_applyMalaFocus` dims non-selected strands in step with
-  light-up/selection. The existing mela hover shows the total and all four exact
-  counts.
+  inside their wedges; phone floors keep the swara labels legible (mad 7,
+  cakra 5.5, ri-ga 7, da-ni 6, mela number 5.5) and the da-ni labels always
+  render (no narrow-viewport gate); `_applyMalaFocus` dims non-selected strands
+  in step with light-up/selection. The existing mela hover shows the total and
+  all four exact counts.
 - **Geometry core:** `polar(cx,cy,r,deg)`, `polarRad`, `sectorPath(cx,cy,r1,
   r2,start,end)` (annular sector), `solveRingLayout(opts)` — reuse these; never
   hand-roll wheel math.
@@ -477,7 +479,12 @@ set inline from `THEME.swara`. The raga-panel
 header is a **uniform 1×3 grid**; the three rows (arohana strip, mela chip, mela
 info) take one shared height, `--wdp-head-row` (26px), on desktop and mobile
 alike. The mobile 44px `button` touch-floor includes `.wdp-nav-btn`, with
-`#wheel-nav-frame .wdp-nav-btn` explicitly 44×44.
+`#wheel-nav-frame .wdp-nav-btn` explicitly 44×44, and excludes `.wdp-swara` so
+the dense arohana cells keep the 26px row instead of overflowing onto the mela
+chip. `_computeWheelZoomMax()` gives phones a `minDim / 120` cap (clamped
+2.5–4×) for deep swara-ring zoom; `_wdpVisualScale()` holds the WDP at natural
+size on ≤768px so a fixed card always leaves canvas real estate to pinch back
+out from. Desktop keeps the WDP-width cap.
 
 **CSS hooks:** SVG colors from `THEME` (e.g. `THEME.bgPanel` via
 `getCakraColor`) and chip tokens via `_readChipTokens()` /
