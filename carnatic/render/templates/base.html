@@ -3395,6 +3395,68 @@
     font-size: 0.85rem; cursor: pointer; padding: 2px 4px; line-height: 1; flex-shrink: 0;
   }
   .mp-queue-remove:hover { color: var(--accent-danger); }
+  /* ADR-215: a queued concert recording names its parent concert as a
+     clickable disclosure; opening it hangs the full programme below the row,
+     indented like a tree with the sounding and upcoming tracks marked. */
+  .mp-concert-toggle {
+    position: relative;
+    display: inline-flex; align-items: center; gap: 4px;
+    flex-shrink: 0; max-width: min(220px, 45vw);
+    padding: 3px 6px;
+    background: none; color: var(--fg-sub);
+    border: 1px solid var(--border);
+    border-radius: var(--chip-border-radius, 4px);
+    font-family: inherit; font-size: var(--chip-size-secondary, 0.66rem);
+    font-weight: 600; line-height: 1;
+    cursor: pointer; white-space: nowrap;
+    transition: color 0.12s, background 0.12s, border-color 0.12s;
+  }
+  .mp-concert-toggle:hover {
+    color: var(--accent); border-color: var(--border-strong); background: var(--bg-hover);
+  }
+  .mp-concert-toggle[aria-expanded="true"] {
+    color: var(--accent); border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 10%, transparent);
+  }
+  .mp-concert-caret { font-size: 0.62rem; line-height: 1; flex-shrink: 0; }
+  .mp-concert-label { overflow: hidden; text-overflow: ellipsis; }
+  .mp-concert-tree {
+    flex: 0 0 100%; min-width: 0;
+    grid-column: 1 / -1;
+    margin: 2px 0 2px calc(var(--hier-indent-step) * 2);
+    padding-left: var(--hier-indent-step);
+    border-left: 1px solid var(--border-strong);
+  }
+  .mp-concert-tree-list {
+    list-style: none; margin: 0; padding: 0;
+    display: flex; flex-direction: column; gap: 1px;
+  }
+  .mp-concert-tree-track {
+    display: flex; align-items: baseline; gap: 6px;
+    padding: 2px 4px; border-radius: 3px;
+    font-size: var(--chip-size-secondary, 0.66rem);
+    color: var(--fg-dim); white-space: nowrap; min-width: 0;
+  }
+  .mp-concert-tree-track.is-queued { color: var(--fg-sub); }
+  .mp-concert-tree-track.is-own .mp-concert-tree-title { font-weight: 600; }
+  .mp-concert-tree-track.is-playing {
+    color: var(--accent); font-weight: 600;
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+  }
+  .mp-concert-tree-track.is-next { color: var(--fg-sub); }
+  .mp-concert-tree-time {
+    flex-shrink: 0; font-family: var(--font-mono);
+    font-size: 0.62rem; color: var(--fg-muted);
+  }
+  .mp-concert-tree-title { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .mp-concert-tree-raga,
+  .mp-concert-tree-tala { flex-shrink: 0; color: var(--fg-muted); }
+  .mp-concert-tree-flag {
+    margin-left: auto; flex-shrink: 0;
+    font-size: 0.60rem; letter-spacing: 0.04em; text-transform: uppercase;
+  }
+  .mp-concert-tree-track.is-playing .mp-concert-tree-flag { color: var(--accent); }
+  .mp-concert-tree-track.is-next .mp-concert-tree-flag { color: var(--fg-sub); }
   /* ADR-181: enqueue = a bare, larger plus (no circle), shared by the section
      headers and every row action column. */
   .section-enqueue-btn,
@@ -3689,6 +3751,13 @@
     /* Current item: grip stays left, every action button is right-justified. */
     .playlist-editor .mp-queue-current .mp-queue-play { margin-left: auto; }
     .playlist-editor .mp-queue-current .mp-queue-remove { margin-left: 0; }
+    /* ADR-215: on the currently playing row the concert disclosure takes the
+       free space left of the right-justified actions. */
+    .playlist-editor .mp-queue-current .mp-concert-toggle { margin-left: auto; }
+    .playlist-editor .mp-queue-current:has(.mp-concert-toggle) .mp-queue-play { margin-left: 0; }
+    .playlist-editor .mp-queue-current .mp-concert-toggle::after {
+      content: ''; position: absolute; inset: -6px -3px;
+    }
 
     /* Non-playing items use both rows for chips instead: grip sits in the
        left indent, the chips split across both rows beside it, and play sits
@@ -3708,6 +3777,18 @@
     .playlist-editor .mp-queue-item:not(.mp-queue-current) .mp-queue-play { grid-area: play; }
     .playlist-editor .mp-queue-item:not(.mp-queue-current) .mp-queue-remove {
       grid-area: remove; margin-left: 0;
+    }
+    /* ADR-215: non-playing rows with a parent concert add a concert cell just
+       left of the play/remove pair; the tree spans the full row beneath. */
+    .playlist-editor .mp-queue-item:not(.mp-queue-current):has(.mp-concert-toggle) {
+      grid-template-columns: auto minmax(0, 1fr) auto auto auto;
+      grid-template-areas:
+        "grip chips . . ."
+        ". chips concert play remove";
+    }
+    .playlist-editor .mp-queue-item:not(.mp-queue-current) .mp-concert-toggle { grid-area: concert; }
+    .playlist-editor .mp-queue-item:not(.mp-queue-current) .mp-concert-tree {
+      grid-row: 3; grid-column: 1 / -1;
     }
     #hd-body .playlist-editor .mp-queue-item:not(.mp-queue-current) .mp-queue-chips {
       grid-area: chips;
@@ -4862,7 +4943,7 @@
     }
     /* Exclude circular icon buttons and inline tree toggles — they size themselves */
     /* .vp-btn excluded: same visual size as .filter-dropdown-btn (both are pill controls) */
-    button:not(.rec-play-btn):not(.mp-plus-btn):not(.tree-rec-toggle):not(.row-accordion-chevron):not(.filter-dropdown-btn):not(.filter-clear):not(.help-btn):not(.co-add-chip):not(.co-edit-chip):not(.panel-nav-btn):not(.vp-btn):not(.lineage-popup-btn):not(.section-play-btn):not(.section-enqueue-btn):not(.section-help-btn):not(.mp-playlist-info-btn):not(.mp-queue-play):not(.track-result-play):not(.track-result-enqueue):not(.wdp-swara):not(.plyr__control) {
+    button:not(.rec-play-btn):not(.mp-plus-btn):not(.tree-rec-toggle):not(.row-accordion-chevron):not(.filter-dropdown-btn):not(.filter-clear):not(.help-btn):not(.co-add-chip):not(.co-edit-chip):not(.panel-nav-btn):not(.vp-btn):not(.lineage-popup-btn):not(.section-play-btn):not(.section-enqueue-btn):not(.section-help-btn):not(.mp-playlist-info-btn):not(.mp-queue-play):not(.mp-concert-toggle):not(.track-result-play):not(.track-result-enqueue):not(.wdp-swara):not(.plyr__control) {
       min-height: 44px;
     }
     /* Global mela-wheel operator rail: now that the keys live in a docked

@@ -893,10 +893,32 @@ taller volume bar), 212 (Playlist Editor fits the desktop main panel between
 the bays; non-current mobile rows split chips across two indented rows), 213
 (row ▴/▾ reorder buttons retired — drag is the sole reorder affordance), 214
 (mobile row actions: play right-justified beside remove, current-row actions
-right-justified).
+right-justified), 215 (parent-concert disclosure in Playlist Editor rows —
+clickable parent, indented concert tree, live playing/up-next flags, mobile
+placement left of current-row actions).
 AUDITs: 013 (chip pencil
 leak), 014 (player-source coupling), 015 (mute click-pause), 016 (playlist
 overlay), 018 (concert queue end boundary), 019 (trail end-seconds).
+
+**ADR-215: parent-concert disclosure in the Playlist Editor rows.** A queued
+item belonging to a concert recording resolves its parent (`meta.recId`, else a
+media-key match against `recordings`) and renders `.mp-concert-toggle` as a
+clickable parent entity. Pressing it toggles `.mp-concert-tree` under the row:
+the full offset-sorted concert programme (all sessions), indented via
+`--hier-indent-step` with a tree rail, marking the row's own track, queued
+tracks, and — on the current row — the sounding track and the next track
+("Up next") from the live playhead, so a last-in-queue concert track running on
+into later chapters shows what is coming. Open state lives in
+`_openConcertTrees` keyed by recording + item media/offset and is cleared when
+the editor opens fresh; live `_refreshQueuePanels()` re-renders preserve it.
+Entry points: `_concertForQueueItem`, `_concertProgrammeFor`,
+`_concertListingRows`, `_concertLiveOffset`, `_buildConcertListingTree`,
+`_buildConcertToggle`, `_concertTreeKey`. On phones the current row wears the
+toggle left of its right-justified actions (`.mp-concert-toggle` takes
+`margin-left: auto`; `.mp-queue-play` drops its spacer via
+`:has(.mp-concert-toggle)`); non-playing rows add a `concert` grid cell between
+chips and play, with the tree on a new full-width grid row. Queue producers
+fill `meta.recId`; `+` playlist saves keep `recording_id`.
 
 ---
 

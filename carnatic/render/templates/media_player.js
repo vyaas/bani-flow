@@ -2370,6 +2370,7 @@ function _openPlusMenu(anchor, getItem) {
     if (item.startSeconds) it.start_seconds = item.startSeconds;
     const m = item.meta || {};
     if (m.end_seconds) it.end_seconds = m.end_seconds;
+    if (m.recId) it.recording_id = m.recId;
     if (m.ragaId) it.raga_id = m.ragaId;
     if (m.compositionId) it.composition_id = m.compositionId;
     if (m.nodeId) it.musician_ids = [m.nodeId];
@@ -2600,6 +2601,224 @@ function _renderQueueCmd(panel) {
     'Replace the upcoming radio tracks with a fresh draw', () => Radio.retune());
 }
 
+// ── ADR-215: parent-concert disclosure in the Playlist Editor ────────────────
+// A queued concert recording carries its recording as a clickable parent. The
+// disclosure renders the whole concert programme beneath the row, indented like
+// a tree, with the sounding track and the coming track marked. Expansion state
+// lives outside the DOM (keyed by recording + queued item identity) so the live
+// playback re-renders (activeChapter crossing, queue edits) don't collapse it.
+const _openConcertTrees = new Set();
+
+function _concertTreeKey(recId, item) {
+  const mk = (item && item.media && typeof mediaKey === 'function')
+    ? (mediaKey(item.media) || '') : '';
+  return String(recId || '') + '|' + mk + '|' + ((item && item.startSeconds) || 0);
+}
+
+// Resolve a queue item's parent concert recording. `meta.recId` is the primary
+// link; when an older queue producer omitted it we still resolve by the source
+// media key, so any concert recording already in the queue can disclose its
+// parent concert. Non-concert items (and legacy youtube[] tracks) yield null.
+function _concertForQueueItem(item) {
+  if (!item || typeof recordings === 'undefined' || !Array.isArray(recordings)) return null;
+  const meta = item.meta || {};
+  const recId = meta.recId || meta.recording_id || null;
+  if (recId) {
+    const rec = recordings.find(r => r && r.id === recId);
+    if (rec) return rec;
+  }
+  if (!item.media || typeof resolveMedia !== 'function' || typeof mediaKey !== 'function') return null;
+  const media = resolveMedia(item.media);
+  const mk = media ? mediaKey(media) : null;
+  if (!mk) return null;
+  return recordings.find(r => {
+    if (!r) return false;
+    const url = r.url || (r.video_id ? 'https://youtu.be/' + r.video_id : null);
+    const ref = url ? resolveMedia(url) : null;
+    return !!(ref && mediaKey(ref) === mk);
+  }) || null;
+}
+
+// The ordered concert programme (all sessions flattened, sorted by offset).
+function _concertProgrammeFor(rec) {
+  if (!rec || !Array.isArray(rec.sessions)) return [];
+  const out = [];
+  rec.sessions.forEach(session => {
+    (session.performances || []).forEach(p => {
+      out.push({
+        offset_seconds: p.offset_seconds || 0,
+        timestamp: p.timestamp || '',
+        display_title: p.display_title || '',
+        subject: p.subject || null,
+        raga_id: p.raga_id || null,
+        composition_id: p.composition_id || null,
+        tala: p.tala || null,
+        composer_id: p.composer_id || null,
+        type: p.type || null,
+      });
+    });
+  });
+  return out.sort((a, b) => (a.offset_seconds || 0) - (b.offset_seconds || 0));
+}
+
+// Pure listing model for one queued concert item. Marks:
+//   isOwn     — the track this queue row points at (by its start offset)
+//   isQueued  — any track from this concert present in MediaQueue
+//   isPlaying — the concert track actually sounding now (current row only)
+//   isNext    — the track immediately after the sounding one (current row only)
+function _concertListingRows(rec, opts) {
+  opts = opts || {};
+  const tracks = _concertProgrammeFor(rec);
+  const queued = new Set();
+  if (opts.queuedOffsets) {
+    if (typeof opts.queuedOffsets.forEach === 'function') opts.queuedOffsets.forEach(o => queued.add(o));
+    else Array.from(opts.queuedOffsets).forEach(o => queued.add(o));
+  }
+  let soundingIdx = -1;
+  if (opts.isCurrent && tracks.length) {
+    const cur = (opts.currentOffset != null) ? opts.currentOffset : (opts.itemStart || 0);
+    for (let i = 0; i < tracks.length; i++) {
+      if ((tracks[i].offset_seconds || 0) <= cur) soundingIdx = i;
+      else break;
+    }
+    if (soundingIdx < 0) soundingIdx = 0;
+  }
+  const nextIdx = soundingIdx >= 0 ? soundingIdx + 1 : -1;
+  const ownStart = (opts.itemStart != null) ? (opts.itemStart || 0) : null;
+  return tracks.map((t, idx) => ({
+    offset_seconds: t.offset_seconds,
+    timestamp: t.timestamp,
+    display_title: t.display_title,
+    subject: t.subject,
+    raga_id: t.raga_id,
+    composition_id: t.composition_id,
+    tala: t.tala,
+    composer_id: t.composer_id,
+    type: t.type,
+    isOwn: ownStart !== null && (t.offset_seconds || 0) === ownStart,
+    isQueued: queued.has(t.offset_seconds || 0),
+    isPlaying: !!opts.isCurrent && idx === soundingIdx,
+    isNext: !!opts.isCurrent && nextIdx >= 0 && idx === nextIdx,
+  }));
+}
+
+function _concertTrackLabel(track) {
+  if (track.display_title) return track.display_title;
+  if (track.subject) return track.subject;
+  if (track.composition_id && typeof compositions !== 'undefined') {
+    const comp = compositions.find(c => c.id === track.composition_id);
+    if (comp && comp.title) return comp.title;
+  }
+  if (track.type === 'tani') return 'Tani Avartanam';
+  return 'Untitled';
+}
+
+// The current concert track's offset (absolute video seconds). Prefer the live
+// playhead of the current player so the last-in-queue concert item shows the
+// chapter that is actually sounding as the video runs on.
+function _concertLiveOffset(item, isCurrent) {
+  if (!isCurrent) return null;
+  const inst = _currentPlayerInst();
+  if (inst && typeof inst.currentOffset === 'number') return inst.currentOffset;
+  if (MediaQueue.activeChapter && MediaQueue.activeChapter.offset_seconds != null) {
+    return MediaQueue.activeChapter.offset_seconds;
+  }
+  return item.startSeconds || 0;
+}
+
+function _buildConcertListingTree(rec, item, isCurrent) {
+  const queuedOffsets = new Set();
+  (MediaQueue.items || []).forEach(it => {
+    const r = _concertForQueueItem(it);
+    if (r && r.id === rec.id) queuedOffsets.add(it.startSeconds || 0);
+  });
+  const rows = _concertListingRows(rec, {
+    itemStart: item.startSeconds || 0,
+    isCurrent: !!isCurrent,
+    currentOffset: _concertLiveOffset(item, isCurrent),
+    queuedOffsets: queuedOffsets,
+  });
+  const wrap = document.createElement('div');
+  wrap.className = 'mp-concert-tree';
+  wrap.setAttribute('role', 'region');
+  wrap.setAttribute('aria-label', (rec.short_title || rec.title || rec.id) + ' concert listing');
+  wrap.addEventListener('click', e => e.stopPropagation());
+  const list = document.createElement('ul');
+  list.className = 'mp-concert-tree-list';
+  rows.forEach(row => {
+    const li = document.createElement('li');
+    li.className = 'mp-concert-tree-track'
+      + (row.isOwn ? ' is-own' : '')
+      + (row.isQueued ? ' is-queued' : '')
+      + (row.isPlaying ? ' is-playing' : '')
+      + (row.isNext ? ' is-next' : '');
+    li.dataset.offset = row.offset_seconds;
+
+    const time = document.createElement('span');
+    time.className = 'mp-concert-tree-time';
+    time.textContent = row.timestamp || formatTimestamp(row.offset_seconds || 0);
+    li.appendChild(time);
+
+    const title = document.createElement('span');
+    title.className = 'mp-concert-tree-title';
+    title.textContent = _concertTrackLabel(row);
+    li.appendChild(title);
+
+    const ragaObj = row.raga_id && typeof ragas !== 'undefined'
+      ? ragas.find(r => r.id === row.raga_id) : null;
+    if (ragaObj) {
+      const raga = document.createElement('span');
+      raga.className = 'mp-concert-tree-raga';
+      raga.textContent = ragaObj.name;
+      li.appendChild(raga);
+    }
+    if (row.tala) {
+      const tala = document.createElement('span');
+      tala.className = 'mp-concert-tree-tala';
+      tala.textContent = formatTala(row.tala);
+      li.appendChild(tala);
+    }
+    if (row.isPlaying || row.isNext) {
+      const flag = document.createElement('span');
+      flag.className = 'mp-concert-tree-flag';
+      flag.textContent = row.isPlaying ? 'Playing' : 'Up next';
+      li.appendChild(flag);
+    }
+    list.appendChild(li);
+  });
+  wrap.appendChild(list);
+  return wrap;
+}
+
+function _buildConcertToggle(rec, item, panel) {
+  const key = _concertTreeKey(rec.id, item);
+  const open = _openConcertTrees.has(key);
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'mp-concert-toggle';
+  btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  const label = rec.short_title || rec.title || rec.id;
+  btn.title = label + ' — ' + (open ? 'Hide' : 'Show') + ' full concert listing';
+
+  const caret = document.createElement('span');
+  caret.className = 'mp-concert-caret';
+  caret.setAttribute('aria-hidden', 'true');
+  caret.textContent = open ? '\u25be' : '\u25b8';
+  btn.appendChild(caret);
+  const labelEl = document.createElement('span');
+  labelEl.className = 'mp-concert-label';
+  labelEl.textContent = label;
+  btn.appendChild(labelEl);
+
+  btn.addEventListener('click', e => {
+    e.stopPropagation();
+    if (_openConcertTrees.has(key)) _openConcertTrees.delete(key);
+    else _openConcertTrees.add(key);
+    _renderQueuePanel(panel);
+  });
+  return btn;
+}
+
 function _renderQueuePanel(panel) {
   const ul = panel.querySelector('.mp-queue-items');
   if (!ul) return;
@@ -2638,6 +2857,12 @@ function _renderQueuePanel(panel) {
     grip.addEventListener('mousedown', e => e.stopPropagation());
     grip.addEventListener('click', e => e.stopPropagation());
     meta.appendChild(grip);
+
+    // ADR-215: a concert recording's parent is a clickable entity, revealing the
+    // entire concert programme indented beneath the row.
+    const itemConcert = _concertForQueueItem(item);
+    const concertKey = itemConcert ? _concertTreeKey(itemConcert.id, item) : null;
+    if (itemConcert) meta.appendChild(_buildConcertToggle(itemConcert, item, panel));
 
     const chips = document.createElement('span');
     chips.className = 'mp-queue-chips';
@@ -2730,6 +2955,11 @@ function _renderQueuePanel(panel) {
     rm.textContent = '✕';
     rm.addEventListener('click', e => { e.stopPropagation(); MediaQueue.removeAt(i); });
     actions.appendChild(rm);
+
+    // ADR-215: expanded parent-concert listing sits below the row's own lines.
+    if (itemConcert && _openConcertTrees.has(concertKey)) {
+      li.appendChild(_buildConcertListingTree(itemConcert, item, isCurrent));
+    }
 
     // ADR-195: drag-and-drop reorder. Drop marks paint an accent edge on the
     // hovered row's leading or trailing side.
@@ -2830,6 +3060,7 @@ let _playlistEditorEl = null;
 function _openPlaylistEditor() {
   if (!MediaQueue.active || !MediaQueue.items.length) return;
   if (typeof window.openHelpDialog !== 'function') return;
+  _openConcertTrees.clear();
   _playlistEditorEl = buildQueuePanel();
   MediaQueue.setPanelOpen(true);
   window.openHelpDialog('Playlist', _playlistEditorEl);
@@ -3718,8 +3949,9 @@ function buildConcertBracket(concert, nodeId, artistLabel) {
         return () => ({
           media: _p.video_id, startSeconds: _p.offset_seconds || 0,
           label: _p.display_title || '', artistName: artistLabel,
+          concertTitle: concert.short_title || concert.title || '',
           tracks: _concertPlayerTracks,
-          meta: { ragaId: _p.raga_id || null, compositionId: _p.composition_id || null, nodeId, end_seconds: _endSec },
+          meta: { ragaId: _p.raga_id || null, compositionId: _p.composition_id || null, nodeId, recId: concert.recording_id || null, end_seconds: _endSec },
         });
       })();
       actsDiv.appendChild(_buildPlusBtn(_concertPerfThunk));
@@ -3858,8 +4090,9 @@ function buildCompNode(compId, perfs, nodeId, artistLabel) {
       return () => ({
         media: _p.video_id, startSeconds: _p.offset_seconds || 0,
         label: _p.display_title || '', artistName: artistLabel,
+        concertTitle: _p.short_title || _p.title || '',
         tracks: _tracks,
-        meta: { ragaId: _p.raga_id || null, compositionId: _p.composition_id || null, nodeId, end_seconds: _endSec },
+        meta: { ragaId: _p.raga_id || null, compositionId: _p.composition_id || null, nodeId, recId: _p.recording_id || null, end_seconds: _endSec },
       });
     })();
     actsDiv.appendChild(_buildPlusBtn(_singleRecThunk));
@@ -3924,8 +4157,9 @@ function buildCompNode(compId, perfs, nodeId, artistLabel) {
         return () => ({
           media: _p.video_id, startSeconds: _p.offset_seconds || 0,
           label: _p.display_title || '', artistName: artistLabel,
+          concertTitle: _p.short_title || _p.title || '',
           tracks: _tracks,
-          meta: { ragaId: _p.raga_id || null, compositionId: _p.composition_id || null, nodeId, end_seconds: _endSec },
+          meta: { ragaId: _p.raga_id || null, compositionId: _p.composition_id || null, nodeId, recId: _p.recording_id || null, end_seconds: _endSec },
         });
       })();
       rowActsDiv.appendChild(_buildPlusBtn(_multiRecThunk));
@@ -4125,8 +4359,9 @@ function buildMiscLeaf(p, nodeId, artistLabel) {
     return () => ({
       media: _p.video_id, startSeconds: _p.offset_seconds || 0,
       label: _p.display_title || _p.short_title || _p.title || '', artistName: artistLabel,
+      concertTitle: _p.short_title || _p.title || '',
       tracks: _tracks,
-      meta: { ragaId: null, compositionId: _p.composition_id || null, nodeId, end_seconds: _endSec },
+      meta: { ragaId: null, compositionId: _p.composition_id || null, nodeId, recId: _p.recording_id || null, end_seconds: _endSec },
     });
   })();
   actsDiv.appendChild(_buildPlusBtn(_miscThunk));
