@@ -212,6 +212,7 @@ in the top-right chrome), 202 (panel add anchors the subject chip row).
 cytoscape view.
 
 **DOM:** `#cy` (Cytoscape canvas) inside `#cy-wrap` / `#canvas-wrap`;
+`#cy-radio-flow` (ADR-206 D14 radio flow SVG overlay);
 `#cy-labels` (DOM overlay chips). Toolbar: `#layout-controls-float` →
 `#btn-relayout`, `#btn-timeline`; filter dropdowns `#era-dropdown-*`,
 `#instr-dropdown-*`; `#hover-popover` (`#hp-name`, `#hp-sub`).
@@ -243,11 +244,20 @@ Trinity's compositions plus Veenai Dhanammal's bani. Era / Instrument
 (`activeFilters`) AND in and match the **lead** performer; `toggleFilterItem`,
 `clearGroupFilter` and `clearAllChipFilters` call `Radio._changed()`; a background
 tap calls `Radio.onGraphBackground()` (the station never touches
-`activeBaniFilter`). **Radio mode never restyles the canvas** — no rims, fading or
-accent edges for the station (the strip alone shows it). The one canvas mark is
-the playing halo, `window.updateRadioHalo()` (`radio-playing`: pulsing `accentSub`
-underlay on the current item's lead node, a forced label, static under reduced
-motion), driven by the queue, radio on or off.
+`activeBaniFilter`). **Radio mode never dims or fades the canvas** — the retired
+pool rim / out-of-pool fade / accent-edge classes stay gone; the only radio
+marks are the playing halo and the selection flow boundary. The halo is
+`window.updateRadioHalo()` (`radio-playing`: pulsing `accentSub` underlay on the
+current item's lead node, a forced label, static under reduced motion), driven
+by the queue, radio on or off. The flow boundary is `window.renderRadioGraphFlow()`
+into `#cy-radio-flow` (z 39, above `#cy`, below `#cy-labels`; rebuilt on
+`Radio._changed`, synced on cy pan/zoom/position/layoutstop): marching
+`.radio-flow-dash` rings around the primary/secondary nodes from
+`Radio.flowScope()` and the same marching dash along the station edges whose
+endpoints are in `edgeNodes` — the whole downstream tree for `lineage`, the
+direct shishya edges for `bani`, Dhanammal's bani for the default station, and
+no edges for `recordings` / `compositions`. Radio off or the wheel view clears
+the overlay; reduced motion freezes the dashes.
 
 **State globals:** `cy`; `currentLayout` ('trinity'|'timeline', declared in
 timeline_view.js, read by raga_wheel.js's `switchView`);
@@ -395,12 +405,15 @@ whole app** (`switchView`, `_updateViewportToolbar`, `vpFit`, `vpRelayout`,
   facets narrow if the intersection is non-empty, else restart (`Radio.applyFacet`);
   with radio on the light-up shows the station's mela set. Layers in the viewport
   between the mela ring and `_labelLayer`: `window.renderRadioDial()`
-  (`#radio-dial` — accent arc + log-scaled tick per station mela) and
+  (`#radio-dial` — accent arc + log-scaled tick per station mela),
   `window.updateRadioNeedle(immediate)` (`#radio-needle` — hairline from the hub
   to the current queue item's mela, `.radio-current-slot` outline; shown radio on
-  *or* off, dims to 45% when not playing, no glide under reduced motion). Both are
-  rebuilt by every `drawRagaWheel`; `RagaWheel._geometry` carries `rHub` / `rDani`
-  for them.
+  *or* off, dims to 45% when not playing, no glide under reduced motion), and
+  `window.renderRadioWheelFlow()` (`#radio-flow` — marching `.radio-flow-dash`
+  boundary around the station's mela runs from `Radio.melaRuns(Radio.facetMelas())`;
+  the Whole wheel station animates both rims of the mela ring; radio off clears
+  it; frozen under reduced motion). All three are rebuilt by every `drawRagaWheel`
+  and on `Radio._changed`; `RagaWheel._geometry` carries `rHub` / `rDani` for them.
 - **View switching:** `switchView('graph'|'raga')`, `showRagaWheel(skipDraw)`,
   `hideRagaWheel()`, `wheelFit()`.
 
@@ -824,7 +837,8 @@ overlay), 018 (concert queue end boundary), 019 (trail end-seconds).
 **ADR-206 (radio mode, chrome):** desktop — `#radio-strip` (a child of
 `#canvas-wrap`, absolute along the bay's bottom edge, so ADR-176 non-overlap
 holds by construction) holds the pill `#radio-toggle` (`.mp-toggle-btn`,
-`aria-pressed`); turning radio on expands it into the **station strip**
+`aria-pressed`; D14: larger/bolder/brighter — 0.84rem, weight 700, `--fg` text,
+1.5px border, 20px glyph, pill radius); turning radio on expands it into the **station strip**
 (`.radio-body`: `.radio-chips` ribbon · `.radio-count` (`aria-live`) ·
 `.radio-size` · `.radio-replace` (the persisted **Replace** checkbox, default on)
 · `.radio-tune`, **Tune in** / **Queue all N**).

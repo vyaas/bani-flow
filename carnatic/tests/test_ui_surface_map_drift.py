@@ -34,7 +34,7 @@ CLAIMS: dict[str, list[str]] = {
         'id="recordings-list"', 'id="edge-info"', 'id="node-info"',
         'id="rec-filter"', 'id="trail-filter"', 'id="lineage-popup"', 'id="right-panel-toggle"',
         # §3 guru-shishya view
-        'id="cy"', 'id="cy-labels"', 'id="timeline-ruler"',
+        'id="cy"', 'id="cy-radio-flow"', 'id="cy-labels"', 'id="timeline-ruler"',
         # §4 mela-janya view
         'id="raga-wheel"', 'id="wheel-detail-panel"', 'id="wheel-comp-panel"',
         'id="wheel-rec-panel"', 'id="wheel-nav-frame"',
@@ -77,7 +77,7 @@ CLAIMS: dict[str, list[str]] = {
         "function scheduleCyChipSync", "function applyZoomLabels",
         "function openMetaInspector",
         # §3 — ADR-206 radio on the canvas
-        "window.updateRadioHalo",
+        "window.updateRadioHalo", "window.renderRadioGraphFlow",
     ],
     "timeline_view.js": [
         # §3
@@ -87,8 +87,9 @@ CLAIMS: dict[str, list[str]] = {
         # §4 — view switching lives here (not in graph_view.js)
         "function switchView", "function showRagaWheel", "function hideRagaWheel",
         "function vpToggleTimeline",
-        # §4 — ADR-206 radio: shared mela-set helper, dial scale, needle
+        # §4 — ADR-206 radio: shared mela-set helper, dial scale, needle, flow
         "window.melasForFacet", "window.renderRadioDial", "window.updateRadioNeedle",
+        "window.renderRadioWheelFlow",
         # §4 — geometry core
         "function polar", "function sectorPath", "function solveRingLayout",
         "function _labelWithBg",
@@ -183,7 +184,7 @@ CLAIMS: dict[str, list[str]] = {
         "Radio.station", "Radio.onQueueChange",
         # §3 — ADR-206 graph stations
         "Radio.onGraphNode", "Radio.onGraphBackground", "Radio.setReach",
-        "Radio.reaches",
+        "Radio.reaches", "Radio.flowScope",
         # §5 — ADR-206 chrome + editor commands
         "Radio.provenance", "Radio.retune", "Radio.foldSheet",
         # §5 — ADR-206 mobile: the sheet suppresses selection-driven panels
@@ -191,7 +192,7 @@ CLAIMS: dict[str, list[str]] = {
         # §5 — ADR-206 sharing
         "Radio.shareState", "Radio.restore",
         # §4 — ADR-206 wheel stations
-        "Radio.onWheelFacet", "Radio.onWheelBackground",
+        "Radio.onWheelFacet", "Radio.onWheelBackground", "Radio.melaRuns",
     ],
     "panel_components.js": [
         # §6.5 — shared panel/chip constructors (ADR-128)

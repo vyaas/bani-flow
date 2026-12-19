@@ -300,6 +300,27 @@
     Radio.graph.reach = reach;
     Radio._changed();
   };
+  // ADR-206 D14: the ids whose boundaries/edges carry the radio flow in the
+  // graph view. `edgeNodes` is the set of musicians whose internal edges animate
+  // (lineage reach animates the whole downstream tree; recordings/compositions
+  // have no edges). Returned as plain arrays so node tests can inspect it.
+  Radio.flowScope = function () {
+    if (!Radio.on) return null;
+    const st = Radio.station();
+    if (st.view !== 'graph') return null;
+    if (!st.node) {
+      const anchorBani = [DEFAULT_ANCHOR].concat(directShishyas(DEFAULT_ANCHOR));
+      return { primary: TRIO.concat([DEFAULT_ANCHOR]), secondary: [], edgeNodes: anchorBani };
+    }
+    if (st.reach === 'bani') {
+      const set = Array.from(reachSet(st.node, 'bani'));
+      return { primary: [st.node], secondary: set.filter(id => id !== st.node), edgeNodes: set };
+    }
+    if (st.reach === 'lineage') {
+      return { primary: [st.node], secondary: [], edgeNodes: Array.from(lineageOf(st.node)) };
+    }
+    return { primary: [st.node], secondary: [], edgeNodes: [] };
+  };
   // D4.3: a canvas background tap returns to the default station.
   Radio.onGraphBackground = function () {
     if (!Radio.on || !Radio.graph.node) return;
@@ -433,6 +454,26 @@
     for (let m = 1; m <= 72; m++) all.add(m);
     return all;
   };
+  // ADR-206 D14: contiguous mela runs for the wheel's flowing boundary.
+  // Returns [{a0, a1}] in degrees; wraps across 0° so {72, 1} is one run.
+  Radio.melaRuns = function (melaSet) {
+    const arr = Array.from(melaSet || []).sort((a, b) => a - b);
+    if (!arr.length) return [];
+    const runs = [];
+    let start = arr[0], prev = arr[0];
+    for (let i = 1; i < arr.length; i++) {
+      if (arr[i] === prev + 1) { prev = arr[i]; continue; }
+      runs.push([start, prev]);
+      start = arr[i]; prev = arr[i];
+    }
+    runs.push([start, prev]);
+    if (runs.length > 1 && runs[0][0] === 1 && runs[runs.length - 1][1] === 72) {
+      const last = runs.pop();
+      const first = runs.shift();
+      runs.push([last[0], first[1] + 72]);
+    }
+    return runs.map(([a, b]) => ({ a0: (a - 1) * 5, a1: b * 5 }));
+  };
 
   Radio.toggle = function (on) {
     Radio.on = on === undefined ? !Radio.on : !!on;
@@ -443,6 +484,8 @@
   // Everything that depends on the station redraws through here.
   Radio._changed = function () {
     if (typeof window.renderRadioDial === 'function') window.renderRadioDial();
+    if (typeof window.renderRadioWheelFlow === 'function') window.renderRadioWheelFlow();
+    if (typeof window.renderRadioGraphFlow === 'function') window.renderRadioGraphFlow();
   };
   // switchView: each view keeps its own station; redraw the strip for this one.
   Radio.onViewChange = function () { Radio._changed(); };

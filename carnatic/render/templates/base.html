@@ -183,14 +183,19 @@
     border: 1px solid var(--accent);
   }
   #radio-toggle {
-    display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
-    padding: 4px 10px; border-radius: 10px; cursor: pointer;
-    font-size: 0.72rem; color: var(--fg-muted);
+    display: inline-flex; align-items: center; gap: 7px; flex-shrink: 0;
+    padding: 7px 15px 7px 11px; border-radius: 999px; cursor: pointer;
+    font-size: 0.84rem; font-weight: 700; letter-spacing: 0.01em;
+    color: var(--fg);
     background: color-mix(in srgb, var(--bg-deep) 88%, transparent);
-    border: 1px solid var(--border-strong);
+    border: 1.5px solid var(--border-strong);
   }
+  #radio-toggle svg { width: 20px; height: 20px; }
   #radio-toggle:hover { color: var(--fg); border-color: var(--fg-sub); }
-  #radio-toggle[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); }
+  #radio-toggle[aria-pressed="true"] {
+    color: var(--accent); border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 10%, transparent);
+  }
   .radio-body { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
   .radio-row { display: contents; }
   #radio-strip:not(.radio-on) .radio-body { display: none; }
@@ -379,6 +384,22 @@
   /* #cy-wrap: positioned parent for SVG overlays, scoped below the filter bar */
   #cy-wrap { flex: 1; position: relative; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
   #cy      { flex: 1; background: var(--bg-deep); min-height: 0; }
+
+  /* ADR-206 D14: radio selection boundary flow (marching dashes) — the graph
+     overlay mirrors rendered node/edge positions in an SVG above the canvas,
+     below #cy-labels. The wheel draws the same pair of classes in its viewport. */
+  #cy-radio-flow {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    pointer-events: none; overflow: hidden; z-index: 39;
+  }
+  @keyframes radio-march { to { stroke-dashoffset: -12px; } }
+  .radio-flow-dash {
+    stroke-dasharray: 6 6;
+    animation: radio-march 0.9s linear infinite;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .radio-flow-dash { animation: none; stroke-dashoffset: 0; }
+  }
 
   /* ── DOM-overlay musician labels ────────────────────────────────────────
      Real `.musician-chip` elements positioned over the Cytoscape canvas so
@@ -6557,6 +6578,8 @@
   <div id="canvas-wrap">
     <div id="cy-wrap">
       <div id="cy"></div>
+      <!-- ADR-206 D14: radio selection boundary flow (marching dashes) -->
+      <svg id="cy-radio-flow" aria-hidden="true"></svg>
       <!-- ADR-074: DOM-overlay musician chip labels (replace canvas labels) -->
       <div id="cy-labels" aria-hidden="true"></div>
       <svg id="timeline-ruler" style="display:none;position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;overflow:hidden;z-index:50;"></svg>

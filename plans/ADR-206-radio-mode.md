@@ -658,3 +658,32 @@ the needle and the graph halo. Legacy `r` blocks with `k` > 0 still decode via
 `replayShare` (the round size is now `LEGACY_ROUND_ADD`), but no new queue emits
 `k` > 0. This reverses the "Tune in replaces upcoming tracks" line in the
 alternatives table; the guards are the checkbox default and Undo.
+
+### Amendment — Flow boundary and prominent toggle (2026-12-18)
+
+Radio mode needed a visible "different mode" cue beyond retuning clicks.
+User chose the **marching** option from the animated sketches
+(`plans/sketches/radio-mode-flow-sketches.html`), and confirmed:
+
+- **Desktop toggle prominence:** `#radio-toggle` is slightly larger than a chip
+  (0.84rem, weight 700, brighter `--fg` text), has a 1.5px border and a 20px
+  glyph. Off/tuned colours remain `--fg` / `--accent` (no new hues).
+- **Marching boundary flow (D14):** radio on draws a marching dashed boundary
+  (`stroke-dasharray: 6 6`, `@keyframes radio-march`; frozen under reduced
+  motion) around the selection. The wheel layer `#radio-flow` (drawn by
+  `window.renderRadioWheelFlow()` in the viewport, using `Radio.melaRuns`) traces
+  each contiguous mela run from `R_DANI` to just outside `R_MELA`; the **Whole
+  wheel** station (no facets) animates both rims of the mela ring. On the graph,
+  the SVG overlay `#cy-radio-flow` (draw above `#cy`, below `#cy-labels`, z 39;
+  `window.renderRadioGraphFlow()`) rings the primary/secondary nodes from
+  `Radio.flowScope()` and animates the station edges whose endpoints lie in
+  `edgeNodes`: the downstream tree for **lineage**, direct-shishya edges for
+  **bani**, Dhanammal's bani for the default station, and no edges for
+  **recordings** / **compositions**. Radio off clears both layers.
+- **D4.5 amended, not reversed:** radio still does not dim or fade out-of-pool
+  nodes/edges (the retired `radio-pool` / `radio-out` / `radio-reach` classes
+  stay gone). The only radio marks on the canvas are the playing halo and the
+  marching selection boundary.
+- **Still open for a later change:** the independent-add facet mode (clicking a
+  second ring/raga adds a facet instead of replacing the same slot). The flow
+  layer consumes `Radio.facetMelas()` so it will follow that change for free.

@@ -79,12 +79,35 @@ def test_radio_sheet_suppresses_selection_driven_panels() -> None:
     )
 
 
-def test_radio_mode_never_restyles_the_graph() -> None:
-    """Radio on must leave the canvas looking exactly as it does with radio off.
-
-    The only canvas mark radio owns is the queue-driven playing halo (D9.3).
-    """
+def test_radio_mode_canvas_marks_are_halo_and_flow_boundary() -> None:
+    """ADR-206 D4.5 (withdrawn) / D14: radio's only canvas marks are the
+    playing halo and the marching selection boundary flow — no pool rim, no
+    out-of-pool fade, no accent-edge class."""
     src = (PROJECT_ROOT / "carnatic" / "render" / "templates" / "graph_view.js").read_text(encoding="utf-8")
     for cls in ("radio-pool", "radio-out", "radio-reach"):
-        assert cls not in src, f"graph_view.js must not style {cls}: radio mode leaves the graph alone"
+        assert cls not in src, f"graph_view.js must not style {cls}: radio mode keeps the canvas clean"
     assert "radio-playing" in src
+    assert "window.renderRadioGraphFlow" in src
+    assert "radio-flow-dash" in src
+    assert "Radio.flowScope" in src
+    # lineage reach animates the downstream edges; flowScope returns edgeNodes for it.
+    radio = (PROJECT_ROOT / "carnatic" / "render" / "templates" / "radio.js").read_text(encoding="utf-8")
+    assert "Radio.flowScope" in radio and "Radio.melaRuns" in radio
+
+
+def test_radio_toggle_prominence_and_marching_flow_contract() -> None:
+    """D14: the desktop pill is larger/bolder/brighter; the flow uses the
+    marching dash animation and honours reduced motion."""
+    html = BASE.read_text(encoding="utf-8")
+    toggle = html[html.index("#radio-toggle {"):html.index("}", html.index("#radio-toggle {"))]
+    assert "font-size: 0.84rem" in toggle
+    assert "font-weight: 700" in toggle
+    assert "color: var(--fg)" in toggle
+    assert "padding: 7px 15px 7px 11px" in toggle
+    assert "#radio-toggle svg { width: 20px; height: 20px; }" in html
+    assert 'id="cy-radio-flow"' in html, "graph flow overlay lives inside #cy-wrap"
+    assert "@keyframes radio-march" in html
+    assert ".radio-flow-dash" in html
+    assert "stroke-dasharray: 6 6" in html
+    reduced = html[html.index("@media (prefers-reduced-motion: reduce)"):]
+    assert ".radio-flow-dash { animation: none; stroke-dashoffset: 0; }" in reduced

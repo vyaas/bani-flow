@@ -618,6 +618,48 @@ scenario('lineage-reach-is-transitive', () => {
   assert.deepEqual(Array.from(Radio.reaches('s2'), r => r.id), ['recordings']);
 });
 
+scenario('graph-flow-scope-lineage-animates-edges', () => {
+  const { Radio } = graphHost();
+  // Default station: anchors ringed, Dhanammal's bani edges flowing.
+  let scope = Radio.flowScope();
+  assert.ok(scope.primary.includes('vina_dhanammal'));
+  assert.ok(scope.primary.includes('tyagaraja'));
+  assert.deepEqual(Array.from(scope.edgeNodes).sort(), ['dh1', 'vina_dhanammal']);
+  // recordings: ring the node only, no edges.
+  Radio.onGraphNode('s2');
+  scope = Radio.flowScope();
+  assert.deepEqual(Array.from(scope.primary), ['s2']);
+  assert.equal(scope.edgeNodes.length, 0, 'recordings carries no flow edges');
+  // lineage: root ring + the whole downstream tree edges.
+  Radio.onGraphNode('guru');
+  Radio.setReach('lineage');
+  scope = Radio.flowScope();
+  assert.deepEqual(Array.from(scope.primary), ['guru']);
+  assert.deepEqual(Array.from(scope.edgeNodes).sort(), ['guru', 's1', 's2', 's3']);
+  // bani: direct shishyas ringed; only those edges flow.
+  Radio.setReach('bani');
+  scope = Radio.flowScope();
+  assert.deepEqual(Array.from(scope.secondary).sort(), ['s1', 's3']);
+  assert.deepEqual(Array.from(scope.edgeNodes).sort(), ['guru', 's1', 's3']);
+  // compositions (composer node): ring only, no edges.
+  Radio.onGraphNode('tyagaraja');
+  scope = Radio.flowScope();
+  assert.deepEqual(Array.from(scope.primary), ['tyagaraja']);
+  assert.equal(scope.edgeNodes.length, 0);
+  Radio.toggle(false);
+  assert.equal(Radio.flowScope(), null, 'radio off clears the flow scope');
+});
+
+scenario('wheel-flow-runs-whole-wheel-and-wrap', () => {
+  const { Radio } = host(library({ 5: 3 }));
+  const all = new Set();
+  for (let m = 1; m <= 72; m++) all.add(m);
+  const runs = set => Array.from(Radio.melaRuns(set), r => r.a0 + ':' + r.a1);
+  assert.deepEqual(runs(all), ['0:360'], 'whole wheel is one full-circle run');
+  assert.deepEqual(runs(new Set([72, 1])), ['355:365'], 'mela 72 and 1 merge across 0°');
+  assert.deepEqual(runs(new Set([5, 50])), ['20:25', '245:250']);
+});
+
 scenario('composer-defaults-to-their-compositions', () => {
   const { Radio } = graphHost();
   Radio.onGraphNode('tyagaraja');

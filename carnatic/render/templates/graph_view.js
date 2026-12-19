@@ -775,7 +775,10 @@ function _syncOverlayChipPositions() {
 function scheduleCyChipSync() {
   if (_cyChipSyncQueued) return;
   _cyChipSyncQueued = true;
-  requestAnimationFrame(_syncOverlayChipPositions);
+  requestAnimationFrame(() => {
+    _syncOverlayChipPositions();
+    if (typeof _syncRadioGraphFlow === 'function') _syncRadioGraphFlow();
+  });
 }
 
 // ── zoom-tiered labels (word-cloud / cartographic style) ──────────────────────
@@ -1620,6 +1623,138 @@ window.updateRadioHalo = function () {
   }
   applyZoomLabels();
 };
+
+// ── ADR-206 D14: radio selection flow (marching dashes) ──────────────────────
+// A function of the graph station, drawn into an SVG overlay above #cy and
+// below #cy-labels. Rings outline the selected node / reach; station edges
+// carry the current (the whole downstream tree for `lineage`, the direct
+// shishya edges for `bani`, Dhanammal's bani for the default station). Radio
+// off or the wheel view clears the layer.
+let _radioFlowModel = { scope: null, rings: [], edges: [] };
+
+function _radioFlowSvg(tag, attrs) {
+  const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  if (attrs) Object.keys(attrs).forEach(k => el.setAttribute(k, attrs[k]));
+  return el;
+}
+function _radioFlowZoom() {
+  return Math.max(0.75, Math.min(1.4, cy.zoom()));
+}
+function _radioFlowRadius(node, kind, zoom) {
+  return node.renderedWidth() / 2 + (kind === 'primary' ? 9 : 5) * zoom;
+}
+function _radioFlowEdgeTrim(node, id, scope, zoom) {
+  const kind = (scope.primary || []).indexOf(id) >= 0 ? 'primary'
+    : ((scope.secondary || []).indexOf(id) >= 0 ? 'secondary' : null);
+  return kind ? _radioFlowRadius(node, kind, zoom) + 3 : node.renderedWidth() / 2 + 4;
+}
+function _radioFlowEdgeD(edge, scope, zoom) {
+  const s = edge.source(), t = edge.target();
+  const sp = s.renderedPosition(), tp = t.renderedPosition();
+  const m = edge.renderedMidpoint();
+  const trimS = _radioFlowEdgeTrim(s, s.id(), scope, zoom);
+  const trimT = _radioFlowEdgeTrim(t, t.id(), scope, zoom);
+  if (![sp.x, sp.y, tp.x, tp.y, m.x, m.y, trimS, trimT].every(Number.isFinite)) return null;
+  const dx = tp.x - sp.x, dy = tp.y - sp.y;
+  const dist = Math.hypot(dx, dy) || 1;
+  const off = ((m.x - (sp.x + tp.x) / 2) * dy -
+               (m.y - (sp.y + tp.y) / 2) * dx) / dist;
+  if (Math.abs(off) < 1) {
+    return 'M ' + (sp.x + dx / dist * trimS).toFixed(2) + ' ' + (sp.y + dy / dist * trimS).toFixed(2) +
+           ' L ' + (tp.x - dx / dist * trimT).toFixed(2) + ' ' + (tp.y - dy / dist * trimT).toFixed(2);
+  }
+  // Reconstruct a quadratic through the rendered midpoint: B(.5) = .25P0 + .5P1 + .25P2.
+  const c = { x: 2 * m.x - 0.5 * (sp.x + tp.x), y: 2 * m.y - 0.5 * (sp.y + tp.y) };
+  const tsx = c.x - sp.x, tsy = c.y - sp.y, tslen = Math.hypot(tsx, tsy) || 1;
+  const ttx = c.x - tp.x, tty = c.y - tp.y, ttlen = Math.hypot(ttx, tty) || 1;
+  const p0 = { x: sp.x + tsx / tslen * trimS, y: sp.y + tsy / tslen * trimS };
+  const p2 = { x: tp.x + ttx / ttlen * trimT, y: tp.y + tty / ttlen * trimT };
+  return 'M ' + p0.x.toFixed(2) + ' ' + p0.y.toFixed(2) +
+         ' Q ' + c.x.toFixed(2) + ' ' + c.y.toFixed(2) +
+         ' ' + p2.x.toFixed(2) + ' ' + p2.y.toFixed(2);
+}
+function _clearRadioGraphFlow(svg) {
+  if (svg) { svg.replaceChildren(); svg.style.display = 'none'; }
+  _radioFlowModel = { scope: null, rings: [], edges: [] };
+}
+window.renderRadioGraphFlow = function () {
+  const svg = document.getElementById('cy-radio-flow');
+  if (!svg) return;
+  const cyEl = document.getElementById('cy');
+  const hidden = (cyEl && cyEl.style.display === 'none') ||
+    (typeof currentView !== 'undefined' && currentView !== 'graph');
+  if (!window.Radio || !Radio.on || hidden) return _clearRadioGraphFlow(svg);
+  const scope = Radio.flowScope ? Radio.flowScope() : null;
+  if (!scope) return _clearRadioGraphFlow(svg);
+  svg.replaceChildren();
+  svg.style.display = '';
+  const edgesG = _radioFlowSvg('g', { 'pointer-events': 'none' });
+  const ringsG = _radioFlowSvg('g', { 'pointer-events': 'none' });
+  svg.appendChild(edgesG);
+  svg.appendChild(ringsG);
+  const model = { scope, rings: [], edges: [] };
+  const edgeNodes = new Set(scope.edgeNodes || []);
+  if (edgeNodes.size > 1) {
+    cy.edges().forEach(edge => {
+      const sid = edge.source().id(), tid = edge.target().id();
+      if (!edgeNodes.has(sid) || !edgeNodes.has(tid)) return;
+      const base = _radioFlowSvg('path', {
+        fill: 'none', stroke: THEME.accent, 'stroke-width': 1.1, opacity: 0.3,
+        'pointer-events': 'none',
+      });
+      const dash = _radioFlowSvg('path', {
+        fill: 'none', stroke: THEME.accentSelect, 'stroke-width': 1.8, opacity: 0.95,
+        class: 'radio-flow-dash', 'stroke-linecap': 'round', 'pointer-events': 'none',
+      });
+      edgesG.appendChild(base);
+      edgesG.appendChild(dash);
+      model.edges.push({ edge, base, dash });
+    });
+  }
+  const addRing = (id, kind) => {
+    const node = cy.getElementById(id);
+    if (!node || !node.length) return;
+    const base = _radioFlowSvg('circle', {
+      fill: 'none', stroke: THEME.accent, 'stroke-width': 1.2, opacity: 0.35,
+      'pointer-events': 'none',
+    });
+    const dash = _radioFlowSvg('circle', {
+      fill: 'none', stroke: THEME.accentSelect, 'stroke-width': 1.8, opacity: 0.95,
+      class: 'radio-flow-dash', 'pointer-events': 'none',
+    });
+    ringsG.appendChild(base);
+    ringsG.appendChild(dash);
+    model.rings.push({ node, id, kind, base, dash });
+  };
+  (scope.secondary || []).forEach(id => addRing(id, 'secondary'));
+  (scope.primary || []).forEach(id => addRing(id, 'primary'));
+  _radioFlowModel = model;
+  _syncRadioGraphFlow();
+};
+function _syncRadioGraphFlow() {
+  const svg = document.getElementById('cy-radio-flow');
+  if (!svg || svg.style.display === 'none' || !_radioFlowModel.scope) return;
+  const zoom = _radioFlowZoom();
+  if (!Number.isFinite(zoom)) return;
+  _radioFlowModel.rings.forEach(r => {
+    const p = r.node.renderedPosition();
+    const radius = _radioFlowRadius(r.node, r.kind, zoom);
+    if (![p.x, p.y, radius].every(Number.isFinite)) return;
+    [r.base, r.dash].forEach(el => {
+      el.setAttribute('cx', p.x.toFixed(2));
+      el.setAttribute('cy', p.y.toFixed(2));
+      el.setAttribute('r', radius.toFixed(2));
+    });
+  });
+  _radioFlowModel.edges.forEach(e => {
+    const d = _radioFlowEdgeD(e.edge, _radioFlowModel.scope, zoom);
+    if (!d) return;
+    e.base.setAttribute('d', d);
+    e.dash.setAttribute('d', d);
+  });
+}
+cy.on('layoutstop', scheduleCyChipSync);
+cy.on('resize', scheduleCyChipSync);
 
 // ── background tap ────────────────────────────────────────────────────────────
 cy.on('tap', evt => {

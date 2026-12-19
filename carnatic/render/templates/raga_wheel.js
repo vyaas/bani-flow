@@ -2897,9 +2897,10 @@ window.drawRagaWheel = function() {
       if (wrapG) wrapG.style.filter = 'grayscale(1)';
     }
   });
-  // ADR-206 D9: the dial scale and the needle sit under the labels.
+  // ADR-206 D9/D14: the dial scale, needle and selection flow sit under the labels.
   window.renderRadioDial();
   window.updateRadioNeedle(true);
+  window.renderRadioWheelFlow();
   if (window.Radio) Radio.relightWheel();
   vp.appendChild(_labelLayer);
 };
@@ -2947,6 +2948,46 @@ window.renderRadioDial = function() {
     const a = polar(geo.cx, geo.cy, r1, a0 + 1), b = polar(geo.cx, geo.cy, r1 + len, a0 + 1);
     g.appendChild(svgEl('line', { x1: a.x, y1: a.y, x2: b.x, y2: b.y,
       stroke: color, 'stroke-width': unit * 0.6, 'stroke-linecap': 'round' }));
+  });
+};
+
+// Selection boundary flow (ADR-206 D14): marching dashes around the selected
+// mela region — or both rims of the whole wheel when the station has no facets.
+// A function of Radio state, rebuilt on every draw and on every station change;
+// no-op with radio off. Runs inside the wheel viewport so it pans/zooms with it.
+window.renderRadioWheelFlow = function() {
+  const old = document.querySelector('#wheel-viewport #radio-flow');
+  if (old) old.remove();
+  if (!window.Radio || !Radio.on) return;
+  if (typeof currentView !== 'undefined' && currentView !== 'raga') return;
+  const geo = RagaWheel._geometry;
+  if (!geo || !geo.rMela || !geo.rDani) return;
+  if (!document.getElementById('wheel-viewport')) return;
+  if (typeof Radio.melaRuns !== 'function') return;
+  const g = _radioLayer('radio-flow');
+  if (!g) return;
+  const runs = Radio.melaRuns(Radio.facetMelas());
+  if (!runs.length) return;
+  const r1 = geo.rDani;
+  const r2 = geo.rMela + geo.rMela * 0.022;
+  const shapes = [];
+  runs.forEach(({ a0, a1 }) => {
+    if ((a1 - a0) >= 359.999) {
+      shapes.push({ tag: 'circle', attrs: { cx: geo.cx, cy: geo.cy, r: r2 } });
+      shapes.push({ tag: 'circle', attrs: { cx: geo.cx, cy: geo.cy, r: r1 } });
+    } else {
+      shapes.push({ tag: 'path', attrs: { d: sectorPath(geo.cx, geo.cy, r1, r2, a0, a1) } });
+    }
+  });
+  shapes.forEach(shape => {
+    g.appendChild(svgEl(shape.tag, Object.assign({}, shape.attrs, {
+      fill: 'none', stroke: THEME.accent, 'stroke-width': 1.2, opacity: 0.35,
+      'pointer-events': 'none'
+    })));
+    g.appendChild(svgEl(shape.tag, Object.assign({}, shape.attrs, {
+      fill: 'none', stroke: THEME.accentSelect, 'stroke-width': 1.8, opacity: 0.95,
+      'stroke-linecap': 'round', class: 'radio-flow-dash', 'pointer-events': 'none'
+    })));
   });
 };
 
