@@ -2655,7 +2655,22 @@ function _renderQueuePanel(panel) {
 
     const chips = document.createElement('span');
     chips.className = 'mp-queue-chips';
-    chips.appendChild(_buildQueueRowChips(item, isCurrent ? MediaQueue.activeChapter : null));
+    const chipFrag = _buildQueueRowChips(item, isCurrent ? MediaQueue.activeChapter : null);
+    if (isCurrent) {
+      chips.appendChild(chipFrag);
+    } else {
+      // Non-current rows split their chips across two stacked rows on phones
+      // (the indent holds grip + play); desktop and the current row dissolve
+      // the row wrappers into one strip via .mp-queue-chip-row { display: contents }.
+      const nodes = Array.from(chipFrag.childNodes);
+      const split = Math.ceil(nodes.length / 2);
+      [nodes.slice(0, split), nodes.slice(split)].forEach(part => {
+        const row = document.createElement('span');
+        row.className = 'mp-queue-chip-row';
+        part.forEach(n => row.appendChild(n));
+        chips.appendChild(row);
+      });
+    }
     meta.appendChild(chips);
 
     // ADR-188: the row's primary transport is a PLAY/PAUSE toggle — while the

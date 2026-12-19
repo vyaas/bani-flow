@@ -199,6 +199,62 @@ def test_playlist_editor_widens_on_desktop_and_has_no_volume_slider():
     )
 
 
+def test_desktop_editor_modal_fits_between_the_panels():
+    """ADR-212: the Playlist Editor is anchored between the two permanent
+    desktop bays (left + right panel widths) instead of a viewport-centred
+    pill, so it snugly fills the main panel column and infringes neither."""
+    css = _base()
+    m = re.search(
+        r"@media \(min-width: 769px\)\s*\{\s*"
+        r"#help-dialog:has\(\.playlist-editor\)\s*\{(.*?)\}",
+        css,
+        re.DOTALL,
+    )
+    assert m, "missing the desktop panel-fit rule for the Playlist Editor"
+    block = m.group(1)
+    assert "left: var(--left-panel-width" in block
+    assert "right: var(--right-panel-width" in block
+    assert "width: auto" in block
+    assert "translateY(-50%)" in block, "keep vertical centring without X shift"
+    assert "translate(-50%" not in block
+
+
+def test_mobile_non_current_rows_split_chips_across_two_indented_rows():
+    """ADR-212: a non-playing mobile row uses two stacked chip rows inside a
+    left indent holding grip (top) and play (bottom); reorder + remove ride
+    the lower line on the right. Desktop/current rows dissolve the wrappers."""
+    css = _base()
+    assert ".mp-queue-chip-row { display: contents; }" in css, (
+        "wide/current rows merge the two chip wrappers into one strip"
+    )
+    m = re.search(
+        r"\.playlist-editor \.mp-queue-item:not\(\.mp-queue-current\)\s*\{(.*?)\}",
+        css,
+        re.DOTALL,
+    )
+    assert m, "missing the mobile non-current grid rule"
+    block = m.group(1)
+    assert "display: grid" in block
+    assert '"grip chips . ."' in block and '"play chips reorder remove"' in block, (
+        "grip sits above play in the indent; chips span both rows"
+    )
+    row = re.search(
+        r"\.playlist-editor \.mp-queue-item:not\(\.mp-queue-current\) "
+        r"\.mp-queue-chip-row\s*\{(.*?)\}",
+        css,
+        re.DOTALL,
+    )
+    assert row and "display: flex" in row.group(1) and "overflow-x: scroll" in row.group(1), (
+        "each mobile non-current chip row is its own single-line scroller"
+    )
+    mp = (
+        PROJECT_ROOT / "carnatic" / "render" / "templates" / "media_player.js"
+    ).read_text(encoding="utf-8")
+    assert "row.className = 'mp-queue-chip-row';" in mp
+    assert "const split = Math.ceil(nodes.length / 2);" in mp
+    assert "if (isCurrent) {\n      chips.appendChild(chipFrag);" in mp
+
+
 def test_bar_count_is_the_only_editor_control():
     """ADR-195: the chevron is retired; the x / y count button toggles the
     Playlist Editor modal."""

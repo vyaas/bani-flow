@@ -690,14 +690,19 @@ video-toggle · remove, with the copy / permalink / watch trio present only on
 the current row — ADR-197). The outer `.mp-queue-item` (`flex-wrap: wrap`) can
 wrap only *between* the groups, so the row is at most `metadata + actions`.
 Desktop: `.mp-queue-meta { flex: 1 1 0 }` yields width so the current row
-collapses to the non-current single-line form, and the Playlist Editor modal
-widens via `#help-dialog:has(.playlist-editor)` to `min(1200px, 94vw)` so the
-whole identity chip strip fits on that line. Mobile (≤ 768px): the two desktop
-groups are lifted with `display: contents`,
-`#hd-body .playlist-editor .mp-queue-chips` takes order `-1` and
-`flex: 0 0 100%` (chips own the full first line), and the grip · flat
-`.mp-queue-reorder` pair · actions flow together on a second tools line (with
-`.mp-queue-remove { margin-left: auto }`).
+collapses to the non-current single-line form, and the Playlist Editor modal is
+anchored between the two permanent bays (`#help-dialog:has(.playlist-editor)`:
+`left: var(--left-panel-width)`, `right: var(--right-panel-width)`,
+`width: auto`) so it snugly fills the main panel column without infringing
+either panel. Mobile (≤ 768px): the two desktop groups are lifted with
+`display: contents`. The current row keeps chips on line one
+(`#hd-body .playlist-editor .mp-queue-chips` order `-1`, `flex: 0 0 100%`)
+and grip · flat `.mp-queue-reorder` · actions on line two. A non-playing row
+becomes a two-row grid: `.mp-queue-item:not(.mp-queue-current)` places `grip`
+above `play` in a left indent, `.mp-queue-chips` spans both rows with two
+`.mp-queue-chip-row` scrollers (JS splits the chip fragment in half for
+non-current rows; `.mp-queue-chip-row { display: contents }` otherwise), and
+`.mp-queue-reorder` + `.mp-queue-remove` ride the lower line on the right.
 
 **Now-playing identity (supersedes ADR-205's bar-summary retirement).**
 `#pb-now-playing` names the sounding track even when the docked video is
@@ -882,7 +887,8 @@ edge; a drawer covers the bar; the canvas still clears a live bar), 205
 retired; Plyr seek full-width with a taller vertical volume rail, bottom-right
 fullscreen and top-right settings), 211 (wide desktop Playlist Editor modal,
 mobile full-width chip row, bar-only volume, Plyr settings/fullscreen swap and
-taller volume bar).
+taller volume bar), 212 (Playlist Editor fits the desktop main panel between
+the bays; non-current mobile rows split chips across two indented rows).
 AUDITs: 013 (chip pencil
 leak), 014 (player-source coupling), 015 (mute click-pause), 016 (playlist
 overlay), 018 (concert queue end boundary), 019 (trail end-seconds).

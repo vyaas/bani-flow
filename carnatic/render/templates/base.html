@@ -3320,9 +3320,17 @@
     scrollbar-width: thin;
   }
   .mp-queue-chips > * { flex-shrink: 0; }
-  .mp-queue-chips::-webkit-scrollbar { height: 4px; }
-  .mp-queue-chips::-webkit-scrollbar-track { background: transparent; }
-  .mp-queue-chips::-webkit-scrollbar-thumb { background: var(--fg-muted); border-radius: 2px; }
+  /* Non-current editor rows split their chips across two rows on phones; on
+     wider screens (and the current row) the rows dissolve back into the one
+     scrolling strip. */
+  .mp-queue-chip-row { display: contents; }
+  .mp-queue-chip-row > * { flex-shrink: 0; }
+  .mp-queue-chips::-webkit-scrollbar,
+  .mp-queue-chip-row::-webkit-scrollbar { height: 4px; }
+  .mp-queue-chips::-webkit-scrollbar-track,
+  .mp-queue-chip-row::-webkit-scrollbar-track { background: transparent; }
+  .mp-queue-chips::-webkit-scrollbar-thumb,
+  .mp-queue-chip-row::-webkit-scrollbar-thumb { background: var(--fg-muted); border-radius: 2px; }
   /* The fallback label is a chip too. The shared .yt-label-chip atom wraps and
      top-aligns (right for a panel listing, wrong here), which ballooned the
      row/bar height whenever an item was a bare label. In the queue row and the
@@ -3680,14 +3688,55 @@
     /* On a phone the chips own the full row; the grip, reorder pair and
        action buttons drop beneath them onto one shared tools line. Lifting
        the desktop groups with display:contents lets the chip strip span the
-       card width (instead of losing real estate to the grip/reorder column)
-       while the tools still flow with the row's gap. */
+       card width. */
     .playlist-editor .mp-queue-item { gap: 4px 6px; }
     .playlist-editor .mp-queue-meta,
     .playlist-editor .mp-queue-actions { display: contents; }
     #hd-body .playlist-editor .mp-queue-chips { order: -1; flex: 0 0 100%; }
     .playlist-editor .mp-queue-reorder { flex-direction: row; }
     .playlist-editor .mp-queue-remove { margin-left: auto; }
+
+    /* Non-playing items use both rows for chips instead: grip sits above play
+       in a left indent, the chips wrap across both rows beside them, and the
+       reorder pair + remove ride the action line on the right. */
+    .playlist-editor .mp-queue-item:not(.mp-queue-current) {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto auto;
+      grid-template-rows: auto auto;
+      grid-template-areas:
+        "grip chips . ."
+        "play chips reorder remove";
+      align-items: center;
+      column-gap: 4px;
+      row-gap: 2px;
+    }
+    .playlist-editor .mp-queue-item:not(.mp-queue-current) .mp-queue-grip { grid-area: grip; }
+    .playlist-editor .mp-queue-item:not(.mp-queue-current) .mp-queue-play { grid-area: play; }
+    .playlist-editor .mp-queue-item:not(.mp-queue-current) .mp-queue-reorder { grid-area: reorder; }
+    .playlist-editor .mp-queue-item:not(.mp-queue-current) .mp-queue-remove {
+      grid-area: remove; margin-left: 0;
+    }
+    #hd-body .playlist-editor .mp-queue-item:not(.mp-queue-current) .mp-queue-chips {
+      grid-area: chips;
+      order: 0;
+      flex: 0 1 auto;
+      flex-direction: column;
+      align-items: stretch;
+      flex-wrap: nowrap;
+      overflow-x: visible;
+      overflow-y: visible;
+      gap: 2px;
+    }
+    .playlist-editor .mp-queue-item:not(.mp-queue-current) .mp-queue-chip-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: nowrap;
+      gap: 4px;
+      min-width: 0;
+      overflow-x: scroll;
+      white-space: nowrap;
+      scrollbar-width: thin;
+    }
   }
 
   /* Mobile (ADR-200): the search bar's bottom edge is the chrome line. Band 1
@@ -3946,12 +3995,20 @@
     z-index: 1002;
     font-family: var(--font-ui);
   }
-  /* Desktop has the real estate: the Playlist Editor widens the shared dialog
-     so the full identity chip strip (musician · raga · composition ·
-     composer) fits on its single line. On a phone this is still 94vw. */
+  /* The Playlist Editor widens the shared dialog; on desktop it is anchored
+     between the two permanent bays so it never covers either panel. On a
+     phone it stays 94vw. */
   #help-dialog:has(.playlist-editor) {
     width: min(1200px, 94vw);
     max-height: 86vh;
+  }
+  @media (min-width: 769px) {
+    #help-dialog:has(.playlist-editor) {
+      left: var(--left-panel-width, 280px);
+      right: var(--right-panel-width, 280px);
+      width: auto;
+      transform: translateY(-50%);
+    }
   }
   #hd-bar {
     display: flex; align-items: center; gap: 8px;
