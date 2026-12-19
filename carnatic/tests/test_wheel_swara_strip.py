@@ -99,6 +99,16 @@ def test_strip_keeps_cream_glyphs_and_swara_hue_on_the_cell():
     assert "color: var(--fg);" in swara_rule
 
 
+def test_inner_ring_fonts_scale_with_the_resized_decoding_rings():
+    """The mala pivot shrank the decoding rings to ~0.61x; the labels must
+    scale with them so cakra names like Brahma stay inside their wedge."""
+    src = _wheel_src()
+    assert "const madFontSize = Math.max(6, minDim * 0.011);" in src
+    assert "'font-size': Math.max(5, minDim * 0.0104) + 'px'" in src
+    assert "const rigaFontSize = Math.max(6, minDim * 0.0122);" in src
+    assert "const daniFontSize = Math.max(5, minDim * 0.0092);" in src
+
+
 def test_wheel_swara_labels_are_lifted_and_haloed():
     """Option A: labels leave the dimmed band group and wear a bgDeep halo."""
     src = _wheel_src()

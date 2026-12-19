@@ -194,7 +194,7 @@
   #radio-toggle svg { width: 20px; height: 20px; }
   #radio-toggle:hover { color: var(--fg); border-color: var(--fg-sub); }
   #radio-toggle[aria-pressed="true"] {
-    color: var(--accent); border-color: var(--accent);
+    color: var(--accent); border-color: transparent;
     background: color-mix(in srgb, var(--accent) 10%, transparent);
   }
   /* ADR-206 D14 + population mala: the radio button echoes the marching
@@ -206,11 +206,11 @@
     transition: opacity 0.15s ease;
   }
   #radio-toggle .radio-march-ring {
-    inset: -4px; width: calc(100% + 8px); height: calc(100% + 8px);
+    inset: 0; width: 100%; height: 100%;
   }
   #radio-toggle .radio-march-ring rect,
   #tab-radio .radio-march-ring rect {
-    x: 1.5px; y: 1.5px; width: calc(100% - 3px); height: calc(100% - 3px);
+    x: 0.75px; y: 0.75px; width: calc(100% - 1.5px); height: calc(100% - 1.5px);
     rx: 999px; ry: 999px; fill: none;
     stroke: var(--accent-select); stroke-width: 1.5;
     stroke-dasharray: 6 6;
@@ -276,9 +276,9 @@
   @media (max-width: 768px) {
     #radio-strip { display: none; }
     #tab-radio { display: flex; position: relative; }
-    #tab-radio .radio-march-ring { inset: 3px; width: calc(100% - 6px); height: calc(100% - 6px); }
+    #tab-radio .radio-march-ring { inset: 2px; width: calc(100% - 4px); height: calc(100% - 4px); }
     #tab-radio .radio-march-ring rect { rx: 10px; ry: 10px; stroke-width: 1.2; }
-    #tab-radio.radio-active { color: var(--accent); border-top: 2px solid var(--accent); }
+    #tab-radio.radio-active { color: var(--accent); border-top-color: transparent; }
     #radio-sheet {
       position: fixed; left: 0; right: 0; z-index: 215;   /* ADR-200: scrim 199 < sheet < drawers 220 */
       bottom: calc(56px + env(safe-area-inset-bottom, 0px));

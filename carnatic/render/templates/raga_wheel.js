@@ -2301,7 +2301,7 @@ window.drawRagaWheel = function() {
   });
   // Hemisphere labels (M₁ / M₂) at 3-o'clock / 9-o'clock inside the annulus.
   // ADR-131 R3: pushed outward so they sit in the annulus, not the sruti pie.
-  const madFontSize = Math.max(9, minDim * 0.018);
+  const madFontSize = Math.max(6, minDim * 0.011);
   const madLabelR = (R_SRUTI + R_MADHYAMA) / 2;
   [['M\u2081', 90], ['M\u2082', 270]].forEach(([lbl, deg]) => {
     const lp = polar(cx, cy, madLabelR, deg);
@@ -2699,7 +2699,7 @@ window.drawRagaWheel = function() {
     const cakraRotDeg = midDeg <= 180 ? midDeg - 90 : midDeg + 90;
     const nameLbl = svgEl('text', {
       x: lp.x, y: lp.y, 'text-anchor': 'middle', 'dominant-baseline': 'middle',
-      fill: THEME.fg, 'font-size': Math.max(8, minDim * 0.017) + 'px',
+      fill: THEME.fg, 'font-size': Math.max(5, minDim * 0.0104) + 'px',
       'font-weight': 'bold', 'pointer-events': 'none',
       transform: `rotate(${cakraRotDeg}, ${lp.x}, ${lp.y})`,
       'data-ring': 'cakra-label', 'data-cakra': cakra, 'data-orig-opacity': 1,
@@ -2711,7 +2711,7 @@ window.drawRagaWheel = function() {
   // Ring 2 — Ri-ga arc ring (R_CAKRA → R_RIGA): 12 arcs, one per cakra wedge
   // ADR-126: vertical split — inner half = R swara colour, outer half = G swara colour.
   // Each half rendered at full saturation; group opacity controls overall brightness.
-  const rigaFontSize = Math.max(10, minDim * 0.020);
+  const rigaFontSize = Math.max(6, minDim * 0.0122);
   for (let cakra = 1; cakra <= 12; cakra++) {
     const startDeg = (cakra - 1) * 30, endDeg = cakra * 30;
     const rigaIdx = (cakra - 1) % 6;  // 0..5, repeats identically in each hemisphere
@@ -2780,7 +2780,7 @@ window.drawRagaWheel = function() {
   // Ring 3 — Da-ni cell ring (R_RIGA → R_DANI): 72 cells, 5° each (6 per cakra wedge)
   // ADR-126: vertical split — inner half = D swara colour, outer half = N swara colour.
   // Each half rendered at full saturation; group opacity controls overall brightness.
-  const daniFontSize = Math.max(8, minDim * 0.015);
+  const daniFontSize = Math.max(5, minDim * 0.0092);
   for (let n = 1; n <= 72; n++) {
     const startDeg = (n - 1) * 5, endDeg = n * 5;
     const daniIdx = (n - 1) % 6;

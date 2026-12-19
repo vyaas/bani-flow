@@ -346,9 +346,11 @@ whole app** (`switchView`, `_updateViewportToolbar`, `vpFit`, `vpRelayout`,
   the chip tips, using
   `THEME.accentMatch` / `THEME.accent` / `THEME.swara.D1` / `--lecdem-glyph`.
   The decoding/mela radii were scaled down (madhyama 0.061 → mela 0.256, orbits
-  0.434 → 0.491 of `minDim`) to fit the garland; `_applyMalaFocus` dims
-  non-selected strands in step with light-up/selection. The existing mela hover
-  shows the total and all four exact counts.
+  0.434 → 0.491 of `minDim`) to fit the garland, and the inner ring label fonts
+  (madhyama / cakra / ri-ga / da-ni) scaled down with them so cakra names stay
+  inside their wedges; `_applyMalaFocus` dims non-selected strands in step with
+  light-up/selection. The existing mela hover shows the total and all four exact
+  counts.
 - **Geometry core:** `polar(cx,cy,r,deg)`, `polarRad`, `sectorPath(cx,cy,r1,
   r2,start,end)` (annular sector), `solveRingLayout(opts)` — reuse these; never
   hand-roll wheel math.
@@ -863,9 +865,11 @@ overlay), 018 (concert queue end boundary), 019 (trail end-seconds).
 `#canvas-wrap`, absolute along the bay's bottom edge, so ADR-176 non-overlap
 holds by construction) holds the pill `#radio-toggle` (`.mp-toggle-btn`,
 `aria-pressed`; D14: larger/bolder/brighter — 0.84rem, weight 700, `--fg` text,
-1.5px border, 20px glyph, pill radius; when pressed a `.radio-march-ring`
-dashed SVG rect marches around the pill, and the mobile `#tab-radio.radio-active`
-carries the same ring); turning radio on expands it into the **station strip**
+1.5px border, 20px glyph, pill radius; when pressed the solid border turns
+transparent and a `.radio-march-ring` dashed SVG rect occupies the same border
+track — one outline, not two — and mobile `#tab-radio.radio-active` swaps its
+top accent for the same ring); turning radio on expands it into the **station
+strip**
 (`.radio-body`: `.radio-chips` ribbon · `.radio-count` (`aria-live`) ·
 `.radio-size` · `.radio-replace` (the persisted **Replace** checkbox, default on)
 · `.radio-tune`, **Tune in** / **Queue all N**).

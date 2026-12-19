@@ -114,6 +114,13 @@ def test_radio_toggle_prominence_and_marching_flow_contract() -> None:
     )
     assert '#radio-toggle[aria-pressed="true"] .radio-march-ring' in html
     assert "#tab-radio.radio-active .radio-march-ring" in html
+    pressed = html[html.index('#radio-toggle[aria-pressed="true"] {'):]
+    pressed = pressed[:pressed.index("}")]
+    assert "border-color: transparent;" in pressed, (
+        "the animated ring replaces the solid border — one outline, not two"
+    )
+    assert "#radio-toggle .radio-march-ring {\n    inset: 0; width: 100%; height: 100%;" in html
+    assert "#tab-radio.radio-active { color: var(--accent); border-top-color: transparent; }" in html
     reduced = html[html.index("@media (prefers-reduced-motion: reduce)"):]
     assert ".radio-flow-dash { animation: none; stroke-dashoffset: 0; }" in reduced
     assert "#radio-toggle .radio-march-ring rect," in reduced
