@@ -165,6 +165,10 @@ def test_concert_listing_is_indented_like_a_tree():
         "the listing must be indented like a tree using the shared hierarchy token"
     )
     assert "border-left" in block, "the tree gets a visual parent rail"
+    assert re.search(
+        r"flex:\s*0 0 calc\(100% - var\(--hier-indent-step\) \* 2\)",
+        block,
+    ), "the tree flex basis must subtract its left indent so row buttons stay inside the card"
     assert ".mp-concert-tree-track.is-playing" in css
     assert ".mp-concert-tree-track.is-next" in css
     assert ".mp-concert-tree-flag" in css
