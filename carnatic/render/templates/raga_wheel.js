@@ -948,14 +948,28 @@ function _animateWheelToMela(melaNum, durationMs) {
   const ry = ly;
   // Compute target pan to centre the WDP panel (not just the anchor point).
   // Half-panel offsets shift the anchor so the panel's visual centre lands at
-  // the viewport centre. cornerOffsets derived from the same quadrant rule as
-  // _positionWdpAtMela:
+  // the centre of the usable viewport. cornerOffsets derived from the same
+  // quadrant rule as _positionWdpAtMela:
   //   bl (top-right)   : panel extends right+up   -> anchor must go left+down
   //   tl (bot-right)   : panel extends right+down -> anchor must go left+up
   //   tr (bot-left)    : panel extends left+down  -> anchor must go right+up
   //   br (top-left)    : panel extends left+up    -> anchor must go right+down
   const targetScale = s.scale;
-  let targetPanX = W / 2 - rx * targetScale;
+  let centerX = W / 2;
+  // Phones: the mela operator rail is docked to the right edge of the canvas
+  // frame, above the WDP chain. Reserve its footprint (plus a breathing gap)
+  // from the centring axis so the keys sit just to the right of the opened
+  // card instead of overlapping its right edge on narrow screens.
+  if (window.matchMedia('(max-width: 768px)').matches) {
+    const navFrame = document.getElementById('wheel-nav-frame');
+    if (navFrame && navFrame.classList.contains('wheel-nav-visible')) {
+      const svgRect   = svg.getBoundingClientRect();
+      const frameRect = navFrame.getBoundingClientRect();
+      const railInset = Math.max(0, svgRect.right - frameRect.left) + 8;
+      if (railInset > 0 && railInset < W) centerX = (W - railInset) / 2;
+    }
+  }
+  let targetPanX = centerX - rx * targetScale;
   let targetPanY = H / 2 - ry * targetScale;
   const panel = document.getElementById('wheel-detail-panel');
   if (panel && panel.classList.contains('wdp-open')) {

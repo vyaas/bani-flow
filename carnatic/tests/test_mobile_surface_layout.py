@@ -157,6 +157,26 @@ def _wheel_src_fn(src: str, name: str) -> str:
     return src[a:b]
 
 
+def test_mobile_wheel_centering_clears_the_nav_rail():
+    """On narrow phones a full-width centring of the WDP tucks its right edge
+    under the docked mela operator rail. The mela pan animation must reserve
+    the rail's footprint on the right so the card centres in the clear area."""
+    js = WHEEL.read_text(encoding="utf-8")
+    anim = _wheel_src_fn(js, "_animateWheelToMela")
+    assert "wheel-nav-frame" in anim, (
+        "centring must account for the docked mela navigation rail"
+    )
+    assert "window.matchMedia('(max-width: 768px)').matches" in anim, (
+        "the rail reserve is a phone layout rule"
+    )
+    assert "wheel-nav-visible" in anim, "only a visible rail consumes gutter space"
+    assert "railInset = Math.max(0, svgRect.right - frameRect.left) + 8" in anim
+    assert "centerX = (W - railInset) / 2" in anim, (
+        "centre the WDP in the canvas width left of the nav rail, not the full width"
+    )
+    assert "let targetPanX = centerX - rx * targetScale;" in anim
+
+
 def test_wheel_switchview_does_not_touch_iife_private_cache():
     js = WHEEL.read_text(encoding="utf-8")
     assert "if (!_wdpData) drawRagaWheel();" not in js, (

@@ -420,7 +420,9 @@ whole app** (`switchView`, `_updateViewportToolbar`, `vpFit`, `vpRelayout`,
   `_panChainIntoView()` nudges the wheel pan so the whole open chain stays
   inside the visible window between the two sidebars;
   `window._closeWheelDetailPanel()` clears all three;
-  `_positionWdpAtMela(melaNum)`, `_animateWheelToMela(melaNum, ms)`.
+  `_positionWdpAtMela(melaNum)`, `_animateWheelToMela(melaNum, ms)` — on
+  ≤768px the latter reserves the docked nav rail's footprint so the centred
+  WDP lands just left of the operator frame instead of under it.
 - **Light-up API:** `_lightUpMelas(melaNumbers, strokeHint)`,
   `_lightUpSpineForMela(M)`, `window.lightUpSpine(ragaId)`,
   `window.clearWheelLightUp()`. The label groups are dimmed with the bands by
