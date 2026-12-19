@@ -390,10 +390,11 @@ whole app** (`switchView`, `_updateViewportToolbar`, `vpFit`, `vpRelayout`,
   `_applyWdpSwaraFacet(cell)`, which mirrors the wheel's ring click handlers for
   `riga`, `madhyama` and `dani` (`_closeWheelDetailPanel`, `_lightUpMelas`,
   `applyBaniFilter`, `Radio.onWheelFacet`, `_litMelaId = null`); achala S/P are
-  disabled because they have no ring facet. Each `.wdp-swara-part` carries its
-  swara hue on the 24% background tint and 2px inset bottom bar while the glyph
-  stays cream `THEME.fg` (CSS) — every tint clears 7:1 on the dark panel;
-  achala S/P keep the neutral `THEME.fgMuted` hue.
+  disabled because they have no ring facet. Each `.wdp-swara-part` carries the
+  wheel's solid swara fill at the ring's own band opacity (ri-ga 0.62, da-ni
+  0.50, madhyama 0.80/0.40) while the glyph stays cream `THEME.fg` with a
+  `THEME.bgDeep` text-shadow halo, matching the wheel's ring labels; achala
+  S/P keep the neutral `THEME.fgMuted` hue at low opacity.
 - **Expansion chain:** `_expandMela(vp, svg, raga, melaAngle, …)` →
   `_expandComps(vp, svg, janya, …)` → `_expandMusicians(vp, svg, comp, …)`;
   `_collapseAll(vp, melaByNum)`.

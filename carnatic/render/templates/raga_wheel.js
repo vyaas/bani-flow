@@ -1118,32 +1118,36 @@ function _melaArohana(melaNum) {
   const mColor = THEME.swara['M' + t.madhyama];
   const dColor = THEME.swara['D' + t.da];
   const nColor = THEME.swara['N' + t.ni];
+  // Fill opacity mirrors the wheel's own ring bands: ri-ga 0.62, da-ni 0.50,
+  // madhyama 0.80 / 0.40, so the strip reads as a swatch of the lit wheel.
+  const RIGA_OP = 0.62, DANI_OP = 0.50, ACHALA_OP = 0.18;
+  const mOp = t.madhyama === 1 ? 0.80 : 0.40;
   return [
     { kind: 'achala', text: 'S',
-      parts: [{ text: 'S', color: null }],
+      parts: [{ text: 'S', color: null, opacity: ACHALA_OP }],
       title: 'Sa \u2014 tonic \u00b7 achala (fixed in every melakarta)' },
     { kind: 'riga', idx: rigaIdx, text: rText + gText, strokeColor: gColor,
       parts: [
-        { text: rText, color: rColor,
+        { text: rText, color: rColor, opacity: RIGA_OP,
           title: 'Ri ' + t.ri + ' \u2014 ' + _SWARA_NAMES.R[t.ri] },
-        { text: gText, color: gColor,
+        { text: gText, color: gColor, opacity: RIGA_OP,
           title: 'Ga ' + t.ga + ' \u2014 ' + _SWARA_NAMES.G[t.ga] },
       ],
       title: rText + gText + ' \u2014 12 melas sharing this ri-ga pair (both hemispheres)' },
     { kind: 'madhyama', val: t.madhyama, text: mText,
-      parts: [{ text: mText, color: mColor,
+      parts: [{ text: mText, color: mColor, opacity: mOp,
                 title: 'Ma ' + t.madhyama + ' \u2014 ' + _SWARA_NAMES.M[t.madhyama] }],
       title: (t.madhyama === 1
         ? '\u015buddha madhyama (M\u2081) \u2014 melas 1\u201336'
         : 'prati madhyama (M\u2082) \u2014 melas 37\u201372') },
     { kind: 'achala', text: 'P',
-      parts: [{ text: 'P', color: null }],
+      parts: [{ text: 'P', color: null, opacity: ACHALA_OP }],
       title: 'Pa \u2014 fifth \u00b7 achala (fixed in every melakarta)' },
     { kind: 'dani', idx: daniIdx, text: dText + nText, strokeColor: nColor,
       parts: [
-        { text: dText, color: dColor,
+        { text: dText, color: dColor, opacity: DANI_OP,
           title: 'Da ' + t.da + ' \u2014 ' + _SWARA_NAMES.D[t.da] },
-        { text: nText, color: nColor,
+        { text: nText, color: nColor, opacity: DANI_OP,
           title: 'Ni ' + t.ni + ' \u2014 ' + _SWARA_NAMES.N[t.ni] },
       ],
       title: dText + nText + ' \u2014 12 melas sharing this da-ni pair (both hemispheres)' },
@@ -1194,10 +1198,9 @@ function _buildWdpSwaras(melaNum) {
       span.className = 'wdp-swara-part';
       span.textContent = part.text;
       const col = part.color || THEME.fgMuted;   // achala S / P take the neutral token
-      // Swara hue rides the background tint + bottom bar; the glyph stays
-      // cream (THEME.fg via CSS) so every cell clears contrast on the dark panel.
-      span.style.background = THEME.hexToRgba(col, part.color ? 0.24 : 0.12);
-      span.style.boxShadow = 'inset 0 -2px 0 ' + col;
+      // Solid wheel-decode fill at the ring's own band opacity; the glyph
+      // stays cream with a bgDeep halo (CSS), matching the wheel ring labels.
+      span.style.background = THEME.hexToRgba(col, part.opacity);
       if (part.title) span.title = part.title;
       box.appendChild(span);
     });

@@ -63,6 +63,9 @@ def test_strip_groups_swaras_like_the_wheel_rings():
     assert "kind: 'riga'" in body and "kind: 'dani'" in body
     assert "kind: 'madhyama'" in body
     assert body.count("kind: 'achala'") == 2, "S and P are the two achala cells"
+    # Fill opacity mirrors the wheel's own ring bands, not a flat tint.
+    assert "RIGA_OP = 0.62" in body and "DANI_OP = 0.50" in body
+    assert "t.madhyama === 1 ? 0.80 : 0.40" in body
 
 
 def test_strip_wears_the_wheel_decode_palette():
@@ -116,21 +119,25 @@ def test_strip_sits_in_the_header_top_row():
     assert ".wdp-swara-part {" in html
 
 
-def test_strip_keeps_cream_glyphs_and_swara_hue_on_the_cell():
-    """The strip's hue rides the background tint/bottom bar, never the text colour.
+def test_strip_keeps_cream_glyphs_with_the_wheel_label_halo():
+    """The strip mirrors the wheel's swara fills and label treatment.
 
-    Colouring the glyph with the raw swara fill dropped contrast to 2.75:1 on
-    R1 and ~3.3:1 on D2/N1 over the dark panel; cream THEME.fg clears 7:1
-    against the 24% tint for every fill.
+    Parts use the wheel's solid swara fill at the ring's band opacity; the
+    glyph stays cream THEME.fg and gains the bgDeep halo the wheel labels use
+    to stay legible over every fill.
     """
     build = _fn(_wheel_src(), "_buildWdpSwaras")
     assert "box.style.color" not in build, "glyph colour must come from the CSS cream token"
-    assert "span.style.background = THEME.hexToRgba(col, part.color ? 0.24 : 0.12)" in build
-    assert "span.style.boxShadow = 'inset 0 -2px 0 ' + col" in build
+    assert "span.style.background = THEME.hexToRgba(col, part.opacity)" in build
+    assert "boxShadow" not in build, "no extra bottom bar — match the wheel's solid fills"
     html = BASE.read_text(encoding="utf-8")
     swara_rule = html[html.index(".wdp-swara {"):]
     swara_rule = swara_rule[:swara_rule.index("}")]
     assert "color: var(--fg);" in swara_rule
+    part_rule = html[html.index(".wdp-swara-part {"):]
+    part_rule = part_rule[:part_rule.index("}")]
+    assert "text-shadow:" in part_rule and "var(--bg-deep)" in part_rule
+    assert "border-left: 1px solid var(--bg-deep);" in html
 
 
 def test_inner_ring_fonts_scale_with_the_resized_decoding_rings():
