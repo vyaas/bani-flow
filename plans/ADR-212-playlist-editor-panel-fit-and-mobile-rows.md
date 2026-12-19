@@ -32,9 +32,9 @@ The mobile editor still lifts `.mp-queue-meta` / `.mp-queue-actions` with
 - **Current row:** chips on line one (full width, single-line scroll), all
   actions on line two.
 - **Non-current rows:** a two-row grid —
-  `"grip chips . ."` / `"play chips reorder remove"`. `grip` sits above `play`
-  in the left indent; `reorder` + `remove` ride the lower line on the right.
-  The chip strip spans both rows.
+  `"grip chips ."` / `"play chips remove"`. `grip` sits above `play` in the
+  left indent; `remove` rides the lower line on the right. The chip strip
+  spans both rows. (The ▴/▾ reorder buttons were retired in ADR-213.)
 
 `_renderQueuePanel` splits a non-current row's chip fragment in half into two
 `.mp-queue-chip-row` spans. Base CSS keeps `.mp-queue-chip-row { display:
@@ -48,3 +48,4 @@ both rows show chips instead of leaving line two as an empty tools row.
   viewport, never overlapping either sidebar.
 - Non-current phone rows keep their compact two-line height while surfacing
   chips on both lines; grip and play mark the two lines in the indentation.
+- Row reordering is drag-only after ADR-213 retired the ▴/▾ buttons.

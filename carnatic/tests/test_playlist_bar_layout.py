@@ -148,7 +148,7 @@ def test_playlist_rows_are_capped_at_two_lines():
     actions = _rule(css, ".mp-queue-actions")
     assert "nowrap" in meta or "flex-wrap" not in meta
     assert "nowrap" in actions, "the action group must never wrap"
-    # Mobile: chips span the full row; grip/reorder/actions share line two.
+    # Mobile: chips span the full row; grip/actions share line two.
     mobile = re.search(
         r"@media \(max-width: 768px\)\s*\{(.*?\.playlist-editor \.mp-queue-remove\s*\{[^}]*\})",
         css,
@@ -220,9 +220,9 @@ def test_desktop_editor_modal_fits_between_the_panels():
 
 
 def test_mobile_non_current_rows_split_chips_across_two_indented_rows():
-    """ADR-212: a non-playing mobile row uses two stacked chip rows inside a
-    left indent holding grip (top) and play (bottom); reorder + remove ride
-    the lower line on the right. Desktop/current rows dissolve the wrappers."""
+    """ADR-212/213/214: a non-playing mobile row uses two stacked chip rows
+    inside a left indent holding the grip; play sits right-justified just left
+    of remove on the lower line. Desktop/current rows dissolve the wrappers."""
     css = _base()
     assert ".mp-queue-chip-row { display: contents; }" in css, (
         "wide/current rows merge the two chip wrappers into one strip"
@@ -235,8 +235,16 @@ def test_mobile_non_current_rows_split_chips_across_two_indented_rows():
     assert m, "missing the mobile non-current grid rule"
     block = m.group(1)
     assert "display: grid" in block
-    assert '"grip chips . ."' in block and '"play chips reorder remove"' in block, (
-        "grip sits above play in the indent; chips span both rows"
+    assert '"grip chips . ."' in block and '". chips play remove"' in block, (
+        "grip marks the left indent; chips span both rows with play beside remove"
+    )
+    cur = re.search(
+        r"\.playlist-editor \.mp-queue-current \.mp-queue-play\s*\{(.*?)\}",
+        css,
+        re.DOTALL,
+    )
+    assert cur and "margin-left: auto" in cur.group(1), (
+        "current-row action buttons are right-justified"
     )
     row = re.search(
         r"\.playlist-editor \.mp-queue-item:not\(\.mp-queue-current\) "
@@ -253,6 +261,10 @@ def test_mobile_non_current_rows_split_chips_across_two_indented_rows():
     assert "row.className = 'mp-queue-chip-row';" in mp
     assert "const split = Math.ceil(nodes.length / 2);" in mp
     assert "if (isCurrent) {\n      chips.appendChild(chipFrag);" in mp
+    assert "mp-queue-reorder" not in mp and "mp-queue-reorder" not in css, (
+        "ADR-213: the redundant up/down reorder buttons are retired"
+    )
+    assert "mp-queue-up" not in mp and "mp-queue-down" not in mp
 
 
 def test_bar_count_is_the_only_editor_control():

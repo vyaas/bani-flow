@@ -2614,10 +2614,10 @@ function _renderQueuePanel(panel) {
     li.dataset.i = i;
     li.setAttribute('role', 'listitem');
 
-    // ADR-196: a row is at most two flex lines. All metadata (grip · reorder ·
-    // chips) is one non-wrapping group; every action button is the other. The
-    // outer row wraps between the two groups only, so a row can never balloon
-    // past the metadata line + the action line.
+    // ADR-196: a row is at most two flex lines. All metadata (grip · chips)
+    // is one non-wrapping group; every action button is the other. The outer
+    // row wraps between the two groups only, so a row can never balloon past
+    // the metadata line + the action line.
     const meta = document.createElement('div');
     meta.className = 'mp-queue-meta';
     const actions = document.createElement('div');
@@ -2628,9 +2628,8 @@ function _renderQueuePanel(panel) {
     const isCurrent = (i === MediaQueue.index);
     const isCurrentPlaying = isCurrent && _isCurrentPlaying();
 
-    // ADR-195: drag grip + whole-row draggable. Native HTML5 drag-and-drop is
-    // the pointer path; the ▴/▾ buttons below stay the keyboard/touch path
-    // (HTML5 drag is unavailable on touch).
+    // ADR-195 / ADR-213: drag grip + whole-row draggable is the sole reorder
+    // affordance (the ▴/▾ buttons are retired).
     li.draggable = true;
     const grip = document.createElement('span');
     grip.className = 'mp-queue-grip';
@@ -2639,19 +2638,6 @@ function _renderQueuePanel(panel) {
     grip.addEventListener('mousedown', e => e.stopPropagation());
     grip.addEventListener('click', e => e.stopPropagation());
     meta.appendChild(grip);
-
-    const reorder = document.createElement('span');
-    reorder.className = 'mp-queue-reorder';
-    const up = document.createElement('button');
-    up.type = 'button'; up.className = 'mp-queue-up'; up.title = 'Move up'; up.textContent = '▴';
-    up.disabled = (i === 0);
-    up.addEventListener('click', e => { e.stopPropagation(); MediaQueue.move(i, i - 1); });
-    const down = document.createElement('button');
-    down.type = 'button'; down.className = 'mp-queue-down'; down.title = 'Move down'; down.textContent = '▾';
-    down.disabled = (i === total - 1);
-    down.addEventListener('click', e => { e.stopPropagation(); MediaQueue.move(i, i + 1); });
-    reorder.appendChild(up); reorder.appendChild(down);
-    meta.appendChild(reorder);
 
     const chips = document.createElement('span');
     chips.className = 'mp-queue-chips';

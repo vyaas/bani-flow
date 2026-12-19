@@ -3302,13 +3302,6 @@
     background: color-mix(in srgb, var(--accent) 13%, transparent);
     border-left-color: var(--accent);
   }
-  .mp-queue-reorder { display: flex; flex-direction: column; gap: 1px; flex-shrink: 0; }
-  .mp-queue-reorder button {
-    background: none; border: none; color: var(--fg-muted);
-    font-size: 0.6rem; line-height: 1; cursor: pointer; padding: 0 2px;
-  }
-  .mp-queue-reorder button:disabled { opacity: 0.25; cursor: default; }
-  .mp-queue-reorder button:not(:disabled):hover { color: var(--accent); }
   /* ADR-175 follow-up: a single-row strip whose chip capsules keep their
      natural width and scroll horizontally (thin scrollbar) instead of wrapping
      to a second line. The Playlist Bar's now-playing rail uses this same atom. */
@@ -3685,34 +3678,34 @@
     box-shadow: 0 3px 0 -1px var(--accent);
   }
   @media (max-width: 768px) {
-    /* On a phone the chips own the full row; the grip, reorder pair and
-       action buttons drop beneath them onto one shared tools line. Lifting
-       the desktop groups with display:contents lets the chip strip span the
-       card width. */
+    /* On a phone the chips own the full row; the grip and action buttons drop
+       beneath them onto one shared tools line. Lifting the desktop groups with
+       display:contents lets the chip strip span the card width. */
     .playlist-editor .mp-queue-item { gap: 4px 6px; }
     .playlist-editor .mp-queue-meta,
     .playlist-editor .mp-queue-actions { display: contents; }
     #hd-body .playlist-editor .mp-queue-chips { order: -1; flex: 0 0 100%; }
-    .playlist-editor .mp-queue-reorder { flex-direction: row; }
     .playlist-editor .mp-queue-remove { margin-left: auto; }
+    /* Current item: grip stays left, every action button is right-justified. */
+    .playlist-editor .mp-queue-current .mp-queue-play { margin-left: auto; }
+    .playlist-editor .mp-queue-current .mp-queue-remove { margin-left: 0; }
 
-    /* Non-playing items use both rows for chips instead: grip sits above play
-       in a left indent, the chips wrap across both rows beside them, and the
-       reorder pair + remove ride the action line on the right. */
+    /* Non-playing items use both rows for chips instead: grip sits in the
+       left indent, the chips split across both rows beside it, and play sits
+       right-justified just left of remove. */
     .playlist-editor .mp-queue-item:not(.mp-queue-current) {
       display: grid;
       grid-template-columns: auto minmax(0, 1fr) auto auto;
       grid-template-rows: auto auto;
       grid-template-areas:
         "grip chips . ."
-        "play chips reorder remove";
+        ". chips play remove";
       align-items: center;
       column-gap: 4px;
       row-gap: 2px;
     }
     .playlist-editor .mp-queue-item:not(.mp-queue-current) .mp-queue-grip { grid-area: grip; }
     .playlist-editor .mp-queue-item:not(.mp-queue-current) .mp-queue-play { grid-area: play; }
-    .playlist-editor .mp-queue-item:not(.mp-queue-current) .mp-queue-reorder { grid-area: reorder; }
     .playlist-editor .mp-queue-item:not(.mp-queue-current) .mp-queue-remove {
       grid-area: remove; margin-left: 0;
     }

@@ -697,12 +697,14 @@ anchored between the two permanent bays (`#help-dialog:has(.playlist-editor)`:
 either panel. Mobile (≤ 768px): the two desktop groups are lifted with
 `display: contents`. The current row keeps chips on line one
 (`#hd-body .playlist-editor .mp-queue-chips` order `-1`, `flex: 0 0 100%`)
-and grip · flat `.mp-queue-reorder` · actions on line two. A non-playing row
-becomes a two-row grid: `.mp-queue-item:not(.mp-queue-current)` places `grip`
-above `play` in a left indent, `.mp-queue-chips` spans both rows with two
-`.mp-queue-chip-row` scrollers (JS splits the chip fragment in half for
-non-current rows; `.mp-queue-chip-row { display: contents }` otherwise), and
-`.mp-queue-reorder` + `.mp-queue-remove` ride the lower line on the right.
+and grip · right-justified actions on line two (`.mp-queue-current
+.mp-queue-play { margin-left: auto }`). A non-playing row becomes a two-row
+grid: `.mp-queue-item:not(.mp-queue-current)` puts `grip` in a left indent and
+`.mp-queue-chips` spanning both rows as two `.mp-queue-chip-row` scrollers (JS
+splits the chip fragment in half for non-current rows; `.mp-queue-chip-row {
+display: contents }` otherwise), while `play` sits right-justified immediately
+left of `remove` on the lower line. The per-row ▴/▾ reorder buttons are retired
+(ADR-213); dragging the row is the sole reorder path.
 
 **Now-playing identity (supersedes ADR-205's bar-summary retirement).**
 `#pb-now-playing` names the sounding track even when the docked video is
@@ -888,7 +890,10 @@ retired; Plyr seek full-width with a taller vertical volume rail, bottom-right
 fullscreen and top-right settings), 211 (wide desktop Playlist Editor modal,
 mobile full-width chip row, bar-only volume, Plyr settings/fullscreen swap and
 taller volume bar), 212 (Playlist Editor fits the desktop main panel between
-the bays; non-current mobile rows split chips across two indented rows).
+the bays; non-current mobile rows split chips across two indented rows), 213
+(row ▴/▾ reorder buttons retired — drag is the sole reorder affordance), 214
+(mobile row actions: play right-justified beside remove, current-row actions
+right-justified).
 AUDITs: 013 (chip pencil
 leak), 014 (player-source coupling), 015 (mute click-pause), 016 (playlist
 overlay), 018 (concert queue end boundary), 019 (trail end-seconds).
