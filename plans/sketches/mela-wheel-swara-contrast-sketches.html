@@ -1,0 +1,537 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Can you read the swaras? Sketches for mela-wheel label contrast</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&family=Inter:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --page:#282828; --plate:#1d2021; --ink:#ebdbb2; --ink-2:#d5c4a1; --ink-3:#a89984;
+    --rule:#504945; --focus:#fabd2f; --muted:#7c6f64;
+    --serif:'Source Serif 4','Iowan Old Style','Palatino Linotype',Georgia,serif;
+    --ui:'Inter','Segoe UI',system-ui,sans-serif;
+  }
+  * { box-sizing:border-box; }
+  html { background:var(--page); color:var(--ink); }
+  body { margin:0; font:400 1.0625rem/1.62 var(--serif); font-optical-sizing:auto; }
+  main { max-width:1180px; margin:0 auto; padding:4.5rem 2rem 6rem; }
+  .prose { max-width:42rem; }
+  h1 { font-weight:700; font-size:clamp(2.4rem,5.5vw,4.2rem); line-height:1.03; letter-spacing:-.015em; margin:0 0 1.2rem; }
+  h1 .vs { font-weight:400; font-style:italic; color:var(--ink-3); }
+  h2 { font-weight:600; font-size:1.75rem; line-height:1.22; margin:5rem 0 .4rem; }
+  h2 .key { display:inline-block; min-width:1.6em; color:var(--ink-3); font-weight:400; }
+  h3 { font-weight:600; font-size:1.1rem; margin:2.2rem 0 .3rem; }
+  .thesis { font-size:1.25rem; line-height:1.45; color:var(--ink-2); margin:0 0 1.6rem; max-width:40rem; }
+  p { margin:0 0 1rem; }
+  strong { font-weight:600; color:var(--ink); }
+  .focus { color:var(--focus); }
+  code { font:500 .86em var(--ui); color:var(--ink-2); }
+  figure { margin:0; }
+  svg.wheel { display:block; width:100%; height:auto; background:var(--plate); border-radius:6px; }
+  figcaption { font-size:.9rem; line-height:1.5; color:var(--ink-3); margin-top:.55rem; max-width:34rem; }
+  .opt { display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); gap:2rem; align-items:start; margin:1.5rem 0 2.2rem; }
+  .opt-notes { font-size:1rem; }
+  .opt-notes p { margin-bottom:.8rem; }
+  .opt-notes h3 { margin-top:0; }
+  .opt-notes ul { margin:.4rem 0 1rem; padding-left:1.15rem; }
+  .opt-notes li { margin-bottom:.35rem; }
+  .tag { font:600 .72rem/1 var(--ui); text-transform:uppercase; letter-spacing:.08em; color:var(--ink-3); display:inline-block; margin-bottom:.5rem; }
+  .tag.rec { color:var(--focus); }
+  .legend { font:500 .8rem/1.4 var(--ui); color:var(--ink-2); display:flex; flex-wrap:wrap; gap:1.1rem; margin:-.4rem 0 1.6rem; }
+  .lg i { display:inline-block; width:.7rem; height:.7rem; border-radius:50%; margin-right:.4rem; vertical-align:-.05rem; }
+  table { border-collapse:collapse; width:100%; margin:1.5rem 0 1rem; font-size:.96rem; }
+  th, td { text-align:left; vertical-align:top; padding:.65rem .85rem .65rem 0; border-bottom:1px solid var(--rule); }
+  thead th { font-weight:600; color:var(--ink-3); font-size:.86rem; }
+  tbody th { font-weight:600; white-space:nowrap; }
+  td.good { color:var(--ink); } td.meh { color:var(--ink-3); }
+  .compact { width:auto; min-width:32rem; }
+  .compact td, .compact th { padding:.45rem 1rem .45rem 0; font-size:.9rem; }
+  .swatch { display:inline-block; width:.95rem; height:.95rem; border-radius:3px; vertical-align:-.15rem; margin-right:.45rem; border:1px solid #0006; }
+  .aside { border-left:2px solid var(--rule); padding-left:1.1rem; color:var(--ink-2); font-size:.98rem; }
+  ol.q { padding-left:1.3rem; } ol.q li { margin-bottom:.6rem; }
+  .ribbon { background:#1d2021; border-left:2px solid var(--focus); border-radius:4px; padding:1rem 1.15rem; color:var(--ink-2); font-size:.98rem; margin:1.6rem 0; }
+  @media (max-width:860px) {
+    main { padding:3rem 1.1rem 4rem; }
+    .opt { grid-template-columns:1fr; gap:1rem; }
+    table { display:block; overflow-x:auto; }
+  }
+</style></head>
+<body><main>
+
+<header class="prose">
+  <h1>Can you read the swaras?<br><span class="vs">four fixes for the mela wheel</span></h1>
+  <p class="thesis">The ri-ga and da-ni labels aren’t white, and they aren’t short of size — they are
+  <strong>cream text dimmed twice</strong>, once by its own band’s group opacity and once again by a
+  bright swara fill underneath. D₁, N₂ and G₂ are the worst offenders, but every ring label tests
+  between <strong>1.2:1 and 1.9:1</strong>.</p>
+  <p>On the wheel each swara label is a child of its band group: <code>rigaG</code> renders at
+  <code>opacity 0.62</code> and <code>daniG</code> at <code>0.50</code>, so the <code>THEME.fg</code>
+  (#ebdbb2) glyphs are multiplied down along with the band they sit on. What survives is a muted beige
+  on a muted fill — below even the 3:1 large-text floor. Even at full opacity, cream on the raw
+  bright-variant fills lands at 1.24–1.53:1 (G₃, G₂, D₁), so lifting the label opacity alone is
+  <em>not</em> enough.</p>
+</header>
+
+<section class="prose">
+  <h2>Why they disappear</h2>
+  <p>WCAG contrast ratios below are computed from the gruvbox tokens the wheel already uses
+  (<code>THEME.swara</code>, <code>THEME.fg</code> #ebdbb2, <code>THEME.bgDeep</code> #1d2021), with the
+  group opacity composited over the wheel plate. “Current” is what is on screen today; “lifted” is just
+  pulling the label out of the opacity group.</p>
+  <div class="opt">
+    <figure>
+      <div id="wheel-baseline"></div>
+      <figcaption><strong>Current.</strong> Cream labels inherit the band group’s 0.62 / 0.50 opacity.
+      Worst label pair <strong>1.20:1</strong> (R₁ with G₃), best <strong>1.89:1</strong> — uniformly
+      unreadable.</figcaption>
+    </figure>
+    <figure>
+      <div id="wheel-lift"></div>
+      <figcaption><strong>Label lifted only.</strong> Same bands, labels at full opacity. Worst
+      pair <strong>2.64:1</strong> (R₁/G₃), best <strong>4.79:1</strong> (D₂/N₂) — still fails every
+      light fill (G₂ 3.07, D₁ 4.00, N₃ 4.10 on their own).</figcaption>
+    </figure>
+  </div>
+  <table class="compact" id="fill-table">
+    <thead><tr><th>Swara fill</th><th>Cream on fill (full opacity)</th><th>Current (both dimmed)</th><th>Label lifted only</th></tr></thead>
+    <tbody></tbody>
+  </table>
+  <p class="aside">The two ring labels straddle both halves of their arc, so a label’s real contrast is
+  the worse of its two fills (e.g. <code>R₁G₂</code> is judged against both R₁ and G₂).</p>
+</section>
+
+<section>
+  <h2><span class="key">A.</span>Haloed cream — the mela-number treatment</h2>
+  <div class="opt">
+    <figure>
+      <div id="wheel-A"></div>
+      <figcaption><strong>A.</strong> Labels lifted to full opacity, cream fill plus a
+      <code>THEME.bgDeep</code> stroke halo (<code>paint-order:stroke</code>, 0.25em). Bands stay at their
+      current quiet opacity. Glyph core is cream-on-dark: <strong>11.95:1</strong> regardless of fill.</figcaption>
+    </figure>
+    <div class="opt-notes">
+      <span class="tag rec">Recommended</span>
+      <h3>What changes</h3>
+      <ul>
+        <li>Move the <code>&lt;text&gt;</code> out of the dimmed band group (sibling label group at full opacity).</li>
+        <li>Add the same halo the mela numbers already wear: <code>stroke: THEME.bgDeep</code>,
+        <code>stroke-width: fontSize × 0.25</code>, <code>paint-order: stroke</code>,
+        <code>stroke-linejoin: round</code>.</li>
+        <li>Light-up selectors dim the new label groups with the bands, so the filter/radio state still reads.</li>
+      </ul>
+      <h3>Why it works</h3>
+      <p>Contrast no longer depends on the fill at all: the glyph core is cream against the dark halo
+      (<strong>11.95:1</strong>), and the halo gives the light fills a crisp edge. It matches the wheel’s
+      existing treatment of mela numbers, so the eye reads the swaras as the same family of marks.</p>
+      <h3>Cost</h3>
+      <p>An outline around 84 labels adds some ink; at 12.6px it needs a check that the counters of ₁ ₂ ₃
+      stay open. If 0.25em feels heavy, 0.18–0.20em is the tuning range.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2><span class="key">B.</span>Full-bright bands, dark ink</h2>
+  <div class="opt">
+    <figure>
+      <div id="wheel-B"></div>
+      <figcaption><strong>B.</strong> Band group opacity removed (fills at 1.0), labels lifted, ink picked
+      per label by WCAG against both halves. On the current palette every label picks
+      <code>THEME.bgDeep</code> dark ink. Worst ratio <strong>3.00:1</strong> (R₁ pairs);
+      best <strong>7.53:1</strong>.</figcaption>
+    </figure>
+    <div class="opt-notes">
+      <span class="tag">Option</span>
+      <h3>What changes</h3>
+      <ul>
+        <li>Drop the 0.62 / 0.50 group opacity so the swara fills render at full saturation.</li>
+        <li>Lift labels out of the group and ink them <code>THEME.bgDeep</code> (a small luminance helper
+        can pick cream vs dark automatically if the palette ever changes).</li>
+      </ul>
+      <h3>Why it works</h3>
+      <p>The wheel becomes a vivid colour key with dark lettering. No outlines, no plates — the lightest
+      glyph treatment of the four. All the bright families (G₂, G₃, D₁, N₃) clear 4.2–7.5:1.</p>
+      <h3>Cost</h3>
+      <p>It changes the wheel’s whole mood: the swara rings stop being a quiet decoding band and become
+      the loudest thing on the canvas, competing with the mela slots and the radio arc. The darkest pairs
+      R₁/G₁–G₃ and D₂/N₁–N₃ sit at 3.0–3.9:1 — legible for bold 12px but below the 4.5:1 small-text
+      threshold, so this is a visual improvement that still fails strict AA.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2><span class="key">C.</span>Dark ink plates</h2>
+  <div class="opt">
+    <figure>
+      <div id="wheel-C"></div>
+      <figcaption><strong>C.</strong> A rounded <code>THEME.bgDeep</code> plate at 0.88 opacity sits behind
+      each label, with cream text on top. Worst plate contrast <strong>10.24:1</strong>, plain plate
+      <strong>11.95:1</strong>.</figcaption>
+    </figure>
+    <div class="opt-notes">
+      <span class="tag">Option</span>
+      <h3>What changes</h3>
+      <ul>
+        <li>Reuse the existing chip language (<code>_labelWithBg</code>): a small dark pill per swara label.</li>
+        <li>Plate width from the text metrics plus padding; rx scaled to font size.</li>
+      </ul>
+      <h3>Why it works</h3>
+      <p>Maximum legibility and a hard guarantee that no future palette change can break it. The dark
+      plate isolates the cream text from the fill completely, and the swara bands remain the colour code.</p>
+      <h3>Cost</h3>
+      <p>84 pills is busy — especially the 72 tiny da-ni plates, which start to read like beads sitting
+      on the ring and cover a visible share of the swara bands. A hybrid is more plausible: plates on the
+      12 ri-ga arcs, Option A’s halo on the da-ni cells.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2><span class="key">D.</span>Deepen the wheel swara fills</h2>
+  <div class="opt">
+    <figure>
+      <div id="wheel-D"></div>
+      <figcaption><strong>D.</strong> The 12 swara fills are darkened (hue and saturation preserved) until
+      cream passes 4.5:1; labels are full-opacity cream on the current dimmed bands. Worst ratio
+      <strong>6.75:1</strong>, but the variant colours collapse (G₁ #636311 vs G₂ #626314).</figcaption>
+    </figure>
+    <div class="opt-notes">
+      <span class="tag">Option</span>
+      <h3>What changes</h3>
+      <ul>
+        <li>Introduce a wheel-only deepened swara palette derived from <code>THEME.swara</code>; leave the
+        arohana strip and other consumers on the semantic tokens.</li>
+        <li>Lift labels out of the opacity group; keep cream ink with no halo or plate.</li>
+      </ul>
+      <h3>Why it works</h3>
+      <p>Type stays quiet (no outline, no plate), the wheel keeps its chip-free surface, and contrast
+      clears AA on every pair with room to spare.</p>
+      <h3>Cost</h3>
+      <p>Darkening every fill to a luminance ceiling flattens the variant axis: G₁ and G₂ become almost
+      the same olive, D₂ and D₃ nearly the same teal — exactly the brightness cue the decode palette uses
+      to tell variants apart. It also creates a second swara palette to keep in sync. Not recommended
+      unless the swara palette is redesigned together.</p>
+    </div>
+  </div>
+</section>
+
+<section class="prose">
+  <h2>Compared</h2>
+  <table id="compare-table">
+    <thead><tr><th></th><th>Mechanism</th><th>Worst contrast</th><th>Bands unchanged?</th><th>Palette intact?</th><th>Visual weight</th></tr></thead>
+    <tbody></tbody>
+  </table>
+  <div class="ribbon"><strong>Where I’d lean:</strong> Option A. It removes the double-dimming, gives every
+  fill an 11.95:1 core, and uses the mark the wheel already trusts for mela numbers — no new palette,
+  no extra chip surface, no pill clutter. Option B is the one to pick if you want the swara rings to read
+  as a bright colour key and can accept 3:1 on the darkest pairs. Option C is a fallback guarantee if a
+  future theme plays host to unpredictable fills.</div>
+
+  <h3>To decide before fixing</h3>
+  <ol class="q">
+    <li>Do you want the two swara rings to stay quiet (A/C/D) or turn into full-saturation colour bands (B)?</li>
+    <li>If A: halo weight 0.25em (mela numbers) or a lighter 0.18em for the smaller da-ni glyphs? Should the
+    da-ni cells use a thinner halo than the ri-ga arcs to keep ₁ ₂ ₃ open?</li>
+    <li>Should the light-up / bani-filter dimming dim the lifted label groups in lockstep with their bands
+    (it must, to keep the filter state readable), and should a lit band’s label get full opacity + halo?</li>
+    <li>Should the arohana strip stay as is? Its cells tint the swara hue at 14% over the panel, so no
+    change is needed there.</li>
+  </ol>
+  <p class="aside">This is a design sketch only — no template code has been changed. The previews use the
+  real wheel geometry ratios and the exact <code>THEME.swara</code> / <code>THEME.fg</code> / <code>THEME.bgDeep</code>
+  tokens, composited with the same group opacities as <code>raga_wheel.js</code>. Measured ratios are
+  rounded; implementation should read tokens from <code>THEME</code> and never hardcode hex.</p>
+</section>
+
+<script>
+(function () {
+  // ── THEME tokens (mirrors carnatic/render/templates/theme.js) ──────────────
+  const SW = {
+    R1:'#cc241d', R2:'#d65d0e', R3:'#fe8019',
+    G1:'#98971a', G2:'#b8bb26', G3:'#fabd2f',
+    D1:'#8ec07c', D2:'#458588', D3:'#83a598',
+    N1:'#b16286', N2:'#d3869b', N3:'#bdae93',
+  };
+  // Option D wheel-only deepened fills: hue/saturation kept, L tuned to >=4.6:1 vs cream.
+  const DEEP = {
+    R1:'#ba211b', R2:'#9e450a', R3:'#9c4701',
+    G1:'#636311', G2:'#626314', G3:'#7e5903',
+    D1:'#416933', D2:'#36676a', D3:'#4a655b',
+    N1:'#904869', N2:'#a33b58', N3:'#6d5d42',
+  };
+  const FG = '#ebdbb2', BG = '#1d2021';
+  const PAIRS = [[1,1],[1,2],[1,3],[2,2],[2,3],[3,3]];
+  const RIGA_LABELS = ['R\u2081G\u2081','R\u2081G\u2082','R\u2081G\u2083','R\u2082G\u2082','R\u2082G\u2083','R\u2083G\u2083'];
+  const RIGA_LABELS_REV = ['G\u2081R\u2081','G\u2082R\u2081','G\u2083R\u2081','G\u2082R\u2082','G\u2083R\u2082','G\u2083R\u2083'];
+  const DANI_LABELS = ['D\u2081N\u2081','D\u2081N\u2082','D\u2081N\u2083','D\u2082N\u2082','D\u2082N\u2083','D\u2083N\u2083'];
+  const DANI_LABELS_REV = ['N\u2081D\u2081','N\u2082D\u2081','N\u2083D\u2081','N\u2082D\u2082','N\u2083D\u2082','N\u2083D\u2083'];
+
+  // ── Colour maths ───────────────────────────────────────────────────────────
+  function hexRgb(h) {
+    h = h.replace('#', '');
+    return [parseInt(h.slice(0,2),16), parseInt(h.slice(2,4),16), parseInt(h.slice(4,6),16)];
+  }
+  function rgbHex(rgb) {
+    return '#' + rgb.map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2,'0')).join('');
+  }
+  function lum(h) {
+    const c = hexRgb(h).map(v => {
+      v /= 255;
+      return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  }
+  function ratio(a, b) {
+    const la = lum(a), lb = lum(b);
+    const hi = Math.max(la, lb), lo = Math.min(la, lb);
+    return (hi + 0.05) / (lo + 0.05);
+  }
+  function blend(fg, bg, a) {
+    const f = hexRgb(fg), b = hexRgb(bg);
+    return rgbHex([f[0]*a + b[0]*(1-a), f[1]*a + b[1]*(1-a), f[2]*a + b[2]*(1-a)]);
+  }
+
+  // ── Wheel geometry (same ratios as raga_wheel.js) ──────────────────────────
+  const VB = 840, CX = 420, CY = 420, MIN = 840;
+  const R_CAKRA = MIN * 0.18, R_RIGA = MIN * 0.26, R_DANI = MIN * 0.34;
+  const RIGA_FONT = Math.max(10, MIN * 0.020);
+  const DANI_FONT = Math.max(8, MIN * 0.015);
+
+  function polar(cx, cy, r, deg) {
+    const rad = (deg - 90) * Math.PI / 180;
+    return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
+  }
+  function sectorPath(cx, cy, r1, r2, a0, a1) {
+    const p1 = polar(cx, cy, r2, a0), p2 = polar(cx, cy, r2, a1);
+    const p3 = polar(cx, cy, r1, a1), p4 = polar(cx, cy, r1, a0);
+    const large = (a1 - a0) > 180 ? 1 : 0;
+    return [
+      'M', p1.x, p1.y,
+      'A', r2, r2, 0, large, 1, p2.x, p2.y,
+      'L', p3.x, p3.y,
+      'A', r1, r1, 0, large, 0, p4.x, p4.y,
+      'Z'
+    ].join(' ');
+  }
+  function svgEl(tag, attrs, text) {
+    const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (const k in (attrs || {})) el.setAttribute(k, attrs[k]);
+    if (text !== undefined) el.textContent = text;
+    return el;
+  }
+
+  // Mode parameters. base = current wheel.
+  const MODES = {
+    baseline: { rigaOp: 0.62, daniOp: 0.50, labelInGroup: true },
+    lift:     { rigaOp: 0.62, daniOp: 0.50 },
+    A:        { rigaOp: 0.62, daniOp: 0.50, halo: 'dark' },
+    B:        { rigaOp: 1.00, daniOp: 1.00, adaptiveInk: true },
+    C:        { rigaOp: 0.62, daniOp: 0.50, plate: true },
+    D:        { rigaOp: 0.62, daniOp: 0.50, palette: DEEP },
+  };
+
+  function inkFor(fillList) {
+    let creamMin = Infinity, inkMin = Infinity;
+    for (const c of fillList) {
+      creamMin = Math.min(creamMin, ratio(FG, c));
+      inkMin = Math.min(inkMin, ratio(BG, c));
+    }
+    return inkMin >= creamMin ? BG : FG;
+  }
+
+  function labelEls(cfg, text, pos, rotDeg, fontSize) {
+    // Returns { group, textEl } for one label.
+    const rotWrapG = svgEl('g', { transform: 'rotate(' + rotDeg + ',' + pos.x + ',' + pos.y + ')' });
+    const baseAttrs = {
+      x: pos.x, y: pos.y, 'text-anchor': 'middle', 'dominant-baseline': 'middle',
+      'font-family': "'Inter','Segoe UI',system-ui,sans-serif",
+      'font-weight': '700', 'font-size': fontSize + 'px',
+    };
+    let fill;
+    if (cfg.adaptiveInk) {
+      fill = cfg._ink;   // precomputed by caller
+    } else {
+      fill = FG;
+    }
+    if (cfg.plate) {
+      const w = text.length * fontSize * 0.60 + fontSize * 0.55;
+      const h = fontSize * 1.46;
+      rotWrapG.appendChild(svgEl('rect', {
+        x: pos.x - w / 2, y: pos.y - h / 2, width: w, height: h,
+        rx: fontSize * 0.34, ry: fontSize * 0.34,
+        fill: BG, opacity: 0.88,
+      }));
+    }
+    if (cfg.halo === 'dark') {
+      baseAttrs.fill = FG;
+      baseAttrs.stroke = BG;
+      baseAttrs['stroke-width'] = fontSize * 0.25;
+      baseAttrs['paint-order'] = 'stroke';
+      baseAttrs['stroke-linejoin'] = 'round';
+    } else {
+      baseAttrs.fill = fill;
+    }
+    const t = svgEl('text', baseAttrs, text);
+    rotWrapG.appendChild(t);
+    return rotWrapG;
+  }
+
+  function buildWheel(container, modeKey) {
+    const cfg = MODES[modeKey];
+    const pal = cfg.palette || SW;
+    const svg = svgEl('svg', { class: 'wheel', viewBox: '0 0 ' + VB + ' ' + VB, role: 'img' });
+    // Faint background plate ring mass for depth (not part of the swara rings)
+    const bandLayer = svgEl('g', {});
+    const labelLayer = svgEl('g', {});
+    svg.appendChild(bandLayer);
+    svg.appendChild(labelLayer);
+
+    // ── Ri-ga arcs: 12 × 30°, inner R / outer G split ──────────────────────
+    for (let c = 1; c <= 12; c++) {
+      const start = (c - 1) * 30, end = c * 30;
+      const idx = (c - 1) % 6;
+      const ri = PAIRS[idx][0], ga = PAIRS[idx][1];
+      const mid = (R_CAKRA + R_RIGA) / 2;
+      const rigaG = svgEl('g', { opacity: cfg.rigaOp });
+      rigaG.appendChild(svgEl('path', {
+        d: sectorPath(CX, CY, R_CAKRA, mid, start, end),
+        fill: pal['R' + ri], stroke: BG, 'stroke-width': 0.5,
+      }));
+      rigaG.appendChild(svgEl('path', {
+        d: sectorPath(CX, CY, mid, R_RIGA, start, end),
+        fill: pal['G' + ga], stroke: BG, 'stroke-width': 0.5,
+      }));
+      const midDeg = start + 15;
+      const lp = polar(CX, CY, (R_CAKRA + R_RIGA) / 2, midDeg);
+      const rot = midDeg <= 180 ? midDeg - 90 : midDeg + 90;
+      const text = midDeg <= 180 ? RIGA_LABELS[idx] : RIGA_LABELS_REV[idx];
+      const pairFills = [blend(pal['R' + ri], BG, cfg.rigaOp), blend(pal['G' + ga], BG, cfg.rigaOp)];
+      cfg._ink = inkFor(pairFills);
+      const lblG = labelEls(cfg, text, lp, rot, RIGA_FONT);
+      if (cfg.labelInGroup) rigaG.appendChild(lblG);
+      else labelLayer.appendChild(lblG);
+      bandLayer.appendChild(rigaG);
+    }
+
+    // ── Da-ni cells: 72 × 5°, inner D / outer N split ─────────────────────
+    for (let n = 1; n <= 72; n++) {
+      const start = (n - 1) * 5, end = n * 5;
+      const idx = (n - 1) % 6;
+      const da = PAIRS[idx][0], ni = PAIRS[idx][1];
+      const mid = (R_RIGA + R_DANI) / 2;
+      const daniG = svgEl('g', { opacity: cfg.daniOp });
+      daniG.appendChild(svgEl('path', {
+        d: sectorPath(CX, CY, R_RIGA, mid, start, end),
+        fill: pal['D' + da], stroke: BG, 'stroke-width': 0.5,
+      }));
+      daniG.appendChild(svgEl('path', {
+        d: sectorPath(CX, CY, mid, R_DANI, start, end),
+        fill: pal['N' + ni], stroke: BG, 'stroke-width': 0.5,
+      }));
+      const arcLen = R_DANI * 5 * Math.PI / 180;
+      if (arcLen >= 7) {
+        const midDeg = start + 2.5;
+        const lp = polar(CX, CY, (R_RIGA + R_DANI) / 2, midDeg);
+        const rot = midDeg <= 180 ? midDeg - 90 : midDeg + 90;
+        const text = midDeg <= 180 ? DANI_LABELS[idx] : DANI_LABELS_REV[idx];
+        const pairFills = [blend(pal['D' + da], BG, cfg.daniOp), blend(pal['N' + ni], BG, cfg.daniOp)];
+        cfg._ink = inkFor(pairFills);
+        const lblG = labelEls(cfg, text, lp, rot, DANI_FONT);
+        if (cfg.labelInGroup) daniG.appendChild(lblG);
+        else labelLayer.appendChild(lblG);
+      }
+      bandLayer.appendChild(daniG);
+    }
+    container.appendChild(svg);
+  }
+
+  // Render the previews: current + four options
+  const previews = {
+    baseline: 'wheel-baseline', lift: 'wheel-lift',
+    A: 'wheel-A', B: 'wheel-B', C: 'wheel-C', D: 'wheel-D',
+  };
+
+  ['baseline','lift','A','B','C','D'].forEach(m => {
+    const el = document.getElementById('wheel-' + m);
+    if (el) buildWheel(el, m);
+  });
+
+  // ── The 12-fill evidence table ─────────────────────────────────────────────
+  const fillBody = document.querySelector('#fill-table tbody');
+  for (const key of ['R1','R2','R3','G1','G2','G3','D1','D2','D3','N1','N2','N3']) {
+    const fill = SW[key];
+    const op = key[0] === 'R' || key[0] === 'G' ? 0.62 : 0.50;
+    const raw = ratio(FG, fill);
+    const cur = ratio(blend(FG, BG, op), blend(fill, BG, op));
+    const lift = ratio(FG, blend(fill, BG, op));
+    const tr = document.createElement('tr');
+    tr.innerHTML =
+      '<th><span class="swatch" style="background:' + fill + '"></span>' + key + '</th>' +
+      '<td>' + raw.toFixed(2) + ':1</td>' +
+      '<td class="meh">' + cur.toFixed(2) + ':1</td>' +
+      '<td class="' + (lift >= 4.5 ? 'good' : 'meh') + '">' + lift.toFixed(2) + ':1</td>';
+    fillBody.appendChild(tr);
+  }
+
+  // ── Mode contrast summaries ────────────────────────────────────────────────
+  function computeStats(modeKey) {
+    const cfg = MODES[modeKey];
+    const pal = cfg.palette || SW;
+    let min = Infinity, max = 0;
+    for (const [k1, k2, op] of [
+      ['R', 'G', cfg.rigaOp],
+      ['D', 'N', cfg.daniOp],
+    ]) {
+      for (const [a, b] of PAIRS) {
+        const fills = [blend(pal[k1 + a], BG, op), blend(pal[k2 + b], BG, op)];
+        let c;
+        if (modeKey === 'A') {
+          c = ratio(FG, BG);            // glyph core vs dark halo, fill-independent
+        } else if (modeKey === 'baseline') {
+          const txt = blend(FG, BG, op);
+          c = Math.min(...fills.map(f => ratio(txt, f)));
+        } else if (modeKey === 'B') {
+          const ink = inkFor(fills);
+          c = Math.min(...fills.map(f => ratio(ink, f)));
+        } else if (modeKey === 'C') {
+          c = Math.min(...fills.map(f => ratio(FG, blend(BG, f, 0.88))));
+        } else {
+          c = Math.min(...fills.map(f => ratio(FG, f)));  // lift + D
+        }
+        min = Math.min(min, c);
+        max = Math.max(max, c);
+      }
+    }
+    return { min, max };
+  }
+  const stats = {};
+  ['baseline','lift','A','B','C','D'].forEach(k => { stats[k] = computeStats(k); });
+
+  const fmt = s => s.min.toFixed(2) + ':1 – ' + s.max.toFixed(2) + ':1';
+
+  const rows = [
+    ['Current wheel', 'cream label inside dimmed band group', 'baseline', 'No', 'Yes',
+      'Quiet, unreadable'],
+    ['A. Haloed cream', 'cream + bgDeep halo, label lifted', 'A', 'Yes', 'Yes',
+      'Same quiet wheel, crisp glyphs'],
+    ['B. Full-bright + dark ink', 'bands at 1.0, dark ink labels', 'B', 'No (vivid)', 'Yes',
+      'Loudest; colour key'],
+    ['C. Ink plates', 'bgDeep pill behind cream label', 'C', 'Yes', 'Yes',
+      'Busy; 84 pills'],
+    ['D. Deepened palette', 'wheel-only darker swara fills', 'D', 'Yes (fills retuned)', 'No (variants collapse)',
+      'Quiet, but muddy variants'],
+  ];
+  const cmpBody = document.querySelector('#compare-table tbody');
+  rows.forEach(([name, mech, key, bands, pal, weight]) => {
+    const tr = document.createElement('tr');
+    const s = stats[key];
+    tr.innerHTML = '<th>' + name + '</th><td>' + mech + '</td><td>' +
+      (key === 'A' ? s.min.toFixed(2) + ':1 core' : fmt(s)) + '</td><td>' + bands +
+      '</td><td>' + pal + '</td><td>' + weight + '</td>';
+    cmpBody.appendChild(tr);
+  });
+})();
+</script>
+</main>
+</body></html>

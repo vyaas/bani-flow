@@ -80,3 +80,38 @@ def test_strip_sits_in_the_header_top_row():
         "the strip must fill the header's full-width top row"
     )
     assert ".wdp-swara {" in html
+
+
+def test_strip_keeps_cream_glyphs_and_swara_hue_on_the_cell():
+    """The strip's hue rides the border/tint, never the text colour.
+
+    Colouring the glyph with the raw swara fill dropped contrast to 2.75:1 on
+    R1 and ~3.3:1 on D2/N1 over the dark panel; cream THEME.fg clears 7:1
+    against the 24% tint for every fill.
+    """
+    build = _fn(_wheel_src(), "_buildWdpSwaras")
+    assert "box.style.color" not in build, "glyph colour must come from the CSS cream token"
+    assert "box.style.borderColor = col" in build
+    assert "THEME.hexToRgba(col, 0.24)" in build
+    html = BASE.read_text(encoding="utf-8")
+    swara_rule = html[html.index(".wdp-swara {"):]
+    swara_rule = swara_rule[:swara_rule.index("}")]
+    assert "color: var(--fg);" in swara_rule
+
+
+def test_wheel_swara_labels_are_lifted_and_haloed():
+    """Option A: labels leave the dimmed band group and wear a bgDeep halo."""
+    src = _wheel_src()
+    assert "'data-ring': 'riga-label'" in src, "missing ri-ga sibling label group"
+    assert "'data-ring': 'dani-label'" in src, "missing da-ni sibling label group"
+    # Labels are appended to vp (not the band group) and carry the halo.
+    assert "rigaLblG.appendChild(rlbl)" in src
+    assert "vp.appendChild(rigaLblG)" in src
+    assert "daniLblG.appendChild(dlbl)" in src
+    assert "vp.appendChild(daniLblG)" in src
+    assert "stroke: THEME.bgDeep, 'stroke-width': rigaFontSize * 0.25" in src
+    assert "stroke: THEME.bgDeep, 'stroke-width': daniFontSize * 0.25" in src
+    assert src.count("'paint-order': 'stroke'") >= 3
+    # Light-up restores the label groups in step with their bands.
+    assert "[data-ring=\"riga-label\"][data-cakra=" in src
+    assert "[data-ring=\"dani-label\"][data-mela=" in src

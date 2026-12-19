@@ -1027,9 +1027,10 @@ function _buildWdpSwaras(melaNum) {
     box.className = 'wdp-swara';
     box.textContent = c.text;
     const col = c.color || THEME.fgMuted;   // achala S / P take the neutral token
-    box.style.color = col;
+    // Swara hue rides the border + tint; the glyph stays cream (THEME.fg via CSS)
+    // so every cell clears contrast on the dark panel regardless of fill.
     box.style.borderColor = col;
-    box.style.background = THEME.hexToRgba(col, 0.14);
+    box.style.background = THEME.hexToRgba(col, 0.24);
     box.title = c.title;
     box.setAttribute('aria-hidden', 'true');  // the wrapper carries the label
     wrap.appendChild(box);
@@ -1502,9 +1503,13 @@ function _lightUpSpineForMela(M) {
 
   const rigaEl = svg.querySelector(`[data-ring="riga"][data-cakra="${t.cakra}"]`);
   if (rigaEl) rigaEl.setAttribute('opacity', '0.82');
+  const rigaLblEl = svg.querySelector(`[data-ring="riga-label"][data-cakra="${t.cakra}"]`);
+  if (rigaLblEl) rigaLblEl.setAttribute('opacity', '1');
 
   const daniEl = svg.querySelector(`[data-ring="dani"][data-mela="${M}"]`);
   if (daniEl) daniEl.setAttribute('opacity', '0.90');
+  const daniLblEl = svg.querySelector(`[data-ring="dani-label"][data-mela="${M}"]`);
+  if (daniLblEl) daniLblEl.setAttribute('opacity', '1');
 
   // Mela slot — accent stroke to make it pop
   const melaSlot = svg.querySelector(`.mela-node[data-mela="${M}"] path[data-mela]`);
@@ -1559,12 +1564,18 @@ function _lightUpMelas(melaNumbers, strokeHint) {
       const orig = parseFloat(rigaEl.getAttribute('data-orig-opacity')) || 0.62;
       rigaEl.setAttribute('opacity', Math.min(1, orig + 0.30));
     }
+    // Ri-ga label — lifted out of the dimmed band group, restore with its arc
+    const rigaLblEl = svg.querySelector(`[data-ring="riga-label"][data-cakra="${actualCakra}"]`);
+    if (rigaLblEl) rigaLblEl.setAttribute('opacity', '1');
     // Da-ni cell (keyed by mela number)
     const daniEl = svg.querySelector(`[data-ring="dani"][data-mela="${M}"]`);
     if (daniEl) {
       const orig = parseFloat(daniEl.getAttribute('data-orig-opacity')) || 0.50;
       daniEl.setAttribute('opacity', Math.min(1, orig + 0.45));
     }
+    // Da-ni label — lifted out of the dimmed band group, restore with its cell
+    const daniLblEl = svg.querySelector(`[data-ring="dani-label"][data-mela="${M}"]`);
+    if (daniLblEl) daniLblEl.setAttribute('opacity', '1');
   }
 
   // Mela arc slots — even within the lit set, empty melas stay muted (no contributions)
@@ -2620,14 +2631,24 @@ window.drawRagaWheel = function() {
     const midDeg = startDeg + 15;
     const lp = polar(cx, cy, (R_CAKRA + R_RIGA) / 2, midDeg);
     const rotDeg = midDeg <= 180 ? midDeg - 90 : midDeg + 90;
+    // Label group is a sibling of the band group so the band's dimming opacity
+    // (0.62) never multiplies down the glyph. The bgDeep halo keeps cream text
+    // legible over every swara fill — the same treatment as the mela numbers.
+    const rigaLblG = svgEl('g', {
+      'data-ring': 'riga-label', 'data-cakra': cakra, 'data-orig-opacity': 1,
+      'pointer-events': 'none',
+    });
     const rlbl = svgEl('text', {
       x: lp.x, y: lp.y, 'text-anchor': 'middle', 'dominant-baseline': 'middle',
-      fill: THEME.fg, 'font-size': rigaFontSize + 'px',
+      fill: THEME.fg, stroke: THEME.bgDeep, 'stroke-width': rigaFontSize * 0.25,
+      'paint-order': 'stroke', 'stroke-linejoin': 'round',
+      'font-size': rigaFontSize + 'px',
       'font-weight': 'bold', 'pointer-events': 'none',
       transform: `rotate(${rotDeg}, ${lp.x}, ${lp.y})`
     });
     rlbl.textContent = midDeg <= 180 ? _RIGA_LABELS[rigaIdx] : _RIGA_LABELS_REV[rigaIdx];
-    rigaG.appendChild(rlbl);
+    rigaLblG.appendChild(rlbl);
+    vp.appendChild(rigaLblG);
   }
 
   // Ring 3 — Da-ni cell ring (R_RIGA → R_DANI): 72 cells, 5° each (6 per cakra wedge)
@@ -2682,14 +2703,22 @@ window.drawRagaWheel = function() {
       const midDeg = startDeg + 2.5;
       const lp = polar(cx, cy, (R_RIGA + R_DANI) / 2, midDeg);
       const rotDeg = midDeg <= 180 ? midDeg - 90 : midDeg + 90;
+      // Sibling label group — same decoupling + halo as the ri-ga ring.
+      const daniLblG = svgEl('g', {
+        'data-ring': 'dani-label', 'data-mela': n, 'data-orig-opacity': 1,
+        'pointer-events': 'none',
+      });
       const dlbl = svgEl('text', {
         x: lp.x, y: lp.y, 'text-anchor': 'middle', 'dominant-baseline': 'middle',
-        fill: THEME.fg, 'font-size': daniFontSize + 'px',
+        fill: THEME.fg, stroke: THEME.bgDeep, 'stroke-width': daniFontSize * 0.25,
+        'paint-order': 'stroke', 'stroke-linejoin': 'round',
+        'font-size': daniFontSize + 'px',
         'font-weight': 'bold', 'pointer-events': 'none',
         transform: `rotate(${rotDeg}, ${lp.x}, ${lp.y})`
       });
       dlbl.textContent = midDeg <= 180 ? _DANI_LABELS[daniIdx] : _DANI_LABELS_REV[daniIdx];
-      daniG.appendChild(dlbl);
+      daniLblG.appendChild(dlbl);
+      vp.appendChild(daniLblG);
     }
   }
 

@@ -342,7 +342,12 @@ whole app** (`switchView`, `_updateViewportToolbar`, `vpFit`, `vpRelayout`,
   hand-roll wheel math.
 - **Labels:** `_labelWithBg(layer, text, cx, cy, fontSize, extraAttrs,
   clickHandler)` — all text goes in `_labelLayer` (top-most `<g>`);
-  `_bringLabelsToFront(vp)` after draws.
+  `_bringLabelsToFront(vp)` after draws. The swara ring labels live in their own
+  sibling groups (`data-ring="riga-label"`, `data-ring="dani-label"`, keyed
+  `data-cakra` / `data-mela`, `data-orig-opacity: 1`), decoupled from the dimmed
+  band groups (`riga` 0.62 / `dani` 0.50), so their cream `THEME.fg` fill is
+  never multiplied by band opacity; each wears a `THEME.bgDeep` halo
+  (`paint-order: stroke`, 0.25em) like the mela numbers.
 - **Mela-ring navigation frame:** `_buildWdpNav(melaNum)` renders the gamepad
   cluster (`▲` up, `▼` down, `⇄` `_melaOpposite` n±36 — same ri-ga/da-ni, other
   madhyama) and `_renderWheelNav(melaNum)` mounts it in the fixed
@@ -360,7 +365,10 @@ whole app** (`switchView`, `_updateViewportToolbar`, `vpFit`, `vpRelayout`,
 - **Arohana strip:** `_buildWdpSwaras(melaNum)` renders the header-top swara row;
   `_melaArohana(melaNum)` derives its cells from the mela tuple (`_melaToTuple`,
   ADR-124) with colours from `THEME.swara`. Both are called from
-  `_openWheelDetailPanel` for a melakarta raga only.
+  `_openWheelDetailPanel` for a melakarta raga only. Each `.wdp-swara` cell
+  carries its swara hue on the 1px border and 24% background tint while the
+  glyph is cream `THEME.fg` (CSS) — every fill clears 7:1 on the dark panel;
+  achala S/P keep the neutral `THEME.fgMuted` hue.
 - **Expansion chain:** `_expandMela(vp, svg, raga, melaAngle, …)` →
   `_expandComps(vp, svg, janya, …)` → `_expandMusicians(vp, svg, comp, …)`;
   `_collapseAll(vp, melaByNum)`.
@@ -387,7 +395,10 @@ whole app** (`switchView`, `_updateViewportToolbar`, `vpFit`, `vpRelayout`,
   `_positionWdpAtMela(melaNum)`, `_animateWheelToMela(melaNum, ms)`.
 - **Light-up API:** `_lightUpMelas(melaNumbers, strokeHint)`,
   `_lightUpSpineForMela(M)`, `window.lightUpSpine(ragaId)`,
-  `window.clearWheelLightUp()`.
+  `window.clearWheelLightUp()`. The label groups are dimmed with the bands by
+  the `[data-ring]` sweep and restored alongside them (`riga-label` /
+  `dani-label` → opacity 1); `_clearWheelLightUp` restores them from
+  `data-orig-opacity`.
 - **Sync:** `syncRagaWheelToFilter(type, id)` (reads bani filter),
   `window.syncWheelFromBaniSubject(type, id)`, `orientRagaWheel(type, id)`,
   `window.refitRagaWheel()` (state-preserving redraw for the ADR-176 refit).
