@@ -130,9 +130,9 @@ def test_play_bar_uses_full_row_with_chevron_rightmost():
 
 
 def test_plyr_controls_use_bottom_row_and_bottom_right_volume_stack():
-    """ADR-209: play + seek run horizontally along the bottom; fullscreen sits
-    top-right; a spaced mute+vertical volume group and settings stack at the
-    bottom-right."""
+    """ADR-209 (amended): play + seek run horizontally along the bottom;
+    settings sits top-right; a spaced mute + tall vertical volume group and
+    fullscreen stack at the bottom-right."""
     css = BASE.read_text(encoding="utf-8")
     controls = re.search(
         r"\.mp-video-wrap\.mp-has-plyr \.plyr \.plyr__controls\s*\{(.*?)\}",
@@ -158,16 +158,35 @@ def test_plyr_controls_use_bottom_row_and_bottom_right_volume_stack():
         "seek bar sits horizontally along the bottom row"
     )
     full = decl(r'\[data-plyr="fullscreen"\]')
-    assert "top:" in full and "right:" in full
+    assert "bottom:" in full and "right:" in full, (
+        "fullscreen sits bottom-right, swapped with settings"
+    )
     menu = decl(r"\.plyr__menu")
-    assert "bottom:" in menu and "right:" in menu
+    assert "top:" in menu and "right:" in menu, (
+        "settings sits top-right, swapped with fullscreen"
+    )
     volume = decl(r"\.plyr__volume")
     assert "flex-direction: column" in volume
     assert "gap:" in volume, "mute toggle and volume slider must be spaced apart"
-    assert "bottom: 44px" in volume, "volume group sits above settings (not on it)"
+    assert "bottom: 44px" in volume, "volume group sits above fullscreen (not on it)"
     vol_input = decl(r"\.plyr__volume input\[type=range\]")
     assert "writing-mode: vertical-lr" in vol_input, "volume bar is vertical"
-    assert "height: 96px" in vol_input, "the vertical volume bar is taller"
+    assert "height: 140px" in vol_input, "the vertical volume bar is taller"
+    # The phone breakpoints grow the slider too, not shrink it.
+    assert re.search(
+        r"@media \(max-width: 768px\)\s*\{\s*"
+        r"\.mp-video-wrap\.mp-has-plyr \.plyr \.plyr__controls \.plyr__time\s*\{[^}]*\}.*?"
+        r"\.plyr__volume input\[type=range\]\s*\{[^}]*height: 100px",
+        css,
+        re.DOTALL,
+    ), "mobile volume slider gets more vertical travel"
+    assert re.search(
+        r"@media \(max-width: 360px\)\s*\{\s*"
+        r"\.mp-video-wrap\.mp-has-plyr \.plyr \.plyr__controls \.plyr__volume\s*\{[^}]*\}.*?"
+        r"\.plyr__volume input\[type=range\]\s*\{[^}]*height: 76px",
+        css,
+        re.DOTALL,
+    ), "narrow-phone volume slider gets more vertical travel"
     vol_track = decl(
         r"\.plyr__volume input\[type=range\]::-webkit-slider-runnable-track"
     )

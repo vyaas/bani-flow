@@ -1427,9 +1427,9 @@
     --plyr-font-family: inherit;
   }
   /* ADR-209: Plyr controls overlay the whole frame. Play + current-time +
-     seek bar run horizontally along the bottom edge; fullscreen sits top-right;
-     the volume group (mute + tall vertical slider, spaced apart) and the
-     settings button stack at the bottom-right. */
+     seek bar run horizontally along the bottom edge; settings sits top-right;
+     the volume group (mute + tall vertical slider, spaced apart) stacks above
+     fullscreen at the bottom-right. */
   .mp-video-wrap.mp-has-plyr .plyr .plyr__controls {
     position: absolute;
     inset: 0;
@@ -1475,13 +1475,13 @@
     margin-right: -6.5px;
     width: calc(100% + 13px);
   }
-  .mp-video-wrap.mp-has-plyr .plyr .plyr__controls [data-plyr="fullscreen"] {
+  .mp-video-wrap.mp-has-plyr .plyr .plyr__controls .plyr__menu {
     position: absolute;
     top: 8px; right: 8px;
     background: color-mix(in srgb, var(--bg-deep) 55%, transparent);
     border-radius: 4px;
   }
-  .mp-video-wrap.mp-has-plyr .plyr .plyr__controls .plyr__menu {
+  .mp-video-wrap.mp-has-plyr .plyr .plyr__controls [data-plyr="fullscreen"] {
     position: absolute;
     right: 8px; bottom: 4px;
   }
@@ -1493,12 +1493,12 @@
     align-items: center;
     justify-content: flex-start;
     width: 32px;
-    height: 148px;
+    height: 190px;
     gap: 12px;
   }
   .mp-video-wrap.mp-has-plyr .plyr .plyr__controls .plyr__volume input[type=range] {
     width: 32px;
-    height: 96px;
+    height: 140px;
     min-width: 0;
     max-width: none;
     margin: 0;
@@ -1528,21 +1528,21 @@
       left: 48px; right: 44px; bottom: 4px;
     }
     .mp-video-wrap.mp-has-plyr .plyr .plyr__controls .plyr__volume {
-      height: 112px;
+      height: 146px;
       gap: 10px;
     }
     .mp-video-wrap.mp-has-plyr .plyr .plyr__controls .plyr__volume input[type=range] {
       width: 28px;
-      height: 68px;
+      height: 100px;
     }
   }
   @media (max-width: 360px) {
     .mp-video-wrap.mp-has-plyr .plyr .plyr__controls .plyr__volume {
-      height: 84px;
+      height: 120px;
       gap: 8px;
     }
     .mp-video-wrap.mp-has-plyr .plyr .plyr__controls .plyr__volume input[type=range] {
-      height: 42px;
+      height: 76px;
     }
   }
   /* AUDIT-015 F-02 + ADR-158: transparent gesture layer over the video surface —
@@ -3358,21 +3358,12 @@
   .mp-queue-op:hover { color: var(--accent); background: var(--bg-hover); }
   .mp-queue-op:disabled { opacity: 0.35; cursor: default; }
   .mp-queue-op:disabled:hover { color: var(--fg-sub); background: none; }
-  /* ADR-175: the volume slider is one of the current row's operators, so it is
-     inherited by the Playlist Bar when the editor folds. */
-  .mp-queue-vol {
-    width: 68px; height: 16px; margin: 0 2px; flex-shrink: 0;
-    cursor: pointer; background: transparent;
-  }
-  .mp-queue-vol:disabled { opacity: 0.35; cursor: default; }
-  /* ADR-184: right-size the range thumb. The browser default reads as a
-     disproportionately large circle beside the 16px control; pin it to a 10px
-     accent dot on a 3px rail, using theme tokens, for BOTH slider faces. */
-  #pb-volume, .mp-queue-vol {
+  /* The Playlist Bar owns the only volume slider (ADR-175); editor rows carry
+     no volume control, so the row's action set stays compact. */
+  #pb-volume {
     -webkit-appearance: none; appearance: none;
   }
-  #pb-volume::-webkit-slider-runnable-track,
-  .mp-queue-vol::-webkit-slider-runnable-track {
+  #pb-volume::-webkit-slider-runnable-track {
     height: 3px; border-radius: 2px;
     /* ADR-184: the level left of the thumb is accent-filled (--vol-fill is set
        by _syncVolumeControls), the remainder stays the neutral rail. */
@@ -3380,21 +3371,18 @@
       var(--accent) 0 var(--vol-fill, 100%),
       var(--border-strong) var(--vol-fill, 100%) 100%);
   }
-  #pb-volume::-webkit-slider-thumb,
-  .mp-queue-vol::-webkit-slider-thumb {
+  #pb-volume::-webkit-slider-thumb {
     -webkit-appearance: none; appearance: none;
     width: 10px; height: 10px; margin-top: -3.5px;
     border-radius: 50%; background: var(--accent); border: none;
   }
-  #pb-volume::-moz-range-track,
-  .mp-queue-vol::-moz-range-track {
+  #pb-volume::-moz-range-track {
     height: 3px; border-radius: 2px;
     background: linear-gradient(to right,
       var(--accent) 0 var(--vol-fill, 100%),
       var(--border-strong) var(--vol-fill, 100%) 100%);
   }
-  #pb-volume::-moz-range-thumb,
-  .mp-queue-vol::-moz-range-thumb {
+  #pb-volume::-moz-range-thumb {
     width: 10px; height: 10px; border: none; border-radius: 50%;
     background: var(--accent);
   }
@@ -3605,10 +3593,10 @@
   #playlist-bar #pb-copy { margin-left: auto; }
 
   /* ── ADR-195: the Playlist Editor form (hosted by #help-dialog) ───────────
-     A draggable card per track: grip · position · wrapping chips · operators.
-     The form is the one place the playlist breathes, so chips wrap here (the
-     bar keeps its single-line scroll, ADR-179/ADR-184). All colour/space
-     comes from theme tokens (ADR-028). */
+     A draggable card per track: grip · position · chips · operators. The
+     hosting dialog widens on desktop so the full chip strip fits; on mobile
+     the chips take the whole row and the tools drop beneath them. All
+     colour/space comes from theme tokens (ADR-028). */
   .playlist-editor { line-height: 1.5; }
   .playlist-editor .pe-head {
     display: flex; align-items: baseline; gap: 8px;
@@ -3689,13 +3677,17 @@
     box-shadow: 0 3px 0 -1px var(--accent);
   }
   @media (max-width: 768px) {
-    /* ADR-196: on a phone the current item's wider operator set (stop ·
-       video-toggle · volume) wraps to a second line, so the metadata row
-       (chips) stays whole. A non-current item's smaller set stays inline.
-       The reorder pair lies flat so the 44px touch targets don't stack into
-       an 89px column that would inflate the metadata row. */
-    .playlist-editor .mp-queue-current .mp-queue-meta { flex-basis: 100%; }
+    /* On a phone the chips own the full row; the grip, reorder pair and
+       action buttons drop beneath them onto one shared tools line. Lifting
+       the desktop groups with display:contents lets the chip strip span the
+       card width (instead of losing real estate to the grip/reorder column)
+       while the tools still flow with the row's gap. */
+    .playlist-editor .mp-queue-item { gap: 4px 6px; }
+    .playlist-editor .mp-queue-meta,
+    .playlist-editor .mp-queue-actions { display: contents; }
+    #hd-body .playlist-editor .mp-queue-chips { order: -1; flex: 0 0 100%; }
     .playlist-editor .mp-queue-reorder { flex-direction: row; }
+    .playlist-editor .mp-queue-remove { margin-left: auto; }
   }
 
   /* Mobile (ADR-200): the search bar's bottom edge is the chrome line. Band 1
@@ -3953,6 +3945,13 @@
     display: flex; flex-direction: column;
     z-index: 1002;
     font-family: var(--font-ui);
+  }
+  /* Desktop has the real estate: the Playlist Editor widens the shared dialog
+     so the full identity chip strip (musician · raga · composition ·
+     composer) fits on its single line. On a phone this is still 94vw. */
+  #help-dialog:has(.playlist-editor) {
+    width: min(1200px, 94vw);
+    max-height: 86vh;
   }
   #hd-bar {
     display: flex; align-items: center; gap: 8px;

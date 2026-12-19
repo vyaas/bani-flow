@@ -122,7 +122,8 @@ def test_now_playing_info_rail_adds_composer_as_fourth_chip():
 def test_playlist_rows_are_capped_at_two_lines():
     """ADR-196: a row is exactly two non-wrapping groups (metadata + actions),
     so it can never exceed two lines. Chips scroll on one line in the modal too
-    (this supersedes ADR-195's chip-wrap clause)."""
+    (this supersedes ADR-195's chip-wrap clause). On mobile the desktop groups
+    dissolve so the chips own the first line and the tools share the second."""
     css = _base()
     # Shared chip base keeps its single-line scroll.
     row = _rule(css, ".mp-queue-chips")
@@ -131,6 +132,7 @@ def test_playlist_rows_are_capped_at_two_lines():
         r"\.mp-queue-chips\s*>\s*\*\s*\{[^}]*flex-shrink:\s*0", css, re.DOTALL
     ), "chips keep their natural width so the strip scrolls, not squashes"
     # The modal chip override is now a single-line scroll too (ADR-196).
+    # (On desktop the modal widens instead of wrapping the chips.)
     editor = re.search(
         r"#hd-body \.playlist-editor \.mp-queue-chips\s*\{(.*?)\}",
         css, re.DOTALL,
@@ -146,18 +148,55 @@ def test_playlist_rows_are_capped_at_two_lines():
     actions = _rule(css, ".mp-queue-actions")
     assert "nowrap" in meta or "flex-wrap" not in meta
     assert "nowrap" in actions, "the action group must never wrap"
-    # Mobile: the current item's metadata takes its own line.
+    # Mobile: chips span the full row; grip/reorder/actions share line two.
+    mobile = re.search(
+        r"@media \(max-width: 768px\)\s*\{(.*?\.playlist-editor \.mp-queue-remove\s*\{[^}]*\})",
+        css,
+        re.DOTALL,
+    )
+    assert mobile, "missing the mobile playlist-editor row rules"
+    mblock = mobile.group(1)
     assert re.search(
-        r"@media \(max-width: 768px\)\s*\{[^}]*"
-        r"\.playlist-editor \.mp-queue-current \.mp-queue-meta\s*\{\s*flex-basis: 100%",
-        css, re.DOTALL,
-    ), "the mobile current row must wrap its metadata to its own line"
+        r"\.playlist-editor \.mp-queue-meta,\s*"
+        r"\.playlist-editor \.mp-queue-actions\s*\{\s*display: contents;\s*\}",
+        mblock,
+    ), "mobile lifts the desktop groups so the row can reflow"
+    assert re.search(
+        r"#hd-body \.playlist-editor \.mp-queue-chips\s*\{\s*order: -1;\s*flex: 0 0 100%;\s*\}",
+        mblock,
+    ), "mobile chips must occupy the full first line"
+    assert re.search(
+        r"\.playlist-editor \.mp-queue-remove\s*\{\s*margin-left: auto;\s*\}",
+        mblock,
+    ), "remove stays pinned right on the mobile tools line"
     # JS builds both groups.
     mp = (
         PROJECT_ROOT / "carnatic" / "render" / "templates" / "media_player.js"
     ).read_text(encoding="utf-8")
     assert "meta.className = 'mp-queue-meta'" in mp
     assert "actions.className = 'mp-queue-actions'" in mp
+
+
+def test_playlist_editor_widens_on_desktop_and_has_no_volume_slider():
+    """The editor modal widens to fit the identity chips on desktop, and
+    volume lives only on the Playlist Bar (no editor row slider)."""
+    css = _base()
+    assert re.search(
+        r"#help-dialog:has\(\.playlist-editor\)\s*\{[^}]*"
+        r"width:\s*min\(1200px,\s*94vw\)",
+        css,
+        re.DOTALL,
+    ), "the Playlist Editor modal must widen on desktop"
+    assert ".mp-queue-vol" not in css, "editor rows no longer carry a volume slider"
+    mp = (
+        PROJECT_ROOT / "carnatic" / "render" / "templates" / "media_player.js"
+    ).read_text(encoding="utf-8")
+    assert "mp-queue-vol" not in mp, "the editor must not build a volume slider"
+    start = mp.index("function _syncVolumeControls()")
+    body = mp[start:mp.index("\n}", start)]
+    assert "#pb-volume" in body and ".mp-queue-vol" not in body, (
+        "volume sync targets the Playlist Bar slider alone"
+    )
 
 
 def test_bar_count_is_the_only_editor_control():

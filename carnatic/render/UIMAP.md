@@ -544,8 +544,8 @@ the viewport.
 **bare** (`.media-player.bare`: the video surface only; **no** `.mp-bar`, drag
 handle, resize grip, identity rail, ✕, minimize or fold-cue). Identity lives in
 the Playlist Editor row; the current row owns the transport (`.mp-queue-play`;
-play↔stop via `_pbStopCurrent`; plus the volume slider `.mp-queue-vol` →
-`_setPlayerVolume`). **ADR-197 (supersedes ADR-184's per-row operator
+play↔stop via `_pbStopCurrent`). Volume lives on the Playlist Bar alone
+(`#pb-volume` → `_setPlayerVolume`); editor rows carry no slider. **ADR-197 (supersedes ADR-184's per-row operator
 clause):** only the **playing row** owns the operator set (`.mp-queue-op` copy
 / permalink / watch → `_copyMediaLink` / `_copyMediaPermalink` /
 `_openMediaOnYouTube`, the row's own track); a non-playing row is play · remove
@@ -668,12 +668,12 @@ button statically placed. On mobile it wraps into a thin, full-width second
 row below the controls. `_renderPlaylistBar()` rebuilds it from
 `_buildQueueRowChips(item, activeChapter)` only when the item/chapter changes,
 so unrelated refreshes preserve the reader's scroll position. The old
-`#pb-summary` and video chip placard remain retired. The volume slider sets the
-current player's output level via
-`_setPlayerVolume` and is persisted across queue items (`_volumeLevel`);
-`_syncVolumeControls` mirrors it between bar and editor row and disables it for
-volume-less (iframe) providers. The track's filled (left) portion is painted
-accent via the `--vol-fill` custom property set by `_syncVolumeControls`.
+`#pb-summary` and video chip placard remain retired. The Playlist Bar's
+volume slider is the only in-app volume surface: it sets the current player's
+output level via `_setPlayerVolume` and is persisted across queue items
+(`_volumeLevel`); `_syncVolumeControls` mirrors it on that slider and disables
+it for volume-less (iframe) providers. The track's filled (left) portion is
+painted accent via the `--vol-fill` custom property set by `_syncVolumeControls`.
 **Mobile:** the bar drops `#pb-volume` (no room at phone width; volume stays
 controllable in the video itself). **ADR-184:** the ADR-162 "Up Next" head
 (`.mp-queue-head`) is retired — the editor is the list alone. **Chip geometry:**
@@ -686,15 +686,18 @@ label item never balloons a row/bar height.
 **ADR-196: a playlist row is capped at two lines.** `_renderQueuePanel` builds
 each row as exactly two non-wrapping flex groups — `.mp-queue-meta`
 (grip · reorder · chips) and `.mp-queue-actions` (play · stop · operators ·
-video-toggle · volume · remove, with the copy / permalink / watch trio present
-only on the current row — ADR-197). The outer `.mp-queue-item`
-(`flex-wrap: wrap`) can wrap only *between* the groups, so the row is at most
-`metadata + actions`. Desktop: `.mp-queue-meta { flex: 1 1 0 }` yields width so
-the current row collapses to the non-current single-line form. Mobile
-(≤ 768px): `.mp-queue-current .mp-queue-meta { flex-basis: 100% }` gives the
-current item a metadata row + action row, while a non-current item's smaller set
-stays inline (one row); `.mp-queue-reorder` lies flat so its 44px touch targets
-do not stack.
+video-toggle · remove, with the copy / permalink / watch trio present only on
+the current row — ADR-197). The outer `.mp-queue-item` (`flex-wrap: wrap`) can
+wrap only *between* the groups, so the row is at most `metadata + actions`.
+Desktop: `.mp-queue-meta { flex: 1 1 0 }` yields width so the current row
+collapses to the non-current single-line form, and the Playlist Editor modal
+widens via `#help-dialog:has(.playlist-editor)` to `min(1200px, 94vw)` so the
+whole identity chip strip fits on that line. Mobile (≤ 768px): the two desktop
+groups are lifted with `display: contents`,
+`#hd-body .playlist-editor .mp-queue-chips` takes order `-1` and
+`flex: 0 0 100%` (chips own the full first line), and the grip · flat
+`.mp-queue-reorder` pair · actions flow together on a second tools line (with
+`.mp-queue-remove { margin-left: auto }`).
 
 **Now-playing identity (supersedes ADR-205's bar-summary retirement).**
 `#pb-now-playing` names the sounding track even when the docked video is
@@ -713,11 +716,12 @@ player's only chrome is Plyr: `.mp-video-wrap.mp-has-plyr .plyr__controls`
 overlays the whole frame; `[data-plyr="play"]`, `.plyr__time` and
 `.plyr__progress__container` run horizontally along the bottom edge. At the
 bottom-right, `.plyr__volume` stacks the mute toggle above a taller vertical
-volume slider (`writing-mode: vertical-lr`, bottom-up fill gradient) with a
-gap between them, and
-`.plyr__menu` (settings) sits below it. `[data-plyr="fullscreen"]` stays at the
-top-right corner. The operator glyphs remain the queue row's
-(`_ICON_PLAYER_WATCH` / `_ICON_PLAYER_COPY` / `_ICON_PLAYER_PERMALINK`).
+volume slider (`writing-mode: vertical-lr`, bottom-up fill gradient; 140px
+desktop, 100px phone, 76px ≤360px) with a gap between them, and
+`[data-plyr="fullscreen"]` sits below it at the bottom-right corner.
+`.plyr__menu` (settings) sits at the top-right corner. The operator glyphs
+remain the queue row's (`_ICON_PLAYER_WATCH` / `_ICON_PLAYER_COPY` /
+`_ICON_PLAYER_PERMALINK`).
 
 **ADR-186: the chevron video toggle.** Minimizing a content player hides the
 whole docked window (`display:none`); the Playlist Bar's `#pb-video-toggle` and
@@ -875,8 +879,10 @@ searches retired; nav/add move into the content-filter command row), 200
 edge; a drawer covers the bar; the canvas still clears a live bar), 205
 (compact search rows + scrollbar on inquiry), 207 (mobile docked video),
 209 (split top chrome: info bar · video · play bar; player overlay buttons
-retired; Plyr seek full-width with a vertical side rail and top-right
-fullscreen).
+retired; Plyr seek full-width with a taller vertical volume rail, bottom-right
+fullscreen and top-right settings), 211 (wide desktop Playlist Editor modal,
+mobile full-width chip row, bar-only volume, Plyr settings/fullscreen swap and
+taller volume bar).
 AUDITs: 013 (chip pencil
 leak), 014 (player-source coupling), 015 (mute click-pause), 016 (playlist
 overlay), 018 (concert queue end boundary), 019 (trail end-seconds).

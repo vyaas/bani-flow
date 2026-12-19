@@ -8,8 +8,8 @@ const PLAYER_Z_MAX = 700;
 function _nextPlayerZ() { playerZ = Math.min(playerZ + 1, PLAYER_Z_MAX); return playerZ; }
 let spawnCount = 0;
 // ADR-175: user-set output volume (0..1), persisted across queue items so a
-// track change never resets the level. The slider in the Playlist Bar / current
-// row reads and writes this through _setPlayerVolume().
+// track change never resets the level. The Playlist Bar is the only slider
+// surface; it reads and writes this through _setPlayerVolume().
 let _volumeLevel = 1;
 // ADR-186 / ADR-194: player chrome uses ONE icon language across the video
 // overlay, the Playlist Bar and the current queue row. Minimize/maximize is a
@@ -2691,9 +2691,7 @@ function _renderQueuePanel(panel) {
     // row only. On a non-playing row they were three buttons of noise over the
     // playlist contents on a phone; acting on an idle track is a bar/rail job
     // (the Playlist Bar already carries the current item's identity and
-    // set). The volume slider stays the current item's last operator (it
-    // controls the live player) and is inherited by the editor bar when the
-    // editor folds (ADR-175).
+    // set). Volume stays on the Playlist Bar alone, not in editor rows.
     if (isCurrent) {
       const mkOp = (cls, title, glyph, fn) => {
         const b = document.createElement('button');
@@ -2721,16 +2719,6 @@ function _renderQueuePanel(panel) {
       vt.addEventListener('click', e => { e.stopPropagation(); _toggleVideoVisibility(); });
       actions.appendChild(vt);
     }
-    if (isCurrent) {
-      const vol = document.createElement('input');
-      vol.type = 'range'; vol.className = 'mp-queue-vol';
-      vol.min = '0'; vol.max = '100'; vol.step = '1'; vol.value = '100';
-      vol.title = 'Volume'; vol.setAttribute('aria-label', 'Volume');
-      vol.addEventListener('input', e => { e.stopPropagation(); _setPlayerVolume(vol.value / 100); });
-      vol.addEventListener('click', e => e.stopPropagation());
-      actions.appendChild(vol);
-    }
-
     // ADR-197: no + affordance on a queue row — the row already IS a queue
     // item, so "add to queue" is adding to self. Enqueue lives on the lists
     // whose rows are not yet queued (trail, recordings, search, tracklist).
@@ -3012,9 +3000,8 @@ function _pbCurrentTarget() {
            currentOffset: item.startSeconds || 0, meta: item.meta || {} };
 }
 // ADR-175: the single volume primitive. Sets the current player's output level,
-// persists it for future queue items, and mirrors every slider (bar + current
-// row) so the two faces never disagree. Unsupported (iframe) players disable the
-// sliders rather than silently no-op.
+// persists it for future queue items, and mirrors the Playlist Bar slider.
+// Unsupported (iframe) players disable the slider rather than silently no-op.
 function _setPlayerVolume(v) {
   const vol = Math.max(0, Math.min(1, Number(v)));
   if (!isFinite(vol)) return;
@@ -3026,15 +3013,16 @@ function _setPlayerVolume(v) {
   _syncVolumeControls();
 }
 
-// Reflect the current level on every volume slider and disable them when the
-// current controller exposes no volume API. Safe to call after any render.
+// Reflect the current level on the Playlist Bar volume slider and disable it
+// when the current controller exposes no volume API. Safe to call after any
+// render.
 function _syncVolumeControls() {
   const t = _pbCurrentTarget();
   const ctrl = t && t.controller;
   const supported = !!(ctrl && typeof ctrl.getVolume === 'function' && ctrl.getVolume() != null);
   const level = supported ? ctrl.getVolume() : _volumeLevel;
   const pct = Math.round(Math.max(0, Math.min(1, level)) * 100) + '';
-  document.querySelectorAll('#pb-volume, .mp-queue-vol').forEach(sl => {
+  document.querySelectorAll('#pb-volume').forEach(sl => {
     sl.value = pct;
     sl.disabled = !supported;
     // Paint the filled (left) portion of the track up to the current level so
