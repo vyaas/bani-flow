@@ -1088,11 +1088,12 @@ window._renderWheelNav = _renderWheelNav;
 
 // ── Arohana swara strip (WDP header) ────────────────────────────────────────
 // The top header row above the mela chip carries the selected melakarta's
-// arohana — S R G M P D N — one coloured cell per swara. The colours are the wheel's own decode palette (THEME.swara):
-// each cell wears the colour of the ring it comes from, so the strip legends
-// the lit rings instead of merely decorating the card. S and P are achala
-// (invariant across all 72 melas), so they take the neutral chrome token
-// while the five chala families carry their variant colour.
+// arohana as wheel-facet buttons — |S|R2G2|M1|P|D2N2|. The groupings mirror
+// the wheel's own decode rings: the ri-ga pair and da-ni pair are single
+// split-colour cells (inner/outer swara in the wheel ring), while M is its
+// own madhyama facet and S/P are achala (fixed in all 72 melas, no ring
+// facet, so inert). Colours are the wheel's own palette (THEME.swara); S and
+// P take the neutral chrome token.
 const _SWARA_SUB = ['', '\u2081', '\u2082', '\u2083'];   // ₁ ₂ ₃
 const _SWARA_NAMES = {
   R: ['', 'śuddha riṣabha', 'catuśruti riṣabha', 'ṣaṭśruti riṣabha'],
@@ -1104,40 +1105,111 @@ const _SWARA_NAMES = {
 
 function _melaArohana(melaNum) {
   const t = _melaToTuple(melaNum);
-  const cell = (text, color, title) => ({ text, color, title });
+  const pairIdx = (ri, ga) => _PAIRS.findIndex(p => p[0] === ri && p[1] === ga);
+  const rigaIdx = pairIdx(t.ri, t.ga);
+  const daniIdx = pairIdx(t.da, t.ni);
+  const rText = 'R' + _SWARA_SUB[t.ri];
+  const gText = 'G' + _SWARA_SUB[t.ga];
+  const mText = 'M' + _SWARA_SUB[t.madhyama];
+  const dText = 'D' + _SWARA_SUB[t.da];
+  const nText = 'N' + _SWARA_SUB[t.ni];
+  const rColor = THEME.swara['R' + t.ri];
+  const gColor = THEME.swara['G' + t.ga];
+  const mColor = THEME.swara['M' + t.madhyama];
+  const dColor = THEME.swara['D' + t.da];
+  const nColor = THEME.swara['N' + t.ni];
   return [
-    cell('S', null, 'Sa \u2014 tonic'),
-    cell('R' + _SWARA_SUB[t.ri], THEME.swara['R' + t.ri],
-         'Ri ' + t.ri + ' \u2014 ' + _SWARA_NAMES.R[t.ri]),
-    cell('G' + _SWARA_SUB[t.ga], THEME.swara['G' + t.ga],
-         'Ga ' + t.ga + ' \u2014 ' + _SWARA_NAMES.G[t.ga]),
-    cell('M' + _SWARA_SUB[t.madhyama], THEME.swara['M' + t.madhyama],
-         'Ma ' + t.madhyama + ' \u2014 ' + _SWARA_NAMES.M[t.madhyama]),
-    cell('P', null, 'Pa \u2014 fifth'),
-    cell('D' + _SWARA_SUB[t.da], THEME.swara['D' + t.da],
-         'Da ' + t.da + ' \u2014 ' + _SWARA_NAMES.D[t.da]),
-    cell('N' + _SWARA_SUB[t.ni], THEME.swara['N' + t.ni],
-         'Ni ' + t.ni + ' \u2014 ' + _SWARA_NAMES.N[t.ni]),
+    { kind: 'achala', text: 'S',
+      parts: [{ text: 'S', color: null }],
+      title: 'Sa \u2014 tonic \u00b7 achala (fixed in every melakarta)' },
+    { kind: 'riga', idx: rigaIdx, text: rText + gText, strokeColor: gColor,
+      parts: [
+        { text: rText, color: rColor,
+          title: 'Ri ' + t.ri + ' \u2014 ' + _SWARA_NAMES.R[t.ri] },
+        { text: gText, color: gColor,
+          title: 'Ga ' + t.ga + ' \u2014 ' + _SWARA_NAMES.G[t.ga] },
+      ],
+      title: rText + gText + ' \u2014 12 melas sharing this ri-ga pair (both hemispheres)' },
+    { kind: 'madhyama', val: t.madhyama, text: mText,
+      parts: [{ text: mText, color: mColor,
+                title: 'Ma ' + t.madhyama + ' \u2014 ' + _SWARA_NAMES.M[t.madhyama] }],
+      title: (t.madhyama === 1
+        ? '\u015buddha madhyama (M\u2081) \u2014 melas 1\u201336'
+        : 'prati madhyama (M\u2082) \u2014 melas 37\u201372') },
+    { kind: 'achala', text: 'P',
+      parts: [{ text: 'P', color: null }],
+      title: 'Pa \u2014 fifth \u00b7 achala (fixed in every melakarta)' },
+    { kind: 'dani', idx: daniIdx, text: dText + nText, strokeColor: nColor,
+      parts: [
+        { text: dText, color: dColor,
+          title: 'Da ' + t.da + ' \u2014 ' + _SWARA_NAMES.D[t.da] },
+        { text: nText, color: nColor,
+          title: 'Ni ' + t.ni + ' \u2014 ' + _SWARA_NAMES.N[t.ni] },
+      ],
+      title: dText + nText + ' \u2014 12 melas sharing this da-ni pair (both hemispheres)' },
   ];
+}
+
+// Clicking a strip facet performs the exact same action as clicking that facet
+// on the wheel itself: close the WDP chain, light the 12/36-mela set (with the
+// outer swara as the stroke hint for thin pairs), write the Bani filter, tune
+// radio, and drop the per-mela selection.
+function _applyWdpSwaraFacet(cell) {
+  if (!cell || cell.kind === 'achala') return;
+  _closeWheelDetailPanel();
+  if (cell.kind === 'riga') {
+    _lightUpMelas(window.melasForFacet('riga', cell.idx), cell.strokeColor);
+    if (typeof applyBaniFilter === 'function') applyBaniFilter('riga', String(cell.idx));
+    if (window.Radio) Radio.onWheelFacet('riga', cell.idx);
+  } else if (cell.kind === 'dani') {
+    _lightUpMelas(window.melasForFacet('dani', cell.idx), cell.strokeColor);
+    if (typeof applyBaniFilter === 'function') applyBaniFilter('dani', String(cell.idx));
+    if (window.Radio) Radio.onWheelFacet('dani', cell.idx);
+  } else if (cell.kind === 'madhyama') {
+    _lightUpMelas(window.melasForFacet('madhyama', cell.val));
+    if (typeof applyBaniFilter === 'function') applyBaniFilter('madhyama', String(cell.val));
+    if (window.Radio) Radio.onWheelFacet('madhyama', cell.val);
+  }
+  _litMelaId = null;
 }
 
 function _buildWdpSwaras(melaNum) {
   const wrap = document.createElement('div');
   wrap.className = 'wdp-swaras';
-  wrap.setAttribute('role', 'img');
+  wrap.setAttribute('role', 'group');
   const cells = _melaArohana(melaNum);
   wrap.setAttribute('aria-label', 'Arohana: ' + cells.map(c => c.text).join(' '));
   cells.forEach(c => {
-    const box = document.createElement('span');
-    box.className = 'wdp-swara';
-    box.textContent = c.text;
-    const col = c.color || THEME.fgMuted;   // achala S / P take the neutral token
-    // Swara hue rides the border + tint; the glyph stays cream (THEME.fg via CSS)
-    // so every cell clears contrast on the dark panel regardless of fill.
-    box.style.borderColor = col;
-    box.style.background = THEME.hexToRgba(col, 0.24);
+    const box = document.createElement('button');
+    box.type = 'button';
+    box.className = 'wdp-swara ' + (c.kind === 'achala' ? 'wdp-swara-achala' : 'wdp-swara-facet');
+    box.dataset.facet = c.kind;
+    if (c.kind !== 'achala') {
+      box.dataset.facetValue = String(c.idx !== undefined ? c.idx : c.val);
+    }
     box.title = c.title;
-    box.setAttribute('aria-hidden', 'true');  // the wrapper carries the label
+    box.setAttribute('aria-label', c.title);
+    c.parts.forEach(part => {
+      const span = document.createElement('span');
+      span.className = 'wdp-swara-part';
+      span.textContent = part.text;
+      const col = part.color || THEME.fgMuted;   // achala S / P take the neutral token
+      // Swara hue rides the background tint + bottom bar; the glyph stays
+      // cream (THEME.fg via CSS) so every cell clears contrast on the dark panel.
+      span.style.background = THEME.hexToRgba(col, part.color ? 0.24 : 0.12);
+      span.style.boxShadow = 'inset 0 -2px 0 ' + col;
+      if (part.title) span.title = part.title;
+      box.appendChild(span);
+    });
+    if (c.kind === 'achala') {
+      box.disabled = true;
+      box.setAttribute('aria-disabled', 'true');
+    } else {
+      box.addEventListener('click', (e) => {
+        e.stopPropagation();
+        _applyWdpSwaraFacet(c);
+      });
+    }
     wrap.appendChild(box);
   });
   return wrap;

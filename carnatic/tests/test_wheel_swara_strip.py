@@ -2,13 +2,17 @@
 test_wheel_swara_strip.py — WDP header arohana-strip guard.
 
 The raga panel (``#wheel-detail-panel``) header fills its top grid row with the
-selected melakarta's arohana: S R G M P D N, one coloured cell per swara. The
-cell hue comes from ``THEME.swara`` (the wheel's own decode palette) so the strip
-legends the lit rings; the achala S and P take the neutral chrome token. Ring navigation now lives in the global #wheel-nav-frame dock.
+selected melakarta's arohana as wheel-facet buttons: |S|R2G2|M1|P|D2N2|. The
+groupings mirror the wheel's own decode rings (ri-ga pair, madhyama, da-ni pair)
+and the active buttons perform the same action as clicking that ring facet on the
+wheel. Cell hues come from ``THEME.swara``; achala S and P take the neutral
+chrome token and are inert (no ring facet). Ring navigation lives in the global
+#wheel-nav-frame dock.
 
 Failure here means the strip drifted: it stopped deriving its swaras from the
-mela tuple, stopped wearing the wheel's colours, or moved out of the header's
-top row. Update raga_wheel.js / base.html (and UIMAP.md §4) in the same commit.
+mela tuple, stopped wearing the wheel's colours, stopped mirroring the wheel's
+facet click actions, or moved out of the header's top row. Update raga_wheel.js /
+base.html (and UIMAP.md §4) in the same commit.
 """
 from __future__ import annotations
 
@@ -52,6 +56,15 @@ def test_strip_derives_swaras_from_the_mela_tuple():
         assert swara in body, f"the arohana is missing its {swara} cell"
 
 
+def test_strip_groups_swaras_like_the_wheel_rings():
+    body = _fn(_wheel_src(), "_melaArohana")
+    # The wheel's own pair table resolves the grouped R-G and D-N facets.
+    assert "_PAIRS.findIndex" in body
+    assert "kind: 'riga'" in body and "kind: 'dani'" in body
+    assert "kind: 'madhyama'" in body
+    assert body.count("kind: 'achala'") == 2, "S and P are the two achala cells"
+
+
 def test_strip_wears_the_wheel_decode_palette():
     src = _wheel_src()
     body = _fn(src, "_melaArohana")
@@ -70,7 +83,26 @@ def test_strip_builds_the_documented_dom_hooks():
     build = _fn(_wheel_src(), "_buildWdpSwaras")
     assert "wdp-swaras" in build, "the strip needs its container class for styling"
     assert "wdp-swara" in build, "each swara cell needs its class"
+    assert "wdp-swara-part" in build, "grouped pair cells need split-colour parts"
+    assert "wdp-swara-facet" in build and "wdp-swara-achala" in build
     assert "wdp-swaras" in _wheel_src() and "wdp-swaras" in BASE.read_text(encoding="utf-8")
+
+
+def test_strip_buttons_repeat_the_wheel_facet_actions():
+    src = _wheel_src()
+    build = _fn(src, "_buildWdpSwaras")
+    assert "document.createElement('button')" in build, "strip cells are real buttons"
+    assert "box.type = 'button'" in build
+    assert "box.disabled = true" in build, "achala S/P have no ring facet and must be inert"
+    assert "_applyWdpSwaraFacet(c)" in build
+    act = _fn(src, "_applyWdpSwaraFacet")
+    assert "_closeWheelDetailPanel()" in act
+    assert "_litMelaId = null" in act
+    for kind in ("riga", "dani", "madhyama"):
+        assert f"cell.kind === '{kind}'" in act
+        assert f"window.melasForFacet('{kind}'" in act
+        assert f"applyBaniFilter('{kind}'" in act
+        assert f"Radio.onWheelFacet('{kind}'" in act
 
 
 def test_strip_sits_in_the_header_top_row():
@@ -80,10 +112,12 @@ def test_strip_sits_in_the_header_top_row():
         "the strip must fill the header's full-width top row"
     )
     assert ".wdp-swara {" in html
+    assert ".wdp-swara-facet {" in html and ".wdp-swara-achala {" in html
+    assert ".wdp-swara-part {" in html
 
 
 def test_strip_keeps_cream_glyphs_and_swara_hue_on_the_cell():
-    """The strip's hue rides the border/tint, never the text colour.
+    """The strip's hue rides the background tint/bottom bar, never the text colour.
 
     Colouring the glyph with the raw swara fill dropped contrast to 2.75:1 on
     R1 and ~3.3:1 on D2/N1 over the dark panel; cream THEME.fg clears 7:1
@@ -91,8 +125,8 @@ def test_strip_keeps_cream_glyphs_and_swara_hue_on_the_cell():
     """
     build = _fn(_wheel_src(), "_buildWdpSwaras")
     assert "box.style.color" not in build, "glyph colour must come from the CSS cream token"
-    assert "box.style.borderColor = col" in build
-    assert "THEME.hexToRgba(col, 0.24)" in build
+    assert "span.style.background = THEME.hexToRgba(col, part.color ? 0.24 : 0.12)" in build
+    assert "span.style.boxShadow = 'inset 0 -2px 0 ' + col" in build
     html = BASE.read_text(encoding="utf-8")
     swara_rule = html[html.index(".wdp-swara {"):]
     swara_rule = swara_rule[:swara_rule.index("}")]

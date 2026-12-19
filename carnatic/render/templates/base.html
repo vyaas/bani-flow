@@ -1822,17 +1822,35 @@
   .wdp-nav-btn:disabled { opacity: 0.28; cursor: default; }
   .wdp-nav-opposite { color: var(--accent); font-size: 0.72rem; }
   .wdp-nav-opposite:hover:not(:disabled) { background: var(--chip-raga-bg); }
-  /* Arohana swara cells — the top-row strip inside #wheel-detail-panel. Layout
-     only; each cell's hue arrives inline from THEME.swara (never hardcoded). */
+  /* Arohana swara cells — the top-row strip inside #wheel-detail-panel.
+     Grouped facet buttons mirror the wheel's decode rings: |S|R2G2|M1|P|D2N2|.
+     Each part's hue arrives inline from THEME.swara (never hardcoded); the
+     glyph stays cream so every cell clears contrast on the dark panel. */
   .wdp-swara {
     flex: 1 1 0; min-width: 0; height: var(--wdp-head-row, 26px);
-    display: inline-flex; align-items: center; justify-content: center;
-    border: 1px solid; border-radius: 3px;
+    padding: 0;
+    display: inline-flex; align-items: stretch; justify-content: center;
+    border: 1px solid var(--border-strong); border-radius: 3px;
+    background: transparent;
     color: var(--fg);
-    font-size: 0.55rem; font-weight: 600; line-height: 1;
+    font-family: inherit; font-size: 0.55rem; font-weight: 600; line-height: 1;
     white-space: nowrap; overflow: hidden;
     user-select: none; -webkit-user-select: none;
   }
+  .wdp-swara-facet {
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: filter 0.1s, border-color 0.1s;
+  }
+  .wdp-swara-facet:hover { filter: brightness(1.18); border-color: var(--fg-sub); }
+  .wdp-swara-facet:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .wdp-swara-achala { cursor: default; opacity: 0.85; }
+  .wdp-swara-part {
+    flex: 1 1 0; min-width: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    white-space: nowrap; overflow: hidden;
+  }
+  .wdp-swara-part + .wdp-swara-part { border-left: 1px solid var(--border-strong); }
   .wdp-section-label { font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.07em; color: var(--fg-sub); margin-top: 2px; }
   .wdp-empty { font-size: 0.78rem; color: var(--fg-sub); padding: 4px 0; }
   .wdp-chips { display: flex; flex-direction: column; gap: 2px; }

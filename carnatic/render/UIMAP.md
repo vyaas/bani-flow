@@ -322,11 +322,16 @@ opposite / down), a sibling of the WDP cards inside `#cy-wrap` that never pans
 with the wheel or travels with the WDP; it shows only in raga view and stays
 live from the last selected melakarta after the panel closes (disabled keys
 until one is selected). The header's top grid row carries the selected
-melakarta's **arohana strip** (`.wdp-swaras`, grid row 1): one coloured cell
-(`.wdp-swara`) per swara —
-S R G M P D N — each tinted with the wheel's own decode colour (`THEME.swara`),
-so the strip legends the lit rings; the achala S and P take the neutral chrome
-token. Permanent centre annotation: the 12-sector sruti pie (ADR-131 R3).
+melakarta's **arohana strip** (`.wdp-swaras`, grid row 1): interactive facet
+buttons (`.wdp-swara`) grouped as |S|R2G2|M1|P|D2N2|, mirroring the wheel's
+own rings — the R/G and D/N pairs are split-colour cells, M₁/M₂ is the
+madhyama facet, and achala S/P are inert. Each part is tinted with the wheel's
+own decode colour (`THEME.swara`), so the strip legends the lit rings; achala
+S/P take the neutral chrome token. Clicking an active cell runs the same
+action as clicking that facet on the wheel
+(`_applyWdpSwaraFacet`: close the WDP chain, light the mela set, write the
+Bani filter, tune radio, clear per-mela selection). Permanent centre
+annotation: the 12-sector sruti pie (ADR-131 R3).
 
 **Owns:** `raga_wheel.js` (~2890 ln) — **also owns view switching for the
 whole app** (`switchView`, `_updateViewportToolbar`, `vpFit`, `vpRelayout`,
@@ -376,12 +381,18 @@ whole app** (`switchView`, `_updateViewportToolbar`, `vpFit`, `vpRelayout`,
   pointer tap; a target with no raga disables the key. The raga panel header is
   a full-width 3-row grid (`#wheel-detail-panel .wdp-header`: arohana strip,
   mela chip, mela info) with no nav column.
-- **Arohana strip:** `_buildWdpSwaras(melaNum)` renders the header-top swara row;
-  `_melaArohana(melaNum)` derives its cells from the mela tuple (`_melaToTuple`,
-  ADR-124) with colours from `THEME.swara`. Both are called from
-  `_openWheelDetailPanel` for a melakarta raga only. Each `.wdp-swara` cell
-  carries its swara hue on the 1px border and 24% background tint while the
-  glyph is cream `THEME.fg` (CSS) — every fill clears 7:1 on the dark panel;
+- **Arohana strip:** `_buildWdpSwaras(melaNum)` renders the header-top group of
+  `.wdp-swara` facet buttons (`wdp-swara-facet` active / `wdp-swara-achala`
+  disabled); `_melaArohana(melaNum)` derives the five grouped cells (|S|R-G|M|P|
+  D-N|) from the mela tuple (`_melaToTuple`, ADR-124), resolving the R/G and
+  D/N pair indices via `_PAIRS` and colours from `THEME.swara`. Both are called
+  from `_openWheelDetailPanel` for a melakarta raga only. Active buttons call
+  `_applyWdpSwaraFacet(cell)`, which mirrors the wheel's ring click handlers for
+  `riga`, `madhyama` and `dani` (`_closeWheelDetailPanel`, `_lightUpMelas`,
+  `applyBaniFilter`, `Radio.onWheelFacet`, `_litMelaId = null`); achala S/P are
+  disabled because they have no ring facet. Each `.wdp-swara-part` carries its
+  swara hue on the 24% background tint and 2px inset bottom bar while the glyph
+  stays cream `THEME.fg` (CSS) — every tint clears 7:1 on the dark panel;
   achala S/P keep the neutral `THEME.fgMuted` hue.
 - **Expansion chain:** `_expandMela(vp, svg, raga, melaAngle, …)` →
   `_expandComps(vp, svg, janya, …)` → `_expandMusicians(vp, svg, comp, …)`;
@@ -459,8 +470,9 @@ contains `.wdp-nav` + `.wdp-nav-btn` (`.wdp-nav-up` / `.wdp-nav-opposite` /
 `.wdp-nav-down`), built by `_buildWdpNav` through `_renderWheelNav`, which
 preserves focus across re-renders. Idle frame carries `.wdp-nav-idle`. The
 `.wdp-close` class survives for the composition and recordings child cards only.
-The arohana strip is `.wdp-swaras` (header grid row 1) + `.wdp-swara` cells —
-layout in `base.html`, swara hue set inline from `THEME.swara`. The raga-panel
+The arohana strip is `.wdp-swaras` (header grid row 1) + `.wdp-swara`
+buttons + `.wdp-swara-part` split halves — layout in `base.html`, swara hue
+set inline from `THEME.swara`. The raga-panel
 header is a **uniform 1×3 grid**; the three rows (arohana strip, mela chip, mela
 info) take one shared height, `--wdp-head-row` (26px), on desktop and mobile
 alike. The mobile 44px `button` touch-floor includes `.wdp-nav-btn`, with
