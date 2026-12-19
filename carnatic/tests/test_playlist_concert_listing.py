@@ -110,6 +110,41 @@ def test_playlist_saves_preserve_the_parent_concert_link():
     )
 
 
+def test_concert_listing_uses_the_musician_panel_chip_vocabulary():
+    src = _mp()
+    assert "function _buildConcertPerfChips(perf)" in src, (
+        "concert rows must share one chip builder so the listing and the musician panel cannot drift"
+    )
+    tree_start = src.index("function _buildConcertListingTree(rec, item, isCurrent)")
+    tree_body = src[tree_start:src.index("function _buildConcertToggle(", tree_start)]
+    assert "_buildConcertPerfChips(row)" in tree_body, (
+        "each concert listing track must render the shared chips, not custom text spans"
+    )
+    assert "mp-concert-tree-chips" in tree_body
+    bracket_start = src.index("function buildConcertBracket(")
+    bracket_body = src[bracket_start:src.index("// ── ADR-064", bracket_start)]
+    assert "perfMain.appendChild(_buildConcertPerfChips(p))" in bracket_body, (
+        "the musician panel concert bracket must use the same chip builder"
+    )
+    css = _base()
+    chips = re.search(r"\.mp-concert-tree-chips\s*\{(.*?)\}", css, re.DOTALL)
+    assert chips and "flex-wrap: nowrap" in chips.group(1), (
+        "the listing chip strip keeps the panel's single-line ribbon vocabulary"
+    )
+    assert ".mp-concert-tree-chips .yt-label-chip" in css
+    assert ".mp-concert-tree-time" not in css and ".mp-concert-tree-raga" not in css, (
+        "the retired text-span track rendering must be gone"
+    )
+    override = re.search(
+        r"#hd-body \.playlist-editor \.musician-chip,[\s\S]*?"
+        r"#hd-body \.playlist-editor \.composer-chip\s*\{(.*?)\}",
+        css, re.DOTALL,
+    )
+    assert override, "the editor must override the preface's help-body chip sizing"
+    for decl in ("var(--chip-padding-primary)", "var(--chip-size-primary)", "white-space: nowrap"):
+        assert decl in override.group(1), f"editor chip override missing: {decl}"
+
+
 def test_concert_listing_is_indented_like_a_tree():
     css = _base()
     tree = re.search(r"\.mp-concert-tree\s*\{(.*?)\}", css, re.DOTALL)

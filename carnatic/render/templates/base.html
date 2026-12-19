@@ -3432,31 +3432,48 @@
     display: flex; flex-direction: column; gap: 1px;
   }
   .mp-concert-tree-track {
-    display: flex; align-items: baseline; gap: 6px;
+    display: flex; align-items: center; gap: 6px;
     padding: 2px 4px; border-radius: 3px;
-    font-size: var(--chip-size-secondary, 0.66rem);
-    color: var(--fg-dim); white-space: nowrap; min-width: 0;
+    min-width: 0;
   }
-  .mp-concert-tree-track.is-queued { color: var(--fg-sub); }
-  .mp-concert-tree-track.is-own .mp-concert-tree-title { font-weight: 600; }
+  .mp-concert-tree-track.is-queued { background: color-mix(in srgb, var(--fg-muted) 6%, transparent); }
+  .mp-concert-tree-track.is-own { background: color-mix(in srgb, var(--fg-muted) 10%, transparent); }
   .mp-concert-tree-track.is-playing {
-    color: var(--accent); font-weight: 600;
     background: color-mix(in srgb, var(--accent) 12%, transparent);
   }
-  .mp-concert-tree-track.is-next { color: var(--fg-sub); }
-  .mp-concert-tree-time {
-    flex-shrink: 0; font-family: var(--font-mono);
-    font-size: 0.62rem; color: var(--fg-muted);
+  .mp-concert-tree-track.is-next {
+    background: color-mix(in srgb, var(--accent-sub) 8%, transparent);
   }
-  .mp-concert-tree-title { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-  .mp-concert-tree-raga,
-  .mp-concert-tree-tala { flex-shrink: 0; color: var(--fg-muted); }
+  /* ADR-215: the listing renders the musician-panel chip vocabulary (raga ◈ ·
+     composition ♩ · composer ♯ / recording-label fallback) on one scroll line. */
+  .mp-concert-tree-chips {
+    display: flex; align-items: center; flex-wrap: nowrap;
+    gap: var(--chip-gap, 6px); min-width: 0; flex: 1 1 auto;
+    overflow-x: auto; overflow-y: hidden; white-space: nowrap;
+    scrollbar-width: thin;
+  }
+  .mp-concert-tree-chips > * { flex-shrink: 0; }
+  .mp-concert-tree-chips .yt-label-chip {
+    display: inline-flex; align-items: center;
+    white-space: nowrap; word-break: normal;
+    max-width: none; align-self: center;
+    margin-top: 0; line-height: inherit;
+  }
   .mp-concert-tree-flag {
     margin-left: auto; flex-shrink: 0;
+    padding: 1px 5px;
+    border: 1px solid var(--chip-meta-border);
+    border-radius: var(--chip-border-radius, 4px);
+    background: var(--chip-meta-bg); color: var(--chip-meta-fg);
     font-size: 0.60rem; letter-spacing: 0.04em; text-transform: uppercase;
+    white-space: nowrap;
   }
-  .mp-concert-tree-track.is-playing .mp-concert-tree-flag { color: var(--accent); }
-  .mp-concert-tree-track.is-next .mp-concert-tree-flag { color: var(--fg-sub); }
+  .mp-concert-tree-track.is-playing .mp-concert-tree-flag {
+    color: var(--accent); border-color: var(--accent);
+  }
+  .mp-concert-tree-track.is-next .mp-concert-tree-flag {
+    color: var(--accent-sub); border-color: var(--accent-sub);
+  }
   /* ADR-181: enqueue = a bare, larger plus (no circle), shared by the section
      headers and every row action column. */
   .section-enqueue-btn,
@@ -4175,6 +4192,18 @@
   }
   #hd-body .raga-chip,
   #hd-body .comp-chip { white-space: normal; }
+  /* ADR-215: modal cards that carry app chips (Playlist Editor rows, the
+     parent-concert listing) keep the app chip geometry, not the preface's
+     prose-sized overrides — a concert track must read identically to the
+     musician panel. */
+  #hd-body .playlist-editor .musician-chip,
+  #hd-body .playlist-editor .raga-chip,
+  #hd-body .playlist-editor .comp-chip,
+  #hd-body .playlist-editor .composer-chip {
+    padding: var(--chip-padding-primary);
+    font-size: var(--chip-size-primary);
+    white-space: nowrap;
+  }
   #hd-body .hd-about-meta {
     display: grid;
     gap: 12px;

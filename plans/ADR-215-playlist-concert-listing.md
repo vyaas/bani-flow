@@ -22,6 +22,14 @@ actually sounding plus the track immediately after it ("Up next"), read from the
 live playhead so a last-in-queue item running on into later concert chapters
 shows what is coming next.
 
+Each track row renders the musician-panel chip vocabulary through one shared
+`_buildConcertPerfChips(perf)` builder (raga ◈ · composition ♩ or fallback
+recording-label chip · composer ♯), also used by `buildConcertBracket`, so a
+concert track reads identically in the panel and in the editor listing. The
+status flag ("Playing" / "Up next") uses the ADR-182 meta-badge tokens. The
+editor overrides the preface's `#hd-body` chip sizing so its chips keep the
+exact app chip geometry seen in the musician panel.
+
 Expansion state is kept in a module-level `_openConcertTrees` set keyed by
 recording + queued item identity, so live re-renders (`activeChapter` crossings,
 queue edits) do not collapse an open tree; opening the editor fresh clears it.

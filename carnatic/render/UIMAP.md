@@ -905,20 +905,25 @@ item belonging to a concert recording resolves its parent (`meta.recId`, else a
 media-key match against `recordings`) and renders `.mp-concert-toggle` as a
 clickable parent entity. Pressing it toggles `.mp-concert-tree` under the row:
 the full offset-sorted concert programme (all sessions), indented via
-`--hier-indent-step` with a tree rail, marking the row's own track, queued
-tracks, and — on the current row — the sounding track and the next track
-("Up next") from the live playhead, so a last-in-queue concert track running on
-into later chapters shows what is coming. Open state lives in
+`--hier-indent-step` with a tree rail. Each track row renders the musician-panel
+chip vocabulary through the shared `_buildConcertPerfChips` builder (raga ◈ ·
+composition ♩/fallback label · composer ♯, also used by `buildConcertBracket`),
+marking the row's own track, queued tracks, and — on the current row — the
+sounding track and the next track ("Up next", meta-badge flag) from the live
+playhead, so a last-in-queue concert track running on into later chapters shows
+what is coming. Open state lives in
 `_openConcertTrees` keyed by recording + item media/offset and is cleared when
 the editor opens fresh; live `_refreshQueuePanels()` re-renders preserve it.
 Entry points: `_concertForQueueItem`, `_concertProgrammeFor`,
-`_concertListingRows`, `_concertLiveOffset`, `_buildConcertListingTree`,
-`_buildConcertToggle`, `_concertTreeKey`. On phones the current row wears the
+`_concertListingRows`, `_concertLiveOffset`, `_buildConcertPerfChips`,
+`_buildConcertListingTree`, `_buildConcertToggle`, `_concertTreeKey`. On phones the current row wears the
 toggle left of its right-justified actions (`.mp-concert-toggle` takes
 `margin-left: auto`; `.mp-queue-play` drops its spacer via
 `:has(.mp-concert-toggle)`); non-playing rows add a `concert` grid cell between
 chips and play, with the tree on a new full-width grid row. Queue producers
-fill `meta.recId`; `+` playlist saves keep `recording_id`.
+fill `meta.recId`; `+` playlist saves keep `recording_id`. The editor overrides
+the preface's `#hd-body .raga-chip` / `.comp-chip` / `.musician-chip` sizing so
+its app chips keep the exact panel geometry.
 
 ---
 

@@ -132,6 +132,7 @@ CLAIMS: dict[str, list[str]] = {
         "function _renderQueuePanel", "function _refreshQueuePanels",
         # §5 — ADR-215 parent-concert disclosure in the Playlist Editor
         "function _concertForQueueItem", "function _concertListingRows",
+        "function _buildConcertPerfChips",
         "function _buildConcertListingTree", "function _buildConcertToggle",
         "_openConcertTrees", "mp-concert-toggle", "mp-concert-tree",
         # §5 — ADR-175 persistent Playlist Bar

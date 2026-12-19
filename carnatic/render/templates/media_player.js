@@ -2713,6 +2713,53 @@ function _concertTrackLabel(track) {
   return 'Untitled';
 }
 
+// ADR-215: one chip builder for a concert performance row, shared by the
+// musician panel's concert bracket and the Playlist Editor's parent-concert
+// listing. A concert track reads with the exact same chips in both places:
+// raga ◈ -> composition ♩ (or the fallback recording-label chip) -> composer ♯.
+function _buildConcertPerfChips(perf) {
+  const frag = document.createDocumentFragment();
+  const ragaObj = perf.raga_id ? ragas.find(r => r.id === perf.raga_id) : null;
+  if (ragaObj) {
+    const ragaChip = document.createElement('span');
+    ragaChip.className = 'raga-chip';
+    ragaChip.textContent = ragaObj.name;
+    ragaChip.title = 'Explore ' + ragaObj.name + ' in Bani Flow';
+    ragaChip.addEventListener('click', e => {
+      e.stopPropagation();
+      ragaChip.classList.add('chip-tapped');
+      setTimeout(() => ragaChip.classList.remove('chip-tapped'), 200);
+      if (typeof triggerBaniSearch === 'function') triggerBaniSearch('raga', perf.raga_id);
+    });
+    frag.appendChild(ragaChip);
+  }
+  if (perf.composition_id) {
+    const comp = compositions.find(c => c.id === perf.composition_id);
+    const compChip = document.createElement('span');
+    compChip.className = 'comp-chip';
+    compChip.textContent = comp ? comp.title : (perf.display_title || '');
+    compChip.title = (comp ? comp.title : (perf.display_title || '')) + ' — Explore in Bani Flow';
+    compChip.addEventListener('click', e => {
+      e.stopPropagation();
+      compChip.classList.add('chip-tapped');
+      setTimeout(() => compChip.classList.remove('chip-tapped'), 200);
+      if (typeof triggerBaniSearch === 'function') triggerBaniSearch('comp', perf.composition_id);
+    });
+    frag.appendChild(compChip);
+  } else {
+    const titleEl = document.createElement('span');
+    titleEl.className = 'yt-label-chip';
+    const typeIcon = { interview: '🎤 ', lecture: '🎓 ', radio: '📻 ' }[perf.type] || '';
+    titleEl.textContent = typeIcon + (perf.display_title || '');
+    frag.appendChild(titleEl);
+  }
+  const composerChip = (typeof buildComposerChip === 'function')
+    ? buildComposerChip(perf.composition_id || null, perf.composer_id || null)
+    : null;
+  if (composerChip) frag.appendChild(composerChip);
+  return frag;
+}
+
 // The current concert track's offset (absolute video seconds). Prefer the live
 // playhead of the current player so the last-in-queue concert item shows the
 // chapter that is actually sounding as the video runs on.
@@ -2754,30 +2801,11 @@ function _buildConcertListingTree(rec, item, isCurrent) {
       + (row.isNext ? ' is-next' : '');
     li.dataset.offset = row.offset_seconds;
 
-    const time = document.createElement('span');
-    time.className = 'mp-concert-tree-time';
-    time.textContent = row.timestamp || formatTimestamp(row.offset_seconds || 0);
-    li.appendChild(time);
+    const trackChips = document.createElement('div');
+    trackChips.className = 'mp-concert-tree-chips';
+    trackChips.appendChild(_buildConcertPerfChips(row));
+    li.appendChild(trackChips);
 
-    const title = document.createElement('span');
-    title.className = 'mp-concert-tree-title';
-    title.textContent = _concertTrackLabel(row);
-    li.appendChild(title);
-
-    const ragaObj = row.raga_id && typeof ragas !== 'undefined'
-      ? ragas.find(r => r.id === row.raga_id) : null;
-    if (ragaObj) {
-      const raga = document.createElement('span');
-      raga.className = 'mp-concert-tree-raga';
-      raga.textContent = ragaObj.name;
-      li.appendChild(raga);
-    }
-    if (row.tala) {
-      const tala = document.createElement('span');
-      tala.className = 'mp-concert-tree-tala';
-      tala.textContent = formatTala(row.tala);
-      li.appendChild(tala);
-    }
     if (row.isPlaying || row.isNext) {
       const flag = document.createElement('span');
       flag.className = 'mp-concert-tree-flag';
@@ -3859,45 +3887,8 @@ function buildConcertBracket(concert, nodeId, artistLabel) {
       const perfMain = document.createElement('div');
       perfMain.className = 'concert-perf-main';
 
-      // ── Raga chip row (top, no tala — matches tree-comp-node aesthetic) ────
-      const ragaObj = p.raga_id ? ragas.find(r => r.id === p.raga_id) : null;
-      if (ragaObj) {
-        const ragaChip = document.createElement('span');
-        ragaChip.className = 'raga-chip';
-        ragaChip.textContent = ragaObj.name;
-        ragaChip.title = 'Explore ' + ragaObj.name + ' in Bani Flow';
-        ragaChip.addEventListener('click', e => {
-          e.stopPropagation();
-          ragaChip.classList.add('chip-tapped');
-          setTimeout(() => ragaChip.classList.remove('chip-tapped'), 200);
-          triggerBaniSearch('raga', p.raga_id);
-        });
-        perfMain.appendChild(ragaChip);
-      } else if (!p.raga_id && p.raga_id !== undefined) {
-        // no raga — nothing to show at top
-      }
-
-      // ── Composition chip + play button (ADR-180 ribbon) ──────────────────
-      if (p.composition_id) {
-        const comp = compositions.find(c => c.id === p.composition_id);
-        const compChip = document.createElement('span');
-        compChip.className = 'comp-chip';
-        compChip.textContent = comp ? comp.title : (p.display_title || '');
-        compChip.title = (comp ? comp.title : (p.display_title || '')) + ' — Explore in Bani Flow';
-        compChip.addEventListener('click', e => {
-          e.stopPropagation();
-          compChip.classList.add('chip-tapped');
-          setTimeout(() => compChip.classList.remove('chip-tapped'), 200);
-          triggerBaniSearch('comp', p.composition_id);
-        });
-        perfMain.appendChild(compChip);
-      } else {
-        const titleEl = document.createElement('span');
-        titleEl.className = 'yt-label-chip';
-        const typeIcon = { interview: '🎤 ', lecture: '🎓 ', radio: '📻 ' }[p.type] || '';
-        titleEl.textContent = typeIcon + (p.display_title || '');
-        perfMain.appendChild(titleEl);
-      }
+      // ── ADR-180 ribbon: [raga + comp + composer] via the shared chip builder ──
+      perfMain.appendChild(_buildConcertPerfChips(p));
 
       // ▶ button in tree-comp-acts (right-aligned, matches composition tree)
       const actsDiv = document.createElement('div');
@@ -3958,8 +3949,6 @@ function buildConcertBracket(concert, nodeId, artistLabel) {
       registerQueueItem(li, _concertPerfThunk);
 
       // ── ADR-180 ribbon: [raga + comp + composer] … [acts] ────────────────
-      const concertComposerChip = buildComposerChip(p.composition_id);
-      if (concertComposerChip) perfMain.appendChild(concertComposerChip);
       li.appendChild(perfMain);
       li.appendChild(actsDiv);
       perfList.appendChild(li);
