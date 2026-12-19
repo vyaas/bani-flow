@@ -684,6 +684,14 @@ User chose the **marching** option from the animated sketches
   nodes/edges (the retired `radio-pool` / `radio-out` / `radio-reach` classes
   stay gone). The only radio marks on the canvas are the playing halo and the
   marching selection boundary.
+- **Follow-up (2026-12-19) — mala population and toggle ring:** the wheel's
+  cream slot histogram (population sketch A) was replaced by the **mala**
+  (sketch D): four bead orbits per mela spoke in the outer garland, leaving the
+  mela slots dark. The wheel flow also gains a `THEME.bgDeep` casing under the
+  marching dash and tightens its outer rim to just past `R_MELA`. `#radio-toggle`
+  (and the mobile `#tab-radio` when active) now carries a marching dashed
+  `.radio-march-ring` rect, using the same `radio-march` keyframes, so the
+  control and the boundary read as the same mode (frozen under reduced motion).
 - **Still open for a later change:** the independent-add facet mode (clicking a
   second ring/raga adds a facet instead of replacing the same slot). The flow
   layer consumes `Radio.facetMelas()` so it will follow that change for free.

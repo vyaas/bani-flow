@@ -1,4 +1,4 @@
-// wheel_population_behaviour.js — population sketch A behavioural guard.
+// wheel_population_behaviour.js — population sketch D (mala) behavioural guard.
 // Extracts the real roll-up and scale helpers from raga_wheel.js. No DOM or
 // rendered artefact is needed; fixtures prove the counting semantics directly.
 
@@ -18,7 +18,8 @@ sandbox.globalThis = sandbox;
 vm.createContext(sandbox);
 vm.runInContext(
   "'use strict';\n" + src.slice(a, b) +
-  '\nglobalThis.__P = { _buildMelaPopulation, _melaPopulationFraction };',
+  '\nglobalThis.__P = { _buildMelaPopulation, _melaPopulationFraction, ' +
+  '_malaOrbitMaxima, _malaOrbitRadii, _malaBeadRadius };',
   sandbox,
   { filename: 'wheel_population.js' },
 );
@@ -92,6 +93,36 @@ const scenarios = {
     assert.ok(small > 0.12 && small < large && large < 1, 'log fill stays ordered below the max');
     assert.ok(large / small < 5,
       'a five-fold count difference produces a compressed visual difference');
+  },
+
+  'mala-orbit-maxima-use-per-kind-maximum'() {
+    const p = build();
+    assert.deepStrictEqual(JSON.parse(JSON.stringify(P._malaOrbitMaxima(p))), {
+      janyas: 2, compositions: 2, recordings: 5, lecdems: 3,
+    });
+  },
+
+  'mala-bead-radius-scales-log-and-keeps-hollow-empty'() {
+    const d = 708;
+    const maxR = Math.max(3.4, d * 0.019 * 0.425);
+    const empty = P._malaBeadRadius(0, 100, d);
+    const one = P._malaBeadRadius(1, 100, d);
+    const full = P._malaBeadRadius(100, 100, d);
+    assert.ok(empty < one && one < full, 'empty < one item < full orbit');
+    assert.ok(Math.abs(full - maxR) < 1e-9, 'the largest count fills the orbit');
+    assert.strictEqual(P._malaBeadRadius(1, 0, d), empty, 'no max means hollow');
+    assert.ok(one - empty < full - one, 'small counts get more visual weight than linear');
+  },
+
+  'mala-orbit-radii-fit-inside-window'() {
+    for (const d of [390, 708, 820]) {
+      const radii = P._malaOrbitRadii(d);
+      assert.strictEqual(radii.length, 4, 'four orbits — one per kind');
+      assert.ok(radii[0] > d * 0.256, 'first orbit clears the mela ring');
+      const maxR = P._malaBeadRadius(100000, 100000, d);
+      assert.ok(radii[3] + maxR <= d * 0.5 + 1e-6,
+        `outer bead stays inside the half-window at minDim ${d}`);
+    }
   },
 };
 

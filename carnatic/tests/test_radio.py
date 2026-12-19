@@ -96,8 +96,8 @@ def test_radio_mode_canvas_marks_are_halo_and_flow_boundary() -> None:
 
 
 def test_radio_toggle_prominence_and_marching_flow_contract() -> None:
-    """D14: the desktop pill is larger/bolder/brighter; the flow uses the
-    marching dash animation and honours reduced motion."""
+    """D14: the desktop pill is larger/bolder/brighter; the flow and the radio
+    button's own ring use the marching dash animation and honour reduced motion."""
     html = BASE.read_text(encoding="utf-8")
     toggle = html[html.index("#radio-toggle {"):html.index("}", html.index("#radio-toggle {"))]
     assert "font-size: 0.84rem" in toggle
@@ -109,5 +109,23 @@ def test_radio_toggle_prominence_and_marching_flow_contract() -> None:
     assert "@keyframes radio-march" in html
     assert ".radio-flow-dash" in html
     assert "stroke-dasharray: 6 6" in html
+    assert html.count('class="radio-march-ring"') == 2, (
+        "both the desktop pill and the mobile radio tab echo the marching boundary"
+    )
+    assert '#radio-toggle[aria-pressed="true"] .radio-march-ring' in html
+    assert "#tab-radio.radio-active .radio-march-ring" in html
     reduced = html[html.index("@media (prefers-reduced-motion: reduce)"):]
     assert ".radio-flow-dash { animation: none; stroke-dashoffset: 0; }" in reduced
+    assert "#radio-toggle .radio-march-ring rect," in reduced
+    assert "#tab-radio .radio-march-ring rect { animation: none; stroke-dashoffset: 0; }" in reduced
+
+
+def test_wheel_flow_has_a_dark_casing_and_mala_keeps_slots_clear() -> None:
+    """The population mala leaves mela slots dark; the wheel flow adds a bgDeep
+    casing so the marching accent stays sharp over rings and beads."""
+    wheel = (PROJECT_ROOT / "carnatic" / "render" / "templates" / "raga_wheel.js").read_text(encoding="utf-8")
+    assert "mela-population-fill" not in wheel
+    flow = wheel[wheel.index("window.renderRadioWheelFlow = function"):]
+    assert "const dashW = 1.8;" in flow
+    assert "stroke: THEME.bgDeep, 'stroke-width': casingW" in flow
+    assert "stroke: THEME.accentSelect, 'stroke-width': dashW" in flow

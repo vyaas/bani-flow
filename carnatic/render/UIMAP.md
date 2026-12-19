@@ -309,10 +309,13 @@ centred on the chip's row); `#wheel-rec-panel` (**recordings leaf card**,
 ADR-193 — the selected composition's recordings, placed outside the composition
 card and centred on the selected pair row, opened by clicking a pair row); all
 three child cards are **desktop-only** — on ≤768px a raga tap draws the
-bani-flow panel instead; tooltip group. Permanent mela-slot annotation:
-`.mela-population-fill` (population sketch A), a logarithmic cream level whose
-hover tooltip gives the exact total plus janya / composition / recording /
-lecdem breakdown. The WDP header's close × is **retired**:
+bani-flow panel instead; tooltip group. Permanent outer annotation: the
+**mala** `#mela-mala` (population sketch D) — four bead orbits strung along
+each mela spoke beyond the name chip (`janyas` · `compositions` · `recordings` ·
+`lecdems`), each orbit log-scaled to its own largest count with a hollow ring for
+none; the mela slot stays dark so the radio boundary keeps its contrast. The
+existing mela hover gives the exact total plus the four counts. The WDP header's
+close × is **retired**:
 clicking outside the wheel closes the chain. Ring navigation is promoted out of
 the card to a fixed canvas-frame dock, `#wheel-nav-frame` (`.wdp-nav` — up /
 opposite / down), a sibling of the WDP cards inside `#cy-wrap` that never pans
@@ -332,11 +335,20 @@ whole app** (`switchView`, `_updateViewportToolbar`, `vpFit`, `vpRelayout`,
 **Entry points:**
 - `window.drawRagaWheel()` — full redraw; computes `_wdpData =
   {janyasByMela, compsByRaga, melaByNum, populationByMela}`.
-- **Population fill (sketch A):** `_buildMelaPopulation(...)` rolls each mela's
+- **Population mala (sketch D):** `_buildMelaPopulation(...)` rolls each mela's
   janyas, canonical compositions, structured + media-track recordings, and
-  deduplicated lecdems into its parent mela; `_melaPopulationFraction(total,
-  maxTotal)` applies the logarithmic scale and 12% non-zero floor. The existing
-  mela hover shows the total and all four exact counts.
+  deduplicated lecdems into its parent mela; `_melaPopulationFraction(count,
+  maxCount)` applies the logarithmic scale and 12% non-zero floor;
+  `_malaOrbitMaxima`, `_malaOrbitRadii`, `_malaBeadRadius` and
+  `_renderMalaLayer` draw the four bead orbits (`.mala-strand`, `.mala-bead`
+  with `data-mala-mela`, `data-mala-kind`, `data-mala-orbit`, `data-mala-count`,
+  `.mala-bead-empty` hollow rings) in `#mela-mala`, in the outer garland beyond
+  the chip tips, using
+  `THEME.accentMatch` / `THEME.accent` / `THEME.swara.D1` / `--lecdem-glyph`.
+  The decoding/mela radii were scaled down (madhyama 0.061 → mela 0.256, orbits
+  0.434 → 0.491 of `minDim`) to fit the garland; `_applyMalaFocus` dims
+  non-selected strands in step with light-up/selection. The existing mela hover
+  shows the total and all four exact counts.
 - **Geometry core:** `polar(cx,cy,r,deg)`, `polarRad`, `sectorPath(cx,cy,r1,
   r2,start,end)` (annular sector), `solveRingLayout(opts)` — reuse these; never
   hand-roll wheel math.
@@ -415,16 +427,18 @@ whole app** (`switchView`, `_updateViewportToolbar`, `vpFit`, `vpRelayout`,
   `_wheelPreviewNoPanel` (programmatic expands never edit the station). Radio
   facets narrow if the intersection is non-empty, else restart (`Radio.applyFacet`);
   with radio on the light-up shows the station's mela set. Layers in the viewport
-  between the mela ring and `_labelLayer`: `window.renderRadioDial()`
-  (`#radio-dial` — accent arc + log-scaled tick per station mela),
-  `window.updateRadioNeedle(immediate)` (`#radio-needle` — hairline from the hub
-  to the current queue item's mela, `.radio-current-slot` outline; shown radio on
-  *or* off, dims to 45% when not playing, no glide under reduced motion), and
-  `window.renderRadioWheelFlow()` (`#radio-flow` — marching `.radio-flow-dash`
-  boundary around the station's mela runs from `Radio.melaRuns(Radio.facetMelas())`;
-  the Whole wheel station animates both rims of the mela ring; radio off clears
-  it; frozen under reduced motion). All three are rebuilt by every `drawRagaWheel`
-  and on `Radio._changed`; `RagaWheel._geometry` carries `rHub` / `rDani` for them.
+  between the mela ring and `_labelLayer`, above `#mela-mala`:
+  `window.renderRadioDial()` (`#radio-dial` — accent arc + log-scaled tick per
+  station mela), `window.updateRadioNeedle(immediate)` (`#radio-needle` —
+  hairline from the hub to the current queue item's mela, `.radio-current-slot`
+  outline; shown radio on *or* off, dims to 45% when not playing, no glide under
+  reduced motion), and `window.renderRadioWheelFlow()` (`#radio-flow` — a
+  `THEME.bgDeep` casing under the marching `.radio-flow-dash` boundary around
+  the station's mela runs from `Radio.melaRuns(Radio.facetMelas())`, tightened to
+  just outside `R_MELA`; the Whole wheel station animates both rims of the mela
+  ring; radio off clears it; frozen under reduced motion). All three are rebuilt
+  by every `drawRagaWheel` and on `Radio._changed`; `RagaWheel._geometry` carries
+  `rHub` / `rDani` for them.
 - **View switching:** `switchView('graph'|'raga')`, `showRagaWheel(skipDraw)`,
   `hideRagaWheel()`, `wheelFit()`.
 
@@ -453,9 +467,9 @@ alike. The mobile 44px `button` touch-floor includes `.wdp-nav-btn`, with
 **CSS hooks:** SVG colors from `THEME` (e.g. `THEME.bgPanel` via
 `getCakraColor`) and chip tokens via `_readChipTokens()` /
 `_readChipSpacingK()` — never hardcode hex in wheel code. The permanent
-`.mela-population-fill` uses `THEME.fg` at 0.82 opacity, a parametric hairline
-inset from the da-ni ring, and `pointer-events:none` so the existing mela hit
-target owns hover/click. The wheel is drawn
+`#mela-mala` uses `THEME.borderStrong` for the spoke threads and hollow rings,
+four kind colours from `THEME`/`--lecdem-glyph`, and `pointer-events:none` so the
+existing mela hit target owns hover/click. The wheel is drawn
 into the same inset view window (ADR-176); `mobile.js` `_refitViews()` calls
 `window.refitRagaWheel()` after a panel re-insets the SVG. ADR-193: the
 recordings leaf tree carries `class="trail-list"`, and `#wheel-rec-panel` is
@@ -849,7 +863,9 @@ overlay), 018 (concert queue end boundary), 019 (trail end-seconds).
 `#canvas-wrap`, absolute along the bay's bottom edge, so ADR-176 non-overlap
 holds by construction) holds the pill `#radio-toggle` (`.mp-toggle-btn`,
 `aria-pressed`; D14: larger/bolder/brighter — 0.84rem, weight 700, `--fg` text,
-1.5px border, 20px glyph, pill radius); turning radio on expands it into the **station strip**
+1.5px border, 20px glyph, pill radius; when pressed a `.radio-march-ring`
+dashed SVG rect marches around the pill, and the mobile `#tab-radio.radio-active`
+carries the same ring); turning radio on expands it into the **station strip**
 (`.radio-body`: `.radio-chips` ribbon · `.radio-count` (`aria-live`) ·
 `.radio-size` · `.radio-replace` (the persisted **Replace** checkbox, default on)
 · `.radio-tune`, **Tune in** / **Queue all N**).

@@ -417,7 +417,7 @@ function _ytShortTitle(label) {
   return label.length > 28 ? label.slice(0, 27) + '\u2026' : label;
 }
 
-// Option A population lens: aggregate each mela and its janyas once per draw.
+// Population lens: aggregate each mela and its janyas once per draw.
 // Recordings include structured performances and non-lecdem media tracks;
 // lecdems are deduplicated when both a raga and one of its compositions point
 // to the same media item. All counts roll up to the parent melakarta.
@@ -468,12 +468,45 @@ function _buildMelaPopulation(melaByNum, janyasByMela, compositions,
   return populationByMela;
 }
 
-// Logarithmic scale from sketch A: zero stays empty, every populated slot has
-// a visible 12% stub, and the largest mela fills its slot exactly.
+// Logarithmic scale from the population sketches: zero stays empty, every
+// populated mark has a visible 12% stub, and the largest mela fills its orbit.
 function _melaPopulationFraction(total, maxTotal) {
   if (!Number.isFinite(total) || total <= 0) return 0;
   if (!Number.isFinite(maxTotal) || maxTotal <= total) return 1;
   return Math.min(1, Math.max(0.12, Math.log2(total + 1) / Math.log2(maxTotal + 1)));
+}
+
+// Sketch D (mala): four bead orbits per mela spoke — janyas, compositions,
+// recordings, lecdems — each orbit scaled to its own largest count. Empty
+// orbits draw a hollow ring so a gap is visible everywhere.
+const _MALA_KINDS = ['janyas', 'compositions', 'recordings', 'lecdems'];
+
+function _malaOrbitMaxima(populationByMela) {
+  const maxima = { janyas: 0, compositions: 0, recordings: 0, lecdems: 0 };
+  Object.values(populationByMela || {}).forEach(stats => {
+    if (!stats) return;
+    _MALA_KINDS.forEach(kind => {
+      const count = stats[kind] || 0;
+      if (count > maxima[kind]) maxima[kind] = count;
+    });
+  });
+  return maxima;
+}
+
+function _malaOrbitRadii(minDim) {
+  const step = minDim * 0.019;
+  const r0 = minDim * 0.434;
+  return [0, 1, 2, 3].map(i => r0 + i * step);
+}
+
+function _malaBeadRadius(count, maxCount, minDim) {
+  const orbitStep = minDim * 0.019;
+  const maxR = Math.max(3.4, orbitStep * 0.425);
+  const emptyR = Math.max(1.4, maxR * 0.309);
+  if (!count || !maxCount) return emptyR;
+  const baseR = Math.max(1.5, maxR * 0.3235);
+  const frac = _melaPopulationFraction(count, maxCount);
+  return baseR + (maxR - baseR) * frac;
 }
 
 let _tooltipGroup = null;
@@ -507,6 +540,78 @@ function showWheelTooltip(svg, x, y, lines) {
 }
 function hideWheelTooltip() {
   if (_tooltipGroup) { _tooltipGroup.remove(); _tooltipGroup = null; }
+}
+
+function _readMalaColors() {
+  const cs = getComputedStyle(document.documentElement);
+  const lecdem = cs.getPropertyValue('--lecdem-glyph').trim() || THEME.swara.N2;
+  return {
+    janyas: THEME.accentMatch,
+    compositions: THEME.accent,
+    recordings: THEME.swara.D1,
+    lecdems: lecdem,
+  };
+}
+
+// Sketch D population layer: one thread per mela spoke from the chip tip to
+// the outermost orbit, with four beads (kind = orbit, count = radius). Empty
+// orbits are hollow rings. Pointer-events stay off so mela hit targets own
+// hover/click; the layer dims with the existing mela light-up.
+function _renderMalaLayer(vp, cx, cy, minDim, melaGroups, populationByMela) {
+  const g = svgEl('g', { id: 'mela-mala', class: 'mela-mala', 'pointer-events': 'none' });
+  const orbits = _malaOrbitRadii(minDim);
+  const maxima = _malaOrbitMaxima(populationByMela);
+  const colors = _readMalaColors();
+  const strandStroke = THEME.borderStrong;
+  const threadWidth = Math.max(0.4, minDim * 0.00065);
+  const hollowWidth = Math.max(0.7, minDim * 0.00085);
+  const tips = (RagaWheel._geometry && RagaWheel._geometry.rMelaHead) || {};
+  const outerOrbit = orbits[orbits.length - 1];
+  melaGroups.forEach(({ n, angleRad, raga }) => {
+    const stats = raga ? populationByMela[raga.id] : null;
+    const strand = svgEl('g', {
+      class: 'mala-strand',
+      'data-mala-mela': n,
+      'data-mala-id': raga ? raga.id : '',
+    });
+    const chipTip = tips[n] || 0;
+    const tipR = Math.max(minDim * 0.2, Math.min(chipTip || orbits[0] - minDim * 0.04,
+      orbits[0] - minDim * 0.004));
+    const tip = polarRad(cx, cy, tipR, angleRad);
+    const tail = polarRad(cx, cy, outerOrbit, angleRad);
+    strand.appendChild(svgEl('line', {
+      x1: tip.x, y1: tip.y, x2: tail.x, y2: tail.y,
+      stroke: strandStroke, 'stroke-width': threadWidth, opacity: 0.8,
+      'pointer-events': 'none',
+    }));
+    _MALA_KINDS.forEach((kind, i) => {
+      const count = stats ? (stats[kind] || 0) : 0;
+      const r = _malaBeadRadius(count, maxima[kind], minDim);
+      const p = polarRad(cx, cy, orbits[i], angleRad);
+      const attrs = {
+        class: 'mala-bead' + (count ? '' : ' mala-bead-empty'),
+        cx: p.x, cy: p.y, r: r,
+        'data-mala-mela': n,
+        'data-mala-kind': kind,
+        'data-mala-orbit': i,
+        'data-mala-count': count,
+        'pointer-events': 'none',
+      };
+      if (count) {
+        attrs.fill = colors[kind];
+        attrs.opacity = 0.95;
+      } else {
+        attrs.fill = THEME.bgDeep;
+        attrs.stroke = strandStroke;
+        attrs['stroke-width'] = hollowWidth;
+        attrs.opacity = 0.9;
+      }
+      strand.appendChild(svgEl('circle', attrs));
+    });
+    g.appendChild(strand);
+  });
+  vp.appendChild(g);
+  return g;
 }
 
 let _expandedMela = null, _expandedJanya = null, _expandedComp = null;
@@ -1462,10 +1567,22 @@ window.melasForFacet = function melasForFacet(kind, val) {
 };
 
 // ── ADR-124: Light-up core functions ─────────────────────────────────────────
+function _applyMalaFocus(svg, litSet) {
+  if (!svg) return;
+  svg.querySelectorAll('.mala-strand').forEach(strand => {
+    const mela = strand.getAttribute('data-mala-mela');
+    const selected = !litSet || litSet.has(mela);
+    strand.setAttribute('opacity', selected ? '1' : '0.18');
+  });
+}
+
 function _lightUpSpineForMela(M) {
   const svg = document.getElementById('raga-wheel');
   if (!svg) return;
   const t = _melaToTuple(M);
+
+  // Fade the population garland except the selected mela's strand.
+  _applyMalaFocus(svg, new Set([String(M)]));
 
   // Dim all ring cells to near-zero — exclude sruti pie (independent of bani filter)
   svg.querySelectorAll('[data-ring]:not([data-ring="sruti-seed"])').forEach(el => {
@@ -1534,6 +1651,8 @@ function _lightUpMelas(melaNumbers, strokeHint) {
   const litSet = new Set(melaNumbers.map(String));
   const svg = document.getElementById('raga-wheel');
   if (!svg) return;
+
+  _applyMalaFocus(svg, litSet);
 
   // Dim all ring cells — exclude sruti pie (independent of bani filter)
   svg.querySelectorAll('[data-ring]:not([data-ring="sruti-seed"])').forEach(el => el.setAttribute('opacity', '0.08'));
@@ -1622,6 +1741,8 @@ function _lightUpMelas(melaNumbers, strokeHint) {
 function _clearWheelLightUp() {
   const svg = document.getElementById('raga-wheel');
   if (!svg) return;
+
+  _applyMalaFocus(svg, null);
 
   // Restore ring cells — exclude sruti pie (manages its own active/inactive state)
   svg.querySelectorAll('[data-ring]:not([data-ring="sruti-seed"])').forEach(el => {
@@ -1819,15 +1940,18 @@ window.drawRagaWheel = function() {
   const cx = W / 2, cy = H / 2;
   const minDim = Math.min(W, H);
 
-  // ADR-123: Katapayadi decoding ring radii
-  const R_MADHYAMA = minDim * 0.10;   // centre disk outer edge (madhyama split)
-  const R_CAKRA    = minDim * 0.18;   // cakra wedge ring outer edge (12 wedges, 30°)
-  const R_RIGA     = minDim * 0.26;   // ri-ga arc ring outer edge (12 arcs)
-  const R_DANI     = minDim * 0.34;   // da-ni cell ring outer edge (72 cells, 5°)
-  const R_MELA     = minDim * 0.42;   // mela arc slot ring outer edge
+  // ADR-123 / population mala (sketch D): the decoding rings and mela slots are
+  // scaled down to leave the outer garland — four bead orbits beyond the mela
+  // chips — inside the view window, as in plans/sketches/wheel-population-sketches.html.
+  const R_MADHYAMA = minDim * 0.061;  // centre disk outer edge (madhyama split)
+  const R_CAKRA    = minDim * 0.110;  // cakra wedge ring outer edge (12 wedges, 30°)
+  const R_RIGA     = minDim * 0.159;  // ri-ga arc ring outer edge (12 arcs)
+  const R_DANI     = minDim * 0.207;  // da-ni cell ring outer edge (72 cells, 5°)
+  const R_MELA     = minDim * 0.256;  // mela arc slot ring outer edge
   // Gap between the outer edge of the mela arc ring and the inner edge of the name chip.
   // Increase MELA_LABEL_GAP to add breathing room; decrease toward 0 for tight pack.
-  const MELA_LABEL_GAP = minDim * 0.005;
+  const MELA_LABEL_GAP = minDim * 0.003;
+  const MALA_ORBITS = _malaOrbitRadii(minDim);  // janyas, compositions, recordings, lecdems
   const R_JANYA    = minDim * 0.62;   // janya satellite chips
   const R_COMP     = minDim * 0.78;   // composition satellite chips
   const R_MUSC     = minDim * 0.92;   // musician chips
@@ -1845,7 +1969,12 @@ window.drawRagaWheel = function() {
     janyasByMela[r.parent_raga].push(r);
   });
 
-  const melaFontSize = Math.max(10, minDim * 0.022);
+  // Fit the longest mela chip inside the band between R_MELA and the first bead
+  // orbit; the sketch shrinks the labels with the wheel so the mala stays clear.
+  const maxMelaChars = Object.values(melaByNum).reduce((m, r) => Math.max(m, (r.name || '').length), 1);
+  const malaLabelBand = MALA_ORBITS[0] - R_MELA - MELA_LABEL_GAP - minDim * 0.012;
+  const melaFontByMala = (malaLabelBand - 6) / ((maxMelaChars + 2) * 0.55);
+  const melaFontSize = Math.max(6.5, Math.min(minDim * 0.0165, melaFontByMala));
   // ADR-123: 72 evenly-spaced angles (5° each) for the mela arc ring.
   // Mela n occupies arc (n-1)*5° → n*5°, centred at (n-0.5)*5°.
   // melaAngles[i] is the CENTRE angle of mela i+1's slot (used for janya fan anchoring).
@@ -1971,9 +2100,6 @@ window.drawRagaWheel = function() {
     typeof lecdemsAboutRaga !== 'undefined' ? lecdemsAboutRaga : {},
     typeof lecdemsAboutComposition !== 'undefined' ? lecdemsAboutComposition : {}
   );
-  const maxMelaPopulation = Object.values(populationByMela)
-    .reduce((max, stats) => Math.max(max, stats.total), 0);
-
   // Option B: cache data for the detail panel and clear any stale panel from previous draw
   _wdpData = { janyasByMela, compsByRaga, melaByNum, populationByMela };
   window._wdpDataReady = true;   // IIFE-private cache, exposed for switchView's fallback draw
@@ -2756,22 +2882,10 @@ window.drawRagaWheel = function() {
     });
     g.appendChild(slotPath);
 
-    // Population sketch A: a quiet cream level inside the existing mela slot.
-    // Keep it off the selection/light-up data-mela selector and above a hairline
-    // gap so the cream never merges visually with the adjacent N3 da-ni cell.
+    // Population should not paint inside the mela slot: the slot stays neutral
+    // so the radio selection boundary keeps its contrast. Counts are drawn in
+    // the outer mala layer after the labels (see _renderMalaLayer).
     const population = raga ? populationByMela[raga.id] : null;
-    if (population && population.total > 0) {
-      const populationGap = Math.max(0.4, minDim * 0.0008);
-      const populationInner = R_DANI + populationGap;
-      const populationOuter = populationInner + (R_MELA - populationInner) *
-        _melaPopulationFraction(population.total, maxMelaPopulation);
-      g.appendChild(svgEl('path', {
-        class: 'mela-population-fill',
-        d: sectorPath(cx, cy, populationInner, populationOuter, startDeg, endDeg),
-        fill: THEME.fg, opacity: 0.82, 'pointer-events': 'none',
-        'data-population': population.total,
-      }));
-    }
 
     // Mela number inside the slot — ADR-126: THEME.fg (cream on neutral bgDeep)
     if (raga) {
@@ -2926,6 +3040,9 @@ window.drawRagaWheel = function() {
       if (wrapG) wrapG.style.filter = 'grayscale(1)';
     }
   });
+  // Population mala (sketch D): bead orbits live in the outer garland, under
+  // the radio layers and labels, leaving the mela slots dark for the flow.
+  _renderMalaLayer(vp, cx, cy, minDim, melaCirleGroups, populationByMela);
   // ADR-206 D9/D14: the dial scale, needle and selection flow sit under the labels.
   window.renderRadioDial();
   window.updateRadioNeedle(true);
@@ -2998,7 +3115,7 @@ window.renderRadioWheelFlow = function() {
   const runs = Radio.melaRuns(Radio.facetMelas());
   if (!runs.length) return;
   const r1 = geo.rDani;
-  const r2 = geo.rMela + geo.rMela * 0.022;
+  const r2 = geo.rMela + Math.max(1, geo.rMela * 0.006);
   const shapes = [];
   runs.forEach(({ a0, a1 }) => {
     if ((a1 - a0) >= 359.999) {
@@ -3008,13 +3125,17 @@ window.renderRadioWheelFlow = function() {
       shapes.push({ tag: 'path', attrs: { d: sectorPath(geo.cx, geo.cy, r1, r2, a0, a1) } });
     }
   });
+  const dashW = 1.8;
+  const casingW = dashW + 2.4;
   shapes.forEach(shape => {
+    // Dark casing under the marching dash keeps the wire readable over the
+    // swara bands, slot borders and outer bead garland (tightened, no glow).
     g.appendChild(svgEl(shape.tag, Object.assign({}, shape.attrs, {
-      fill: 'none', stroke: THEME.accent, 'stroke-width': 1.2, opacity: 0.35,
+      fill: 'none', stroke: THEME.bgDeep, 'stroke-width': casingW, opacity: 0.95,
       'pointer-events': 'none'
     })));
     g.appendChild(svgEl(shape.tag, Object.assign({}, shape.attrs, {
-      fill: 'none', stroke: THEME.accentSelect, 'stroke-width': 1.8, opacity: 0.95,
+      fill: 'none', stroke: THEME.accentSelect, 'stroke-width': dashW, opacity: 0.95,
       'stroke-linecap': 'round', class: 'radio-flow-dash', 'pointer-events': 'none'
     })));
   });
