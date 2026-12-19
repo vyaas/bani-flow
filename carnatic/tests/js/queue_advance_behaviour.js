@@ -179,6 +179,33 @@ const scenarios = {
     assert.strictEqual(T._shouldAdvanceQueue(inst, 399), false);
   },
 
+  'insert-after-current-inserts-next-without-switching'() {
+    resetHost();
+    MediaQueue.start([
+      { media: 'youtube:CONCERT0001', startSeconds: 0, label: 'A', meta: {} },
+      { media: 'youtube:TRACK0000002', startSeconds: 0, label: 'C', meta: {} },
+    ], 0);
+    MediaQueue.playlistId = 'pl1';
+    MediaQueue.radioOk = true;
+    const beforeKey = MediaQueue.currentKey;
+    const ok = MediaQueue.insertAfterCurrent({
+      media: 'youtube:TRACK0000003', startSeconds: 50, label: 'B', meta: {},
+    });
+    assert.strictEqual(ok, true);
+    assert.strictEqual(MediaQueue.index, 0, 'the current item stays current');
+    assert.strictEqual(MediaQueue.currentKey, beforeKey, 'playback is not interrupted');
+    assert.deepStrictEqual(MediaQueue.items.map(i => i.label), ['A', 'B', 'C']);
+    assert.strictEqual(MediaQueue.items[1].startSeconds, 50, 'normalized item sits right after current');
+    assert.strictEqual(MediaQueue.playlistId, null, 'queue edit drops playlist provenance');
+    assert.strictEqual(MediaQueue.radioOk, false, 'queue edit drops radio provenance');
+
+    // Inserting when the current item is last lands at the tail and keeps index.
+    MediaQueue.index = 2;
+    MediaQueue.insertAfterCurrent({ media: 'youtube:TRACK0000004', startSeconds: 0, label: 'D', meta: {} });
+    assert.strictEqual(MediaQueue.index, 2);
+    assert.deepStrictEqual(MediaQueue.items.map(i => i.label), ['A', 'B', 'C', 'D']);
+  },
+
   'continuing-item-publishes-active-chapter'() {
     resetHost();
     const V = 'youtube:CONCERT0001';

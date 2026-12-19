@@ -39,6 +39,7 @@ SCENARIOS = [
     "non-concert-item-yields-no-parent",
     "concert-programme-flattens-and-sorts",
     "listing-marks-queued-and-own",
+    "listing-track-builds-a-queue-item-with-boundary-and-recording",
     "listing-marks-playing-and-up-next-from-live-playhead",
 ]
 
@@ -82,6 +83,16 @@ def test_editor_rows_expose_a_clickable_concert_parent_and_tree():
     assert "_openConcertTrees.has(concertKey)" in body, (
         "the listing must be openable/collapsible per row"
     )
+    tree_start = src.index("function _buildConcertListingTree(rec, item, isCurrent)")
+    tree_body = src[tree_start:src.index("function _buildConcertToggle(", tree_start)]
+    assert "MediaQueue.playContent(qItem)" in tree_body, (
+        "the listing play button must start that concert track immediately"
+    )
+    assert "MediaQueue.insertAfterCurrent(qItem)" in tree_body, (
+        "the listing + button must insert directly after the currently playing item"
+    )
+    assert "mp-concert-track-play" in tree_body and "mp-concert-track-add" in tree_body
+    assert "function _concertQueueItemFor(rec, track, sourceItem)" in src
 
 
 def test_toggle_is_accessible_and_state_survives_rerenders():

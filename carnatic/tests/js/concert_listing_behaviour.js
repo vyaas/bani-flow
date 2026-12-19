@@ -52,13 +52,15 @@ var window = globalThis;
 var playerRegistry = new Map();
 function _currentPlayerInst() { return null; }
 var MediaQueue = { items: [], activeChapter: null };
+var ragas = [], compositions = [];
 
 ${providersSrc}
 ${SLICE_RESOLVE_MEDIA}
 ${SLICE_CONCERT}
 
 globalThis.__T = {
-  _concertForQueueItem, _concertProgrammeFor, _concertListingRows, _concertTreeKey,
+  _concertForQueueItem, _concertProgrammeFor, _concertListingRows,
+  _concertQueueItemFor, _concertTreeKey,
 };
 `;
 vm.runInContext(HARNESS, sandbox, { filename: 'adr215_concert_harness.js' });
@@ -155,6 +157,33 @@ const scenarios = {
     assert.strictEqual(JSON.stringify(rows.map(r => r.isQueued)), JSON.stringify([false, true, true]));
     assert.strictEqual(JSON.stringify(rows.map(r => r.isPlaying)), JSON.stringify([false, false, false]));
     assert.strictEqual(JSON.stringify(rows.map(r => r.isNext)), JSON.stringify([false, false, false]));
+  },
+
+  'listing-track-builds-a-queue-item-with-boundary-and-recording'() {
+    reset();
+    const item = T._concertQueueItemFor(RECORDINGS[0],
+      { offset_seconds: 400, display_title: 'Second Kriti', raga_id: 'kalyani',
+        composition_id: 'comp2', tala: 'adi' },
+      { meta: { nodeId: 'lead1' }, artistName: 'Lead Artist' });
+    assert.ok(item, 'a concert listing track builds a queue item');
+    assert.strictEqual(item.media.provider, 'youtube');
+    assert.strictEqual(item.media.provider_id, 'ABCDEFGHIJK');
+    assert.strictEqual(item.startSeconds, 400);
+    assert.strictEqual(item.label, 'Second Kriti');
+    assert.strictEqual(item.artistName, 'Lead Artist');
+    assert.strictEqual(item.concertTitle, 'Poonamallee 1965');
+    assert.strictEqual(item.meta.nodeId, 'lead1');
+    assert.strictEqual(item.meta.ragaId, 'kalyani');
+    assert.strictEqual(item.meta.compositionId, 'comp2');
+    assert.strictEqual(item.meta.recId, 'poonamallee_1965');
+    assert.strictEqual(item.meta.end_seconds, 900, 'boundary is the next concert track');
+    assert.strictEqual(item.tracks.length, 3, 'full concert chapter list rides along');
+    assert.strictEqual(item.tracks[0].offset_seconds, 0);
+
+    const last = T._concertQueueItemFor(RECORDINGS[0],
+      { offset_seconds: 900, display_title: 'Tani', type: 'tani' }, {});
+    assert.strictEqual(last.meta.end_seconds, null, 'the final track has no next boundary');
+    assert.strictEqual(last.label, 'Tani');
   },
 
   'listing-marks-playing-and-up-next-from-live-playhead'() {

@@ -2153,6 +2153,22 @@ const MediaQueue = {
     _refreshQueuePanels();
   },
 
+  // ADR-215: insert one item immediately after the currently playing queue
+  // item (the concert-listing "add" action). The current item keeps playing
+  // and its index stays fixed; like every queue edit this drops playlist /
+  // radio provenance.
+  insertAfterCurrent(item) {
+    const it = this._normalize(item);
+    if (!it) return false;
+    if (!this.active) { this.start([it], 0); return true; }
+    const at = (this.index >= 0) ? this.index + 1 : this.items.length;
+    this.playlistId = null;   // ADR-164: edited queue no longer mirrors the playlist
+    this.radioOk = false;
+    this.items.splice(at, 0, it);
+    _refreshQueuePanels();
+    return true;
+  },
+
   // ADR-165 §4: append an entire harvest to the queue with a single panel refresh.
   // opts.radio (ADR-206): the append is a radio draw — it starts a pristine
   // station when the queue is idle and leaves an existing station pristine.
@@ -2661,6 +2677,50 @@ function _concertProgrammeFor(rec) {
   return out.sort((a, b) => (a.offset_seconds || 0) - (b.offset_seconds || 0));
 }
 
+// Build the canonical MediaQueue item for one concert listing track. It carries
+// the full concert chapter list, its next-track end boundary, and the recording
+// link, so the listing's play / add buttons enqueue the same shape every other
+// concert entry point does.
+function _concertQueueItemFor(rec, track, sourceItem) {
+  if (!rec || !track || typeof resolveMedia !== 'function') return null;
+  const url = rec.url || (rec.video_id ? 'https://youtu.be/' + rec.video_id : null);
+  const media = url ? resolveMedia(url) : null;
+  if (!media) return null;
+  const programme = _concertProgrammeFor(rec);
+  const idx = programme.findIndex(t => (t.offset_seconds || 0) === (track.offset_seconds || 0));
+  const next = idx >= 0 ? programme[idx + 1] : null;
+  const fullTracks = programme.map(t => {
+    const ragaObj = t.raga_id && typeof ragas !== 'undefined'
+      ? ragas.find(r => r.id === t.raga_id) : null;
+    return {
+      offset_seconds: t.offset_seconds || 0,
+      subject: t.subject || null,
+      display_title: t.display_title || '',
+      raga_id: t.raga_id || null,
+      raga_name: ragaObj ? ragaObj.name : (t.raga_id || ''),
+      tala: t.tala || null,
+      timestamp: t.timestamp || '00:00',
+      composition_id: t.composition_id || null,
+    };
+  });
+  const meta = (sourceItem && sourceItem.meta) || {};
+  return {
+    media,
+    label: track.display_title || _concertTrackLabel(track),
+    artistName: (sourceItem && sourceItem.artistName) || '',
+    concertTitle: rec.short_title || rec.title || '',
+    startSeconds: track.offset_seconds || 0,
+    tracks: fullTracks,
+    meta: {
+      nodeId: meta.nodeId || null,
+      ragaId: track.raga_id || null,
+      compositionId: track.composition_id || null,
+      recId: rec.id || null,
+      end_seconds: next ? (next.offset_seconds || 0) : null,
+    },
+  };
+}
+
 // Pure listing model for one queued concert item. Marks:
 //   isOwn     — the track this queue row points at (by its start offset)
 //   isQueued  — any track from this concert present in MediaQueue
@@ -2812,6 +2872,38 @@ function _buildConcertListingTree(rec, item, isCurrent) {
       flag.textContent = row.isPlaying ? 'Playing' : 'Up next';
       li.appendChild(flag);
     }
+
+    // ADR-215: play starts this concert track immediately (MediaQueue.playContent
+    // matches the Winamp contract); + inserts it immediately after the currently
+    // playing queue item, so it becomes the next track without interrupting play.
+    const actsDiv = document.createElement('span');
+    actsDiv.className = 'tree-comp-acts mp-concert-tree-acts';
+    const playBtn = document.createElement('button');
+    playBtn.type = 'button';
+    playBtn.className = 'rec-play-btn play-btn-concert mp-concert-track-play';
+    playBtn.title = 'Play ' + _concertTrackLabel(row);
+    playBtn.setAttribute('aria-label', playBtn.title);
+    playBtn.textContent = '\u25b6';
+    playBtn.addEventListener('click', e => {
+      e.stopPropagation();
+      const qItem = _concertQueueItemFor(rec, row, item);
+      if (qItem) MediaQueue.playContent(qItem);
+    });
+    actsDiv.appendChild(playBtn);
+
+    const addBtn = document.createElement('button');
+    addBtn.type = 'button';
+    addBtn.className = 'mp-plus-btn mp-concert-track-add';
+    addBtn.title = 'Add after current track';
+    addBtn.setAttribute('aria-label', addBtn.title);
+    addBtn.textContent = '+';
+    addBtn.addEventListener('click', e => {
+      e.stopPropagation();
+      const qItem = _concertQueueItemFor(rec, row, item);
+      if (qItem) MediaQueue.insertAfterCurrent(qItem);
+    });
+    actsDiv.appendChild(addBtn);
+    li.appendChild(actsDiv);
     list.appendChild(li);
   });
   wrap.appendChild(list);

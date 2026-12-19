@@ -3460,7 +3460,7 @@
     margin-top: 0; line-height: inherit;
   }
   .mp-concert-tree-flag {
-    margin-left: auto; flex-shrink: 0;
+    flex-shrink: 0;
     padding: 1px 5px;
     border: 1px solid var(--chip-meta-border);
     border-radius: var(--chip-border-radius, 4px);
@@ -3474,6 +3474,7 @@
   .mp-concert-tree-track.is-next .mp-concert-tree-flag {
     color: var(--accent-sub); border-color: var(--accent-sub);
   }
+  .mp-concert-tree-acts { flex-shrink: 0; }
   /* ADR-181: enqueue = a bare, larger plus (no circle), shared by the section
      headers and every row action column. */
   .section-enqueue-btn,

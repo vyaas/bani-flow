@@ -127,12 +127,13 @@ CLAIMS: dict[str, list[str]] = {
         "function mountPlayer", "function openPlayer", "function closePlayer",
         "function resolveMedia",
         # §5 — queue model + UI
-        "const MediaQueue", "shuffle(rand)", "removeWhere(pred)", "snapshot()", "function _renderQueueCmd", "mp-queue-cmd", "window.startMediaQueue", "window.registerQueueItem",
+        "const MediaQueue", "shuffle(rand)", "removeWhere(pred)", "snapshot()", "insertAfterCurrent(item)", "function _renderQueueCmd", "mp-queue-cmd", "window.startMediaQueue", "window.registerQueueItem",
         "function collectQueueItems", "function buildQueuePanel",
         "function _renderQueuePanel", "function _refreshQueuePanels",
         # §5 — ADR-215 parent-concert disclosure in the Playlist Editor
         "function _concertForQueueItem", "function _concertListingRows",
-        "function _buildConcertPerfChips",
+        "function _buildConcertPerfChips", "function _concertQueueItemFor",
+        "mp-concert-track-play", "mp-concert-track-add",
         "function _buildConcertListingTree", "function _buildConcertToggle",
         "_openConcertTrees", "mp-concert-toggle", "mp-concert-tree",
         # §5 — ADR-175 persistent Playlist Bar

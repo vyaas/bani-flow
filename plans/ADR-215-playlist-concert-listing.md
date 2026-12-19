@@ -26,9 +26,18 @@ Each track row renders the musician-panel chip vocabulary through one shared
 `_buildConcertPerfChips(perf)` builder (raga ◈ · composition ♩ or fallback
 recording-label chip · composer ♯), also used by `buildConcertBracket`, so a
 concert track reads identically in the panel and in the editor listing. The
-status flag ("Playing" / "Up next") uses the ADR-182 meta-badge tokens. The
-editor overrides the preface's `#hd-body` chip sizing so its chips keep the
-exact app chip geometry seen in the musician panel.
+status flag ("Playing" / "Up next") uses the ADR-182 meta-badge tokens.
+
+Each listing track row also carries the musician-panel action pair: **play**
+(`.mp-concert-track-play` → `MediaQueue.playContent`, starting that track
+immediately and appending it to the queue only if absent) and **+**
+(`.mp-concert-track-add` → `MediaQueue.insertAfterCurrent`, a queue mutation
+that splices the canonical concert item at `index + 1`, keeping the current
+item playing and its index fixed while dropping playlist/radio provenance).
+`_concertQueueItemFor(rec, track, sourceItem)` builds the canonical item with
+the full concert chapter list and next-track `end_seconds` boundary. The editor
+overrides the preface's `#hd-body` chip sizing so its chips keep the exact app
+chip geometry seen in the musician panel.
 
 Expansion state is kept in a module-level `_openConcertTrees` set keyed by
 recording + queued item identity, so live re-renders (`activeChapter` crossings,

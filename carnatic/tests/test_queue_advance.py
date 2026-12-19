@@ -47,6 +47,8 @@ SCENARIOS = [
     "boundary-derives-from-chapters-when-end-seconds-absent",
     # A last item that runs on publishes the sounding chapter for the row/bar.
     "continuing-item-publishes-active-chapter",
+    # Concert-listing +: insert after current without switching playback.
+    "insert-after-current-inserts-next-without-switching",
 ]
 
 
