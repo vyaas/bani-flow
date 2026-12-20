@@ -1,113 +1,21 @@
 // carnatic/render/templates/theme.js
 // ── Bani Flow Design Tokens ────────────────────────────────────────────────
-// Single source of truth for all visual properties.
-// Edit ONLY this file to change the theme.
-// Implements: Gruvbox Hard Dark (matches VS Code Gruvbox theme).
+// Geometry and typography tokens live here.
+// Colour tokens are compiled by carnatic/render/palettes.py and injected below
+// as PALETTES (ADR-216). THEME builds its colour tokens from the active palette
+// and can switch palettes live via THEME.applyPalette(id).
 //
-// SYNC REQUIRED: any change here must be mirrored in theme.py
-//
-// Implements ADR-028: Design Token Single Source of Truth.
-//
-// get(key)  → returns token value
-// set(key, value) → overrides token at runtime (for theme switching)
+// Implements ADR-028 (Design Token Single Source of Truth) and ADR-216.
+
+/* INJECT_PALETTES */
 
 const THEME = (() => {
-  // ── Level 0: Gruvbox Hard Dark primitive palette ─────────────────────────
-  // These are the raw palette values. Never reference these directly outside
-  // this file. Use semantic tokens (Level 1) instead.
-  const P = {
-    // Backgrounds (darkest → lightest)
-    bg_h:   '#1d2021',   // hard dark  — deepest bg (VS Code editor bg)
-    bg0:    '#282828',   // dark       — main bg
-    bg1:    '#3c3836',   // — sidebar, panel bg
-    bg2:    '#504945',   // — input bg, subtle separator
-    bg3:    '#665c54',   // — border, muted element
-    bg4:    '#7c6f64',   // — disabled, very muted
-
-    // Foregrounds (lightest → dimmest)
-    fg0:    '#f9f5d7',   // brightest fg (rarely used)
-    fg:     '#ebdbb2',   // main fg
-    fg1:    '#d5c4a1',   // slightly dimmed
-    fg2:    '#bdae93',   // dimmed
-    fg3:    '#a89984',   // muted / gray
-
-    // Accent colours (dark variants — used for nodes, highlights)
-    yellow: '#d79921',
-    orange: '#d65d0e',
-    red:    '#cc241d',
-    green:  '#98971a',
-    aqua:   '#689d6a',
-    blue:   '#458588',
-    purple: '#b16286',
-
-    // Accent colours (bright variants — used for selection, active state)
-    yellowBright: '#fabd2f',
-    orangeBright: '#fe8019',
-    redBright:    '#fb4934',
-    greenBright:  '#b8bb26',
-    aquaBright:   '#8ec07c',
-    blueBright:   '#83a598',
-    purpleBright: '#d3869b',
-
-    // Neutral
-    gray:   '#928374',
-  };
-
-  // ── Level 1: Semantic tokens ──────────────────────────────────────────────
-  // What a colour *means* in the UI. Map primitives to roles.
-  const S = {
-    // Backgrounds
-    bgDeep:       P.bg_h,    // deepest: graph canvas, editor area
-    bg:           P.bg0,     // main page background
-    bgPanel:      P.bg_h,    // sidebar, panel background
-    bgInput:      P.bg2,     // input fields, subtle inset
-    bgHover:      P.bg2,     // hover state background
-    bgActive:     P.bg3,     // active/pressed state
-
-    // Foregrounds
-    fg:           P.fg,      // primary text
-    fgSub:        P.fg1,     // secondary text (concert titles, etc.)
-    fgDim:        P.fg2,     // dimmed text (metadata)
-    fgMuted:      P.fg3,     // muted / placeholder text
-
-    // Borders & separators
-    border:       P.bg2,     // panel borders, separators
-    borderStrong: P.bg3,     // stronger border (node default border)
-    borderMuted:  P.bg1,     // very subtle separator
-
-    // Accent — general
-    accent:       P.yellow,  // primary accent (headings, active chips)
-    accentSub:    P.aqua,    // secondary accent (playing state, bani match)
-    accentLink:   P.blue,    // hyperlinks, wiki links
-    accentWarn:   P.orange,  // warnings, edge notes
-    accentDanger: P.red,     // close buttons, errors
-
-    // Accent — selection / active (brighter)
-    accentSelect: P.yellowBright,  // selected node border, active track
-    accentMatch:  P.blueBright,    // bani-match node border
-
-    // Node state borders
-    nodeDefault:   P.bg3,           // default node border
-    nodeHasTracks: P.aqua,          // node with recordings (green border)
-    nodeHovered:   P.yellow,        // hovered node
-    nodeSelected:  P.fg,            // selected node (bright fg)
-    nodeBaniMatch: P.blueBright,    // bani-match node
-
-    // Edge colours
-    edgeLine:      P.bg2,           // default edge line
-    edgeArrow:     P.bg3,           // default edge arrow
-    edgeHighlight: P.yellow,        // highlighted edge (bani filter)
-
-    // Text on graph canvas
-    labelColor:      P.fg,          // node label text
-    labelOutline:    P.bg_h,        // node label text outline / bg
+  // ── Geometry / typography tokens (palette-independent) ───────────────────
+  const G = {
     labelBgOpacity:  0.65,
-
-    // Opacity states
     opacityFaded: 0.12,             // faded elements during bani filter
     opacityEdge:  0,                // default edge opacity — invisible until node click
 
-    // ── Level 2: Typography ────────────────────────────────────────────────
     // VS Code uses proportional sans-serif for UI chrome,
     // monospace only for code/data content.
     fontUi:       "'Inter', 'Segoe UI', system-ui, sans-serif",
@@ -127,67 +35,91 @@ const THEME = (() => {
     rowHeight:    '28px',
     // ADR-180: uniform minimum gap between chips on a row's scroll line.
     chipGap:      '6px',
-    // ADR-182: meta badges (enumeration / help / recording-version chips).
-    // Dedicated tokens so a future theme can restyle the badge surface without
-    // touching the generic bg/fg scale. Bright fg is deliberate (high contrast).
-    chipMetaBg:     P.bg2,   // #504945 — neutral gray badge surface
-    chipMetaFg:     P.fg,    // #ebdbb2 — high-contrast badge text
-    chipMetaBorder: P.bg3,   // #665c54 — subtle chip frame
-
-    // ADR-045/177/189: the bare ⓘ info affordance — one containerless glyph
-    // shared by the floating help button, section help, and playlist info.
+    // ADR-045/177/189: the bare ⓘ info affordance — one containerless glyph.
     infoIconSize: '0.95rem',
-
-    // ADR-190: the search field — ONE shell for the grand track search and both
-    // panel searches, so they read as the same affordance at different reach.
-    searchFieldBg:     P.bg0,   // #282828 — raised field surface
-    searchFieldBorder: P.bg3,   // #665c54 — hairline frame
+    // ADR-190: shared search-field geometry.
     searchFieldRadius: '8px',
     searchFieldHeight: '32px',
-    searchFieldRing:   `color-mix(in srgb, ${P.yellow} 20%, transparent)`,
   };
 
-  // ── Level 2: Era colours (node fill colours) ──────────────────────────────
-  // These are the semantic era→colour mappings used by both Python (graph_builder)
-  // and JS (graph_view, raga_wheel). The Python side reads from theme.py;
-  // the JS side reads from THEME.era.
-  S.era = {
-    trinity:        P.yellow,
-    bridge:         P.orange,
-    golden_age:     P.blue,
-    disseminator:   P.aqua,
-    living_pillars: P.purple,
-    contemporary:   P.green,
-  };
+  // ── Colour tokens from a compiled palette ────────────────────────────────
+  function buildTokens(pal) {
+    const c = pal.chrome, v = pal.vocab;
+    return {
+      bgDeep:       c.canvas,        // deepest: graph canvas, editor area
+      bg:           c.bg,            // main page background
+      bgPanel:      c.panel,         // sidebar, panel background
+      bgInput:      c.input,         // input fields, subtle inset
+      bgHover:      c.hover,         // hover state background
+      bgActive:     c.active,        // active/pressed state
 
-  // ── Level 2: Swara colours (raga wheel decoding rings) ────────────────────
-  // ADR-126: hue = family (R/G/D/N walks gruvbox warm→cool); brightness = variant.
-  // All other wheel colours derive from these. THEME.cakra is retired.
-  S.swara = {
-    // Rishabha (red/orange family)
-    R1: P.red,            // #cc241d  śuddha
-    R2: P.orange,         // #d65d0e  catuśruti
-    R3: P.orangeBright,   // #fe8019  ṣaṭśruti
+      fg:           c.fg,            // primary text
+      fgSub:        c.fgSub,         // secondary text
+      fgDim:        c.fgDim,         // dimmed text (metadata)
+      fgMuted:      c.fgMuted,       // muted / placeholder text
+      canvasFg:     c.canvasFg,      // ink on the graph/wheel canvas
 
-    // Gandhara (yellow/green family)
-    G1: P.green,          // #98971a  śuddha
-    G2: P.greenBright,    // #b8bb26  sādhāraṇa
-    G3: P.yellowBright,   // #fabd2f  antara
+      border:       c.border,        // panel borders, separators
+      borderStrong: c.borderStrong,  // stronger border (node default border)
+      borderMuted:  c.borderMuted,   // very subtle separator
+      borderFaint:  c.borderFaint,   // faintest structural line
 
-    // Madhyama (centre disk only — two values)
-    M1: P.yellow,         // #d79921  śuddha (warm)  — right half
-    M2: P.aqua,           // #689d6a  prati  (cool)  — left half
+      accent:       v.accent,        // composition amber (same meaning everywhere)
+      accentSub:    v.accentSub,     // playing state / bani match
+      accentLink:   v.link,          // hyperlinks
+      accentWarn:   v.warn,          // warnings, edge notes
+      accentDanger: v.danger,        // close buttons, errors
+      accentSelect: v.accentSelect,  // selected node border, active track
+      accentMatch:  v.raga,          // raga chip / bani-match colour
 
-    // Dhaivata (aqua/blue family)
-    D1: P.aquaBright,     // #8ec07c  śuddha
-    D2: P.blue,           // #458588  catuśruti
-    D3: P.blueBright,     // #83a598  ṣaṭśruti
+      nodeDefault:   v.nodeBorder,
+      nodeHasTracks: v.accentSub,
+      nodeHovered:   v.accent,
+      nodeSelected:  c.fg,
+      nodeBaniMatch: v.raga,
 
-    // Nishada (purple family)
-    N1: P.purple,         // #b16286  śuddha
-    N2: P.purpleBright,   // #d3869b  kaiśika
-    N3: P.fg2,            // #bdae93  kākalī (warm-pale — subject to first-render review)
-  };
+      edgeLine:      v.edge,
+      edgeArrow:     c.borderStrong,
+      edgeHighlight: v.accent,
+
+      labelColor:      c.canvasFg,
+      labelOutline:    c.canvas,
+
+      lecdem:          v.lecdem,
+      lecdemBg:        v.lecdemBg,
+      lecdemText:      v.lecdemText,
+      lecdemGlyph:     v.lecdemGlyph,
+      lecdemHoverBg:   v.lecdemHoverBg,
+      herBg:           v.herBg,
+      herAccent:       v.herAccent,
+      herText:         v.herText,
+
+      onSelect:        v.onSelect,
+      onComp:          v.onComp,
+      onRaga:          v.onRaga,
+      onDanger:        v.onDanger,
+
+      chipMetaBg:     c.chipMetaBg,
+      chipMetaFg:     c.chipMetaFg,
+      chipMetaBorder: c.chipMetaBorder,
+
+      searchFieldBg:     c.searchBg,
+      searchFieldBorder: c.borderStrong,
+      searchFieldRing:   `color-mix(in srgb, ${v.accent} 20%, transparent)`,
+
+      era:  Object.assign({}, v.era),
+      swara: Object.assign({}, v.swara),
+
+      _paletteId: pal.id,
+      _isDark: pal.isDark,
+    };
+  }
+
+  // ── Initial palette (head bootstrap already set data-palette) ────────────
+  const initialId = (document.documentElement.dataset.palette || PALETTES.default);
+  const initialPal = PALETTES.palettes[initialId] || PALETTES.palettes[PALETTES.default];
+  document.documentElement.dataset.palette = initialPal.id;
+  const tokens = Object.assign({}, G, buildTokens(initialPal));
 
   // ── ADR-054: era tint helpers ─────────────────────────────────────────────
   // hexToRgba('#rrggbb', alpha) → 'rgba(r,g,b,alpha)'
@@ -200,31 +132,89 @@ const THEME = (() => {
   }
 
   // eraTintCss(eraId) → { bg: '...', border: '...' }
-  // bg  = era colour at 13% opacity (translucent fill)
-  // border = era colour (solid, for left-bar or chip border)
-  // Falls back to neutral tokens for unknown era ids.
+  // Uses the live CSS variables so inline chip tints repaint on palette switch.
   function eraTintCss(eraId) {
-    const col = S.era[eraId] || S.borderStrong;
+    if (eraId && tokens.era[eraId]) {
+      return {
+        bg:     `color-mix(in srgb, var(--era-${eraId}) 13%, transparent)`,
+        border: `var(--era-${eraId})`,
+      };
+    }
     return {
-      bg:     hexToRgba(col, 0.13),
-      border: col,
+      bg:     hexToRgba(tokens.borderStrong, 0.13),
+      border: tokens.borderStrong,
     };
   }
 
-  // ── get / set API ─────────────────────────────────────────────────────────
-  const tokens = { ...S, _primitives: P };
+  // ── WCAG helpers for inks on fills (ADR-216 D5.6) ─────────────────────────
+  function _lum(hex) {
+    const h = hex.replace('#', '');
+    const v = [0, 2, 4].map(i => parseInt(h.substring(i, i + 2), 16) / 255);
+    const lin = u => u <= 0.04045 ? u / 12.92 : Math.pow((u + 0.055) / 1.055, 2.4);
+    return 0.2126 * lin(v[0]) + 0.7152 * lin(v[1]) + 0.0722 * lin(v[2]);
+  }
+  function contrast(a, b) {
+    const la = _lum(a), lb = _lum(b);
+    return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+  }
+  // inkOn(fill) → whichever of panel ink / fg has the higher contrast with fill.
+  function inkOn(fill) {
+    return contrast(fill, tokens.bgPanel) >= contrast(fill, tokens.fg)
+      ? tokens.bgPanel : tokens.fg;
+  }
 
-  return {
-    ...tokens,
+  // ── Live palette switching (ADR-216 D9) ───────────────────────────────────
+  function applyPalette(id, opts) {
+    opts = opts || {};
+    let pal = PALETTES.palettes[id];
+    if (!pal || !pal.offered) {
+      id = PALETTES.default;
+      pal = PALETTES.palettes[id];
+    }
+    const built = buildTokens(pal);
+    Object.keys(built).forEach(function (k) {
+      if (k === 'era' || k === 'swara') {
+        if (!tokens[k]) tokens[k] = {};
+        Object.keys(built[k]).forEach(function (kk) { tokens[k][kk] = built[k][kk]; });
+      } else {
+        tokens[k] = built[k];
+      }
+    });
+    document.documentElement.dataset.palette = id;
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', pal.chrome.canvas);
+    if (opts.persist !== false) {
+      try { localStorage.setItem('bani.palette', id); } catch (e) { /* storage unavailable */ }
+    }
+    if (opts.announce !== false) {
+      try {
+        window.dispatchEvent(new CustomEvent('bani:palette', {
+          detail: { id: id, palette: pal, preview: !!opts.preview },
+        }));
+      } catch (e) { /* CustomEvent unavailable */ }
+    }
+    return id;
+  }
+
+  function paletteList() {
+    return Object.keys(PALETTES.palettes).map(function (id) {
+      return PALETTES.palettes[id];
+    });
+  }
+
+  // ── get / set API ─────────────────────────────────────────────────────────
+  const api = {
     get(key)        { return tokens[key]; },
     set(key, value) { tokens[key] = value; },
     // ADR-126: cakra ring is retired as a colour surface — always returns bgPanel.
-    // Retained as a shim so future ADRs can re-introduce cakra-level encoding.
     getCakraColor(_n) { return tokens.bgPanel; },
     hexToRgba,
     eraTintCss,
-    // Convenience: dump all tokens as CSS custom properties string
-    // (used by the render pipeline to inject into :root {})
+    inkOn,
+    applyPalette,
+    palettes: paletteList,
+    currentPalette() { return tokens._paletteId; },
+    // Convenience: dump all tokens as CSS custom properties string.
     toCSSVars() {
       const map = {
         '--bg-deep':       tokens.bgDeep,
@@ -237,8 +227,11 @@ const THEME = (() => {
         '--fg-sub':        tokens.fgSub,
         '--fg-dim':        tokens.fgDim,
         '--fg-muted':      tokens.fgMuted,
+        '--canvas-fg':     tokens.canvasFg,
         '--border':        tokens.border,
         '--border-strong': tokens.borderStrong,
+        '--border-muted':  tokens.borderMuted,
+        '--border-faint':  tokens.borderFaint,
         '--accent':        tokens.accent,
         '--accent-sub':    tokens.accentSub,
         '--accent-link':   tokens.accentLink,
@@ -256,7 +249,6 @@ const THEME = (() => {
         '--chip-meta-fg':     tokens.chipMetaFg,
         '--chip-meta-border': tokens.chipMetaBorder,
         '--info-icon-size':   tokens.infoIconSize,
-        // ADR-190: shared search-field geometry + surfaces
         '--search-bg':        tokens.searchFieldBg,
         '--search-border':    tokens.searchFieldBorder,
         '--search-radius':    tokens.searchFieldRadius,
@@ -268,4 +260,19 @@ const THEME = (() => {
         .join('\n');
     }
   };
+  // Expose every token as a live getter/setter on THEME.
+  Object.keys(tokens).forEach(function (k) {
+    Object.defineProperty(api, k, {
+      get() { return tokens[k]; },
+      set(v) { tokens[k] = v; },
+      enumerable: true,
+      configurable: true,
+    });
+  });
+
+  // Make sure the meta theme-colour matches the restored palette.
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', initialPal.chrome.canvas);
+
+  return api;
 })();

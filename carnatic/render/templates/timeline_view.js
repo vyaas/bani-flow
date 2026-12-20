@@ -361,3 +361,10 @@ cy.on('pan zoom', () => {
   if (currentLayout === 'timeline') drawRuler();
 });
 
+// ADR-216: repaint era bands/labels when the palette changes.
+if (typeof window.addEventListener === 'function') {
+  window.addEventListener('bani:palette', function () {
+    if (currentLayout === 'timeline' && typeof drawRuler === 'function') drawRuler();
+  });
+}
+

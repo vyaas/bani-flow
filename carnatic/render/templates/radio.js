@@ -994,6 +994,15 @@
   }
   initChrome();
 
+  // ADR-216: refresh facet chip colours and the needle when the palette changes.
+  if (typeof window.addEventListener === 'function') {
+    window.addEventListener('bani:palette', function () {
+      renderStrip();
+      if (typeof window.updateRadioNeedle === 'function') window.updateRadioNeedle();
+      if (typeof window.updateRadioHalo === 'function') window.updateRadioHalo();
+    });
+  }
+
   Radio._roundSeed = roundSeed;
   window.Radio = Radio;
 })();

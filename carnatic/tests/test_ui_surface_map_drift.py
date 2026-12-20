@@ -53,6 +53,8 @@ CLAIMS: dict[str, list[str]] = {
         # §5 — ADR-206 radio chrome (strip in the bay, mobile tab + sheet)
         'id="radio-strip"', 'id="radio-toggle"', 'id="radio-sheet"', 'id="tab-radio"',
         'radio-march-ring',
+        # §6.3 — ADR-216 palette picker mounts + mobile sheet
+        'id="palette-appearance"', 'id="palette-sheet"', 'id="palette-sheet-scrim"',
     ],
     "bani_flow.js": [
         # §1
@@ -212,6 +214,11 @@ CLAIMS: dict[str, list[str]] = {
         # §6.5 — unified panel content filter (ADR-178)
         "function applyPanelContentFilter", "CONTENT_FILTER_ZONES",
     ],
+    "palette_picker.js": [
+        # §6.3 — ADR-216 palette picker component
+        "window.PalettePicker", "applyPalette", "palette-btn",
+        "palette-sheet", "palette-appearance", "bani:palette",
+    ],
     "mobile.js": [
         # §6.4 — drawer state machine
         "function setPanelState", "function peekBottomSheet",
@@ -224,6 +231,8 @@ CLAIMS: dict[str, list[str]] = {
 PY_CLAIMS: dict[str, list[str]] = {
     # §6.3 — theme single source of truth (ADR-028)
     "theme.py": ["TOKENS", "def css_vars"],
+    # §6.3 — ADR-216 palette compiler + audit
+    "palettes.py": ["def resolve", "def chrome", "def fit_ramp", "def compile_all", "def audit", "def validate_palettes"],
     # §3 — canvas styling lives in Python
     "graph_builder.py": ["ERA_COLORS", "NODE_SIZES"],
     # §6.1 — load-order contract owner

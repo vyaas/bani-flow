@@ -1464,6 +1464,10 @@ def cmd_validate(g: CarnaticGraph, _args: list[str]) -> int:
             f"{missing_melas} (ADR-122)"
         )
 
+    # ── ADR-216: palette audit (offered palettes must pass the render gate) ──
+    from carnatic.render.palettes import validate_palettes
+    errors.extend(f"Palette audit: {err}" for err in validate_palettes())
+
     # ── report ─────────────────────────────────────────────────────────────────
     checks = [
         "All musician_ids in recordings exist in graph",
@@ -1478,6 +1482,7 @@ def cmd_validate(g: CarnaticGraph, _args: list[str]) -> int:
         "All youtube lecdem entries have valid kind, subjects, and resolvable ids (ADR-077)",
         "All empty-panel tutorial ids, demo rows, and notes validate (ADR-091, ADR-102)",
         "All 72 melakarta present with correct katapayadi tuples (ADR-122)",
+        "All offered colour palettes pass the contrast/distinctness audit (ADR-216)",
     ]
 
     if not errors:

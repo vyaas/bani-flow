@@ -159,21 +159,13 @@ const _cyElements = elements.filter(function (el) {
 }).concat(_transitiveEdges);
 
 // ── Cytoscape init ────────────────────────────────────────────────────────────
-const cy = cytoscape({
-  container: document.getElementById('cy'),
-  elements:  _cyElements,
-  minZoom: 0.1,
-  maxZoom: (() => {
-    // Scale with the smaller viewport dimension so deep zooms don't leave the
-    // user unable to reach an empty graph area to pinch/scroll out from.
-    const minDim = Math.min(window.innerWidth, window.innerHeight);
-    return Math.min(5.0, Math.max(2.0, minDim / 150));
-  })(),
-  style: [
+// ── ADR-216: Cytoscape stylesheet is rebuilt on palette switches ──────────
+function buildCyStyle() {
+  return [
     {
       selector: 'node',
       style: {
-        'background-color':   'data(color)',
+        'background-color':   function (ele) { return THEME.era[ele.data('era')] || THEME.nodeDefault; },
         // ADR-172: geometry no longer encodes instrument — every musician node
         // is a circle in its era colour, with the instrument glyph overlaid
         // centred. The glyph arrives pre-normalised into a square 24x24 canvas
@@ -221,11 +213,11 @@ const cy = cytoscape({
       style: { 'border-color': THEME.nodeBaniMatch, 'border-width': '3.5px' }
     },
     // ADR-114: Hindustani musician nodes get a cool-colour (slate-blue) border
-    // Note: Cytoscape does not support CSS var() in style maps — use literal value.
+    // ADR-216: colour comes from THEME so palette switches restyle live.
     {
       selector: 'node[is_hindustani = 1]',
       style: {
-        'border-color': '#8fb4d8',
+        'border-color': THEME.herAccent,
         'border-width': '3px',
         'border-style': 'dashed',
       }
@@ -285,7 +277,20 @@ const cy = cytoscape({
         'text-opacity': 1.0,
       }
     },
-  ],
+  ];
+}
+
+const cy = cytoscape({
+  container: document.getElementById('cy'),
+  elements:  _cyElements,
+  minZoom: 0.1,
+  maxZoom: (() => {
+    // Scale with the smaller viewport dimension so deep zooms don't leave the
+    // user unable to reach an empty graph area to pinch/scroll out from.
+    const minDim = Math.min(window.innerWidth, window.innerHeight);
+    return Math.min(5.0, Math.max(2.0, minDim / 150));
+  })(),
+  style: buildCyStyle(),
   layout: {
     name: 'cose', animate: true, animationDuration: 800,
     randomize: true, componentSpacing: 80,
@@ -295,6 +300,13 @@ const cy = cytoscape({
     initialTemp: 200, coolingFactor: 0.95, minTemp: 1.0,
   },
 });
+
+// ADR-216 D9: restyle the canvas when the palette changes.
+if (typeof window.addEventListener === 'function') {
+  window.addEventListener('bani:palette', function () {
+    if (typeof cy !== 'undefined' && cy) cy.style(buildCyStyle()).update();
+  });
+}
 
 cy.ready(() => {
   cy.nodes().forEach(n => {
@@ -706,7 +718,7 @@ function _buildOverlayChip(node) {
   // ADR-114: visually distinguish Hindustani musician chips with cool-colour border
   if (d.is_hindustani) {
     chip.classList.add('hindustani-musician');
-    chip.style.setProperty('--chip-era-border', 'var(--her-chip-accent, #8fb4d8)');
+    chip.style.setProperty('--chip-era-border', 'var(--her-chip-accent)');
   }
   if (d.instrument) chip.appendChild(makeInstrBadge(d.instrument, 13, { composer: !!d.is_composer }));
   chip.appendChild(document.createTextNode(d.label));
@@ -1074,7 +1086,7 @@ function _makeLineageChip(d) {
   chip.style.setProperty('--chip-era-border', tint.border);
   if (d.is_hindustani) {
     chip.classList.add('hindustani-musician');
-    chip.style.setProperty('--chip-era-border', 'var(--her-chip-accent, #8fb4d8)');
+    chip.style.setProperty('--chip-era-border', 'var(--her-chip-accent)');
   }
   // Dim if not content-bearing (no recordings / lecdems)
   var isContentBearing = window._contentBearingIds && window._contentBearingIds.has(d.id);
@@ -1233,7 +1245,7 @@ function selectNode(node, { fromHistory = false, revealPanel = true } = {}) {
   // ADR-114: cool-colour border on panel chip for Hindustani musicians
   if (d.is_hindustani) {
     nameChip.classList.add('hindustani-musician');
-    nameChip.style.setProperty('--chip-era-border', 'var(--her-chip-accent, #8fb4d8)');
+    nameChip.style.setProperty('--chip-era-border', 'var(--her-chip-accent)');
   }
   if (d.instrument) nameChip.appendChild(makeInstrBadge(d.instrument, 13, { composer: !!d.is_composer }));
   nameChip.appendChild(document.createTextNode(d.label));
@@ -1538,7 +1550,7 @@ cy.on('tap', 'edge', evt => {
   _transitPop.id = 'transit-edge-popover';
   _transitPop.style.cssText = [
     'display:none', 'position:fixed', 'z-index:9999',
-    'background:var(--bg-panel,#1e1e1e)', 'border:1px solid var(--border-strong,#444)',
+    'background:var(--bg-panel)', 'border:1px solid var(--border-strong)',
     'border-radius:6px', 'padding:0.5rem 0.75rem', 'max-width:260px',
     'box-shadow:0 4px 12px rgba(0,0,0,0.4)', 'font-size:0.8rem',
   ].join(';');
@@ -1556,7 +1568,7 @@ cy.on('tap', 'edge', evt => {
     _transitPop.innerHTML = '';
 
     const hdr = document.createElement('div');
-    hdr.style.cssText = 'font-size:0.7rem;color:var(--fg-sub,#888);margin-bottom:0.35rem;';
+    hdr.style.cssText = 'font-size:0.7rem;color:var(--fg-sub);margin-bottom:0.35rem;';
     hdr.textContent = 'Transmitted via';
     _transitPop.appendChild(hdr);
 

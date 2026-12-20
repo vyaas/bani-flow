@@ -12,8 +12,9 @@
 <meta name="twitter:card"       content="summary_large_image">
 <link rel="icon" type="image/svg+xml" href="INJECT_FAVICON_SVG">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#1d2021">
+<meta name="theme-color" content="INJECT_THEME_COLOR">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/cytoscape/3.28.1/cytoscape.min.js"></script>
+<script>INJECT_PALETTE_BOOTSTRAP</script>
 <style>
   /* INJECT_CSS_VARS */
 
@@ -33,9 +34,9 @@
     --frame-border-width:     2px;
     --frame-radius:           8px;
     /* ADR-063: uniform first-class chip appearance */
-    --chip-raga-border:       var(--accent-match, #6ec6a8);   /* teal/green accent */
+    --chip-raga-border:       var(--accent-match);   /* teal/green accent */
     --chip-raga-bg:           color-mix(in srgb, var(--chip-raga-border) 12%, transparent);
-    --chip-comp-border:       var(--accent, #d79921);          /* warm amber/gold — distinct from raga teal */
+    --chip-comp-border:       var(--accent);          /* warm amber/gold — distinct from raga teal */
     --chip-comp-bg:           color-mix(in srgb, var(--chip-comp-border) 10%, transparent);
     --chip-border-radius:     4px;   /* was 10px pill for comp, 3px for musician; unified */
     --chip-border-width:      1px;
@@ -46,18 +47,20 @@
     --hier-indent-step:       14px;        /* one indent level (desktop) */
     /* ADR-128 D7: panel widths derived from data (longest comp title + raga name) */
     /* INJECT_PANEL_WIDTH_VARS */
-    /* ADR-079: lecdem chip palette */
-    --lecdem-bg:       #2a2233;
-    --lecdem-border:   #6f5a8a;
-    --lecdem-text:     #e8def3;
-    --lecdem-glyph:    #c9b6e0;
-    --lecdem-hover-bg: #352a40;
+    /* ADR-079: lecdem chip palette — supplied by the active palette block */
     /* YouTube/recording label chip — neutral, legible, distinct from colored chips */
-    --yt-label-bg:     color-mix(in srgb, var(--border-strong, #555) 10%, transparent);
+    --yt-label-bg:     color-mix(in srgb, var(--border-strong) 10%, transparent);
     /* ADR-116: entry form label column width — single knob for all forms */
     --ef-label-width:  120px;
-    --yt-label-border: var(--border-strong, #666);
-    --yt-label-text:   var(--fg-sub, #bbb);
+    --yt-label-border: var(--border-strong);
+    --yt-label-text:   var(--fg-sub);
+    /* Static surfaces/inks that deliberately do not follow the palette */
+    --video-bg:        #000;
+    --overlay-border:  rgba(255, 255, 255, 0.12);
+    --border-subtle:   rgba(255, 255, 255, 0.06);
+    --bg-card:         rgba(255, 255, 255, 0.04);
+    --chrome-video-ink:     rgba(255, 255, 255, 0.55);
+    --chrome-video-ink-dim: rgba(255, 255, 255, 0.35);
   }
 
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -89,7 +92,7 @@
     background: transparent;
     border-color: transparent;
     color: var(--fg-dim);
-    text-shadow: 0 1px 3px var(--bg-deep, #0d0d0d);
+    text-shadow: 0 1px 3px var(--bg-deep);
     transition: color 0.15s, background 0.15s, border-color 0.15s;
   }
   #view-selector-float .view-btn:hover {
@@ -118,7 +121,7 @@
     position: fixed; bottom: 14px; z-index: 72;
     transition: color 0.15s, background 0.15s, border-color 0.15s;
     pointer-events: auto;
-    text-shadow: 0 1px 3px var(--bg-deep, #0d0d0d); /* legible over canvas */
+    text-shadow: 0 1px 3px var(--bg-deep); /* legible over canvas */
   }
   #left-panel-toggle  { left: 14px; }
   #right-panel-toggle { right: 14px; }
@@ -147,7 +150,7 @@
     z-index: 72;
     transition: color 0.15s, border-color 0.15s, background 0.15s, opacity 0.15s;
     pointer-events: auto;
-    text-shadow: 0 1px 3px var(--bg-deep, #0d0d0d);
+    text-shadow: 0 1px 3px var(--bg-deep);
   }
   #bundle-download-btn:hover:not(:disabled) {
     color: var(--fg); border-color: var(--border-strong);
@@ -251,7 +254,7 @@
     color: var(--fg-dim); white-space: nowrap; flex-shrink: 0; cursor: pointer; }
   .radio-tune {
     flex-shrink: 0; padding: 4px 12px; border-radius: 10px; cursor: pointer;
-    font-size: 0.72rem; font-weight: 600; color: var(--bg-deep);
+    font-size: 0.72rem; font-weight: 600; color: var(--on-comp);
     background: var(--accent); border: 1px solid var(--accent);
   }
   .radio-tune:disabled { opacity: 0.35; cursor: default; }
@@ -1069,7 +1072,7 @@
   .tree-misc-leaf {
     padding-top: 8px !important;
     padding-bottom: 8px !important;
-    border-bottom: 1px solid var(--border-subtle, rgba(255,255,255,0.06));
+    border-bottom: 1px solid var(--border-subtle);
   }
   .tree-misc-leaf:last-child { border-bottom: none; }
   .tree-misc-leaf .trail-row2 {
@@ -1269,7 +1272,7 @@
     transition: background 0.12s, color 0.12s;
   }
   .mp-artist-chip:hover {
-    background: rgba(211,134,155,0.12);
+    background: color-mix(in srgb, var(--swara-N2) 12%, transparent);
     color: var(--fg);
     border-color: var(--fg-sub);
   }
@@ -1412,7 +1415,7 @@
 
   /* 16:9 iframe wrapper */
   .mp-video-wrap {
-    position: relative; width: 100%; padding-top: 56.25%; background: #000;
+    position: relative; width: 100%; padding-top: 56.25%; background: var(--video-bg);
   }
   .mp-iframe {
     position: absolute; top: 0; left: 0;
@@ -1423,7 +1426,7 @@
   .mp-video-wrap.mp-has-plyr { padding-top: 0; height: auto; }
   .mp-video-wrap.mp-has-plyr .plyr {
     width: 100%;
-    --plyr-color-main: var(--accent, #fabd2f);
+    --plyr-color-main: var(--accent);
     --plyr-font-family: inherit;
   }
   /* ADR-209: Plyr controls overlay the whole frame. Play + current-time +
@@ -1562,9 +1565,9 @@
   .mp-video-wrap.mp-has-plyr .plyr .mp-seek-overlay {
     position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
     z-index: 2; pointer-events: none;
-    background: color-mix(in srgb, var(--accent, #fabd2f) 16%, rgba(0, 0, 0, 0.62));
-    color: var(--accent, #fabd2f);
-    border: 1px solid var(--accent, #fabd2f); border-radius: 999px;
+    background: color-mix(in srgb, var(--accent) 16%, rgba(0, 0, 0, 0.62));
+    color: var(--accent);
+    border: 1px solid var(--accent); border-radius: 999px;
     padding: 6px 16px; font-size: 0.95rem; font-weight: 600;
     letter-spacing: 0.02em; white-space: nowrap;
     opacity: 0; transition: opacity 0.18s, left 0.1s, right 0.1s;
@@ -1592,10 +1595,10 @@
     right: 5px; bottom: 2px;
     width: 3px; height: 3px;
     border-radius: 50%;
-    background: rgba(255,255,255,0.55);
+    background: var(--chrome-video-ink);
     box-shadow:
-      -5px  0    0 rgba(255,255,255,0.35),
-       0   -5px  0 rgba(255,255,255,0.35);
+      -5px  0    0 var(--chrome-video-ink-dim),
+       0   -5px  0 var(--chrome-video-ink-dim);
   }
 
   /* ── ADR-131 R3 / ADR-160: Sruti player affordances ─────────────────────
@@ -1643,7 +1646,7 @@
     font-size: 13px; font-weight: 500;
   }
   #timeline-ruler .tick-label.century {
-    fill: var(--accent, #d79921); font-size: 16px; font-weight: 600;
+    fill: var(--accent); font-size: 16px; font-weight: 600;
   }
   #timeline-ruler .tick-click-target {
     fill: transparent; cursor: pointer;
@@ -1873,9 +1876,9 @@
   }
   .wdp-chip:hover { opacity: 0.80; }
   .wdp-chip.wdp-raga { border-color: var(--chip-raga-border); color: var(--chip-raga-border); background: var(--chip-raga-bg); }
-  .wdp-chip.wdp-raga.wdp-selected { background: var(--chip-raga-border); color: var(--bg-deep); font-weight: 600; border-left: 3px solid var(--accent-select, #ffb347); }
+  .wdp-chip.wdp-raga.wdp-selected { background: var(--chip-raga-border); color: var(--on-raga); font-weight: 600; border-left: 3px solid var(--accent-select); }
   .wdp-chip.wdp-comp { border-color: var(--chip-comp-border); color: var(--chip-comp-border); background: var(--chip-comp-bg); }
-  .wdp-chip.wdp-comp.wdp-active { background: var(--chip-comp-border); color: var(--bg-deep); font-weight: 600; border-left: 3px solid var(--accent-select); }
+  .wdp-chip.wdp-comp.wdp-active { background: var(--chip-comp-border); color: var(--on-comp); font-weight: 600; border-left: 3px solid var(--accent-select); }
   .wdp-chip-count { margin-left: auto; font-size: 0.66rem; opacity: 0.65; flex-shrink: 0; padding-left: 4px; }
 
   /* ── ADR-193: composition ⇄ composer pair rows ───────────────────────────────
@@ -2092,10 +2095,10 @@
     display: inline-flex; align-items: center; gap: 4px;
     margin: 2px 0 8px; padding: 4px 10px;
     font-family: inherit; font-size: 0.72rem; cursor: pointer;
-    color: var(--bg); background: var(--accent);
+    color: var(--on-comp); background: var(--accent);
     border: none; border-radius: 12px; white-space: nowrap;
   }
-  .trail-play-all:hover { background: var(--accent-sub, var(--accent)); }
+  .trail-play-all:hover { background: var(--accent-sub); }
   .trail-list li {
     padding: 5px 0;
     font-size: 0.74rem; color: var(--fg-dim);
@@ -2709,7 +2712,7 @@
     display: inline-flex; align-items: center;
     padding: 1px 6px;
     background: transparent;
-    border: 1px solid var(--border-strong, #555);
+    border: 1px solid var(--border-strong);
     border-radius: var(--chip-border-radius, 4px);
     color: var(--fg-muted);
     font-size: 0.68rem;
@@ -2726,8 +2729,8 @@
   /* ── ADR-137: Lineage floating popup ─────────────────────────────────────── */
   .lineage-popup {
     position: fixed; z-index: 9998;
-    background: var(--bg-panel, #1e1e1e);
-    border: 1px solid var(--border-strong, #444);
+    background: var(--bg-panel);
+    border: 1px solid var(--border-strong);
     border-radius: 6px;
     padding: 6px 10px 8px;
     max-width: 280px;
@@ -2738,7 +2741,7 @@
   .lineage-pop-hdr {
     font-size: 0.60rem;
     font-weight: 700;
-    color: var(--fg-sub, #888);
+    color: var(--fg-sub);
     text-transform: uppercase;
     letter-spacing: 0.05em;
     margin-bottom: 3px;
@@ -2747,19 +2750,19 @@
   .lineage-pop-hdr:first-child { margin-top: 0; }
   .lineage-pop-sep {
     border: none;
-    border-top: 1px solid var(--border, #333);
+    border-top: 1px solid var(--border);
     margin: 5px 0;
   }
 
   /* ── ADR-113: Hindustani Equivalent Raga (HER) chip ──────────────────────
-     Cool slate-blue background; WCAG AA (#fff on #5a7da3 ≈ 4.7:1 ✓).      */
+     Cool slate-blue background; ink is chosen from the palette for contrast. */
   .her-chip {
     display: inline-flex; align-items: center; gap: 3px;
     padding: var(--chip-padding-primary);
-    border: var(--chip-border-width, 1px) solid var(--her-chip-accent, #8fb4d8);
+    border: var(--chip-border-width, 1px) solid var(--her-chip-accent);
     border-radius: var(--chip-border-radius, 4px);
-    background: var(--her-chip-bg, #5a7da3);
-    color: var(--her-chip-text, #ffffff);
+    background: var(--her-chip-bg);
+    color: var(--her-chip-text);
     font-size: var(--chip-size-primary);
     font-weight: bold;
     cursor: pointer;
@@ -2770,7 +2773,7 @@
   }
   .her-chip:hover {
     filter: brightness(1.15);
-    outline: 1px solid var(--her-chip-accent, #8fb4d8);
+    outline: 1px solid var(--her-chip-accent);
     outline-offset: 1px;
   }
   .her-chip:active, .her-chip.chip-tapped { filter: brightness(1.35); }
@@ -2785,10 +2788,10 @@
   #bani-her-prefix {
     display: inline-flex; align-items: center;
     padding: 1px 6px;
-    border: 1px solid var(--her-chip-accent, #8fb4d8);
+    border: 1px solid var(--her-chip-accent);
     border-radius: var(--chip-border-radius, 4px);
-    background: var(--her-chip-bg, #5a7da3);
-    color: var(--her-chip-text, #ffffff);
+    background: var(--her-chip-bg);
+    color: var(--her-chip-text);
     font-size: var(--chip-size-secondary);
     font-weight: bold;
     margin-right: 4px;
@@ -2797,7 +2800,7 @@
 
   /* HER row label text */
   .her-label {
-    color: var(--her-chip-accent, #8fb4d8);
+    color: var(--her-chip-accent);
     font-size: 0.68rem;
   }
 
@@ -3129,7 +3132,7 @@
   .seg-timeline-btn:hover { background: var(--bg-hover, var(--accent-soft)); }
   .seg-ts {
     font-variant-numeric: tabular-nums;
-    color: var(--accent, #7a9);
+    color: var(--accent);
     font-weight: 600;
     white-space: nowrap;
   }
@@ -3214,7 +3217,7 @@
   .trail-list li.playing .rec-play-btn,
   .rec-play-btn.playing {
     background: var(--accent);
-    color: var(--bg-deep);
+    color: var(--on-comp);
     font-size: 0;
   }
   li.rec-legacy.playing .rec-play-btn::before,
@@ -3240,7 +3243,7 @@
   }
   .comp-chip.chip-tapped,
   .comp-chip:active {
-    background: rgba(131, 165, 152, 0.18);
+    background: color-mix(in srgb, var(--accent-match) 18%, transparent);
     color: var(--fg);
     border-color: var(--fg-sub);
   }
@@ -4293,7 +4296,7 @@
     transform: translateX(-50%);
     background: rgba(0, 0, 0, 0.72);
     color: var(--accent);
-    border: 1px solid rgba(255,255,255,0.12);
+    border: 1px solid var(--overlay-border);
     border-radius: 20px;
     padding: 6px 16px;
     font-size: 0.75rem;
@@ -4407,7 +4410,7 @@
   #wheel-detail-panel::-webkit-scrollbar-thumb,
   #wheel-comp-panel::-webkit-scrollbar-thumb,
   #wheel-rec-panel::-webkit-scrollbar-thumb {
-    background: var(--bg-active);   /* #665c54 — gruvbox bg3 */
+    background: var(--bg-active);
     border-radius: 3px;
     border: 1px solid var(--bg-panel);
   }
@@ -4422,7 +4425,7 @@
   #wheel-detail-panel::-webkit-scrollbar-thumb:hover,
   #wheel-comp-panel::-webkit-scrollbar-thumb:hover,
   #wheel-rec-panel::-webkit-scrollbar-thumb:hover {
-    background: var(--fg-muted);    /* #a89984 — gruvbox fg3, visible on hover */
+    background: var(--fg-muted);
   }
 
   /* Shared dropdown rows — the entry forms' searchable pickers still use these. */
@@ -4557,7 +4560,7 @@
     padding: 0; width: 26px; height: 26px; line-height: 26px; text-align: center;
     border-radius: 4px; flex-shrink: 0;
   }
-  .ew-close:hover { background: var(--accent-danger); color: #fff; border-color: var(--accent-danger); }
+  .ew-close:hover { background: var(--accent-danger); color: var(--on-danger); border-color: var(--accent-danger); }
   .ew-body {
     flex: 1; overflow-y: auto; padding: 12px 14px;
     min-height: 0;
@@ -4660,7 +4663,7 @@
     padding: 2px 7px; border-radius: 3px;
     font-family: inherit;
   }
-  .ef-repeat-remove:hover { background: var(--accent-danger); color: #fff; border-color: var(--accent-danger); }
+  .ef-repeat-remove:hover { background: var(--accent-danger); color: var(--on-danger); border-color: var(--accent-danger); }
   .ef-add-btn {
     background: none; border: 1px dashed var(--border-strong);
     color: var(--fg-dim); font-size: 0.72rem; padding: 4px 10px;
@@ -4948,7 +4951,7 @@
   }
   .seg-btn:last-child { border-right: none; }
   .seg-btn.active {
-    background: var(--accent); color: var(--bg);
+    background: var(--accent); color: var(--on-comp);
   }
   .seg-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
@@ -4960,7 +4963,7 @@
     border-radius: 12px; cursor: pointer; transition: background 0.1s, color 0.1s;
   }
   .tradition-chip.active {
-    background: var(--accent); color: var(--bg);
+    background: var(--accent); color: var(--on-comp);
     border-color: var(--accent);
   }
 
@@ -5645,7 +5648,7 @@
     /* Touch-active feedback: comp chip */
     .comp-chip:active,
     .comp-chip.chip-tapped {
-      background: rgba(131, 165, 152, 0.15);
+      background: color-mix(in srgb, var(--accent-match) 15%, transparent);
       color: var(--fg);
       border-color: var(--fg-sub);
     }
@@ -5759,7 +5762,7 @@
     gap: 0;
     padding: 6px 8px;
     border-radius: 6px;
-    background: var(--bg-card, rgba(255,255,255,0.04));
+    background: var(--bg-card);
     margin-bottom: 6px;
     overflow: hidden;
   }
@@ -5984,14 +5987,14 @@
     margin-top: 6px;
   }
   /* ── ADR-147: schema_version 5 worked-example tutorial styles ─────────── */
-  :root { --annotation-bg: color-mix(in srgb, var(--bg-deep, #1a1a1a) 88%, var(--fg-muted, #888)); }
+  :root { --annotation-bg: color-mix(in srgb, var(--bg-deep) 88%, var(--fg-muted)); }
   .panel-tutorial .pt-intro-ribbon {
-    font-size: 11px; color: var(--fg-muted, #999); background: var(--annotation-bg);
+    font-size: 11px; color: var(--fg-muted); background: var(--annotation-bg);
     border-radius: 4px; padding: 5px 8px; margin-bottom: 10px; font-style: italic;
   }
   .panel-tutorial .pt-annotation {
-    font-size: 11.5px; color: var(--fg-muted, #999); background: var(--annotation-bg);
-    border-left: 2px solid var(--border-muted, #444); padding: 5px 8px 5px 10px;
+    font-size: 11.5px; color: var(--fg-muted); background: var(--annotation-bg);
+    border-left: 2px solid var(--border-muted); padding: 5px 8px 5px 10px;
     margin: 6px 0; border-radius: 0 4px 4px 0; line-height: 1.5;
   }
   .panel-tutorial .pt-annotation--row { margin-top: 4px; margin-left: 12px; }
@@ -6009,22 +6012,22 @@
   }
   .panel-tutorial .pt-v5-lecdem-label,
   .panel-tutorial .pt-v5-lecdem-about {
-    font-size: 12px; color: var(--fg-muted, #aaa); font-style: italic;
+    font-size: 12px; color: var(--fg-muted); font-style: italic;
     max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
   .panel-tutorial .pt-v5-misc-label,
-  .panel-tutorial .pt-v5-concert-title { font-size: 12px; color: var(--fg-sub, #ccc); }
+  .panel-tutorial .pt-v5-concert-title { font-size: 12px; color: var(--fg-sub); }
   .panel-tutorial .pt-v5-concert-title { font-weight: 500; }
   .panel-tutorial .pt-v5-concert-performers {
     display: flex; gap: 4px; flex-wrap: wrap; margin-left: 12px; margin-top: 2px;
   }
-  .panel-tutorial .pt-v5-version-label { font-size: 11px; color: var(--fg-muted, #999); min-width: 80px; }
+  .panel-tutorial .pt-v5-version-label { font-size: 11px; color: var(--fg-muted); min-width: 80px; }
   .panel-tutorial .pt-v5-perf-line { margin-left: 16px; }
   .panel-tutorial .pt-v5-version-line { margin-left: 24px; }
   .panel-tutorial .pt-v5-closing-note {
     display: block; margin-top: 14px;
     padding: 8px 10px; background: var(--annotation-bg);
-    border-radius: 4px; border: 1px solid var(--border-muted, #333);
+    border-radius: 4px; border: 1px solid var(--border-muted);
   }
   /* Inline view-tab reference inside annotation prose — matches active .view-btn exactly */
   .panel-tutorial .pt-inline-view-btn {
@@ -6036,7 +6039,7 @@
   }
   .panel-tutorial .pt-v5-closing-head { display: none; }
   .panel-tutorial .pt-v5-closing-icon { display: inline; vertical-align: middle; width: 14px; height: 14px; margin-right: 5px; }
-  .panel-tutorial .pt-v5-closing-text { font-size: 11.5px; color: var(--fg-muted, #aaa); line-height: 1.6; }
+  .panel-tutorial .pt-v5-closing-text { font-size: 11.5px; color: var(--fg-muted); line-height: 1.6; }
   .panel-tutorial .pt-v5-trinity-chips { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0 4px 8px; }
   .panel-tutorial .musician-chip--composer { border-style: dashed; opacity: 0.9; }
   /* Inline chips inside annotation prose: chips flow within text, mid-line aligned. */
@@ -6056,13 +6059,13 @@
   /* Era pill: era-tinted, non-clickable badge for {era:id} tokens */
   .panel-tutorial .pt-era-chip {
     background: var(--chip-era-bg, transparent);
-    border: 1px solid var(--chip-era-border, var(--border-strong, #888));
-    color: var(--fg-sub, #ccc); border-radius: 10px;
+    border: 1px solid var(--chip-era-border, var(--border-strong));
+    color: var(--fg-sub); border-radius: 10px;
     font-size: 11px; padding: 1px 7px; white-space: nowrap;
   }
   /* HER strip for {her:carnatic|hindustani} tokens — two chips + ↔ */
   .panel-tutorial .pt-her-strip { display: inline-flex; align-items: center; gap: 3px; }
-  .panel-tutorial .pt-her-arrow { color: var(--accent, #8ec07c); font-weight: 600; padding: 0 2px; }
+  .panel-tutorial .pt-her-arrow { color: var(--accent); font-weight: 600; padding: 0 2px; }
   /* ── ADR-124: Raga wheel ring hover tint ──────────────────────────────── */
   #raga-wheel [data-ring] {
     cursor: pointer;
@@ -6072,7 +6075,7 @@
     filter: brightness(1.35) saturate(1.2);
   }
   #raga-wheel [data-ring]:focus-visible {
-    outline: 2px solid var(--accent-select, #fabd2f);
+    outline: 2px solid var(--accent-select);
     outline-offset: 2px;
   }
   /* ADR-169 — Sruti seed pulse animation (playing state) */
@@ -6099,7 +6102,7 @@
   .sruti-scrim {
     position: absolute;
     inset: 0;
-    background: rgba(29, 32, 33, 0.75);
+    background: color-mix(in srgb, var(--bg-deep) 75%, transparent);
     opacity: 0;
     transition: opacity 0.18s ease;
     cursor: pointer;
@@ -6130,7 +6133,7 @@
     -webkit-user-select: none;
   }
   .sruti-key:focus-visible {
-    outline: 2px solid #fabd2f;
+    outline: 2px solid var(--accent-select);
     outline-offset: 2px;
   }
   #sruti-overlay.sruti-expanded .sruti-key {
@@ -6138,15 +6141,15 @@
     opacity: 1;
   }
   .sruti-key.sruti-key-active {
-    box-shadow: 0 0 0 2px #c89a18, 0 0 8px 2px rgba(200,154,24,0.45);
+    box-shadow: 0 0 0 2px var(--accent), 0 0 8px 2px color-mix(in srgb, var(--accent) 45%, transparent);
   }
   .sruti-close {
     position: absolute;
     transform: translate(-50%, 0);
-    background: var(--bg-panel, #282828);
-    border: 1.5px solid var(--border-strong, #504945);
+    background: var(--bg-panel);
+    border: 1.5px solid var(--border-strong);
     border-radius: 50%;
-    color: var(--fg, #ebdbb2);
+    color: var(--fg);
     width: 36px;
     height: 36px;
     display: flex;
@@ -6627,6 +6630,142 @@
   #playlist-bar *:hover::-webkit-scrollbar-thumb {
     background: var(--fg-muted); border-radius: 2px;
   }
+
+  /* ── ADR-216: palette picker (dial + popover, help strip, mobile sheet) ── */
+  .palette-btn {
+    width: 26px; height: 26px; padding: 0; border: 1px solid transparent;
+    border-radius: 50%; background: transparent; display: grid; place-items: center;
+    cursor: pointer; color: var(--fg-dim);
+  }
+  .palette-btn:hover, .palette-btn[aria-expanded="true"] {
+    background: color-mix(in srgb, var(--bg-panel) 70%, transparent);
+    border-color: var(--border-strong);
+  }
+  .palette-dial {
+    width: 18px; height: 18px; border-radius: 50%; display: block;
+    background: conic-gradient(
+      var(--bg-deep) 0 25%, var(--bg-panel) 0 50%,
+      var(--era-trinity) 0 62%, var(--era-golden_age) 0 75%,
+      var(--era-living_pillars) 0 87%, var(--era-contemporary) 0);
+    box-shadow: 0 0 0 1.5px var(--border-strong);
+  }
+  .palette-pop {
+    position: fixed; top: 46px; right: 14px; z-index: 95;
+    width: 310px; max-height: min(72vh, 480px); overflow: auto;
+    background: var(--bg-panel); color: var(--fg);
+    border: 1px solid var(--border-strong); border-radius: 8px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+    padding: 8px 0 6px; font-size: 0.72rem;
+  }
+  .palette-pop[hidden] { display: none; }
+  .palette-pop h4 {
+    margin: 0; padding: 2px 12px 6px; font-size: 0.66rem;
+    letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--fg-muted); font-weight: 600;
+    display: flex; justify-content: space-between; gap: 8px;
+  }
+  .palette-pop h4 span:last-child { text-transform: none; letter-spacing: 0; font-weight: 500; }
+  .palette-group {
+    padding: 6px 12px 2px; font-size: 0.62rem; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--fg-muted);
+  }
+  .palette-opt {
+    display: flex; align-items: center; gap: 8px; padding: 5px 12px;
+    cursor: pointer; width: 100%; border: 0; background: transparent;
+    color: var(--fg); font: inherit; text-align: left;
+  }
+  .palette-opt:hover, .palette-opt.is-kb { background: var(--bg-hover); }
+  .palette-opt[aria-selected="true"] { box-shadow: inset 3px 0 0 var(--accent-select); }
+  .palette-tick { width: 12px; color: var(--accent-select); font-weight: 700; flex: none; }
+  .palette-name { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .palette-swatch {
+    display: inline-flex; height: 14px; border-radius: 3px; overflow: hidden;
+    box-shadow: 0 0 0 1px var(--border); flex: none;
+  }
+  .palette-swatch i { display: block; width: 9px; height: 100%; }
+  .palette-swatch i.dot { width: 6px; }
+  .palette-pop-foot {
+    border-top: 1px solid var(--border); margin-top: 6px; padding: 7px 12px 2px;
+    color: var(--fg-muted); font-size: 0.64rem;
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  }
+  .palette-reset {
+    background: transparent; border: 0; padding: 0; cursor: pointer;
+    color: var(--accent-link); font: inherit; text-decoration: underline;
+  }
+  #palette-appearance {
+    border-top: 1px solid var(--border); margin-top: 12px; padding-top: 10px;
+  }
+  .palette-help-title {
+    font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.08em;
+    color: var(--fg-muted); font-weight: 600; margin-bottom: 5px;
+  }
+  .palette-help-desc { font-size: 0.72rem; color: var(--fg-sub); line-height: 1.45; }
+  .palette-strip { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .palette-strip button {
+    border: 1px solid var(--border); background: transparent; border-radius: 6px;
+    padding: 4px 6px; cursor: pointer; display: flex; gap: 5px; align-items: center;
+    color: var(--fg); font: inherit; font-size: 0.66rem;
+  }
+  .palette-strip button[aria-pressed="true"] {
+    border-color: var(--accent-select);
+    box-shadow: inset 0 0 0 1px var(--accent-select);
+  }
+  .palette-sheet-open {
+    display: none; width: 100%; align-items: center; justify-content: space-between;
+    margin-top: 8px; padding: 8px 10px; border: 1px solid var(--border-strong);
+    border-radius: 6px; background: var(--bg-input); color: var(--fg);
+    font: inherit; font-size: 0.76rem; cursor: pointer;
+  }
+  .palette-sheet-scrim {
+    position: fixed; inset: 0; z-index: 239; background: rgba(0, 0, 0, 0.5);
+  }
+  .palette-sheet-scrim[hidden] { display: none; }
+  .palette-sheet {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 240;
+    background: var(--bg-panel); color: var(--fg);
+    border-top: 1px solid var(--border-strong);
+    border-radius: 14px 14px 0 0;
+    box-shadow: 0 -6px 18px rgba(0, 0, 0, 0.4);
+    padding: 8px 12px 18px; max-height: 74vh; overflow: auto;
+    touch-action: pan-y;
+  }
+  .palette-sheet[hidden] { display: none; }
+  .palette-sheet-grab {
+    width: 36px; height: 4px; border-radius: 2px;
+    background: var(--border-strong); margin: 0 auto 8px;
+  }
+  .palette-sheet-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em;
+    text-transform: uppercase; color: var(--fg-sub);
+  }
+  .palette-sheet-head span { flex: 1; }
+  .palette-sheet-head small {
+    text-transform: none; letter-spacing: 0; font-weight: 500; color: var(--fg-muted);
+  }
+  .palette-sheet-close {
+    background: transparent; border: 1px solid var(--border-strong);
+    border-radius: 5px; color: var(--fg); cursor: pointer;
+    font-size: 0.9rem; line-height: 1; padding: 2px 7px;
+  }
+  .palette-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  .palette-card {
+    border: 1px solid var(--border); border-radius: 8px; overflow: hidden;
+    background: transparent; color: var(--fg); padding: 0; cursor: pointer;
+    text-align: left; font: inherit;
+  }
+  .palette-card[aria-current="true"] { border: 2px solid var(--accent-select); }
+  .pc-vis { height: 44px; position: relative; display: block; }
+  .pc-vis b {
+    position: absolute; width: 10px; height: 10px; border-radius: 50%; top: 17px;
+  }
+  .pc-panel { position: absolute; right: 0; top: 0; bottom: 0; width: 38%; border-left: 1px solid var(--border); }
+  .pc-name { display: block; padding: 4px 6px; font-size: 0.68rem; background: var(--bg-panel); }
+  @media (max-width: 768px) {
+    #palette-btn { display: none; }
+    .palette-sheet-open { display: flex; }
+  }
 </style>
 <!-- INJECT_PLYR_CSS -->
 </head>
@@ -6964,6 +7103,10 @@
 <!-- ADR-206: mobile radio sheet (above the tab bar, below the drawers) -->
 <div id="radio-sheet" role="group" aria-label="Radio station"></div>
 
+<!-- ADR-216: mobile palette sheet (one sheet at a time, ADR-036) -->
+<div id="palette-sheet-scrim" class="palette-sheet-scrim" aria-hidden="true" hidden></div>
+<div id="palette-sheet" class="palette-sheet" role="dialog" aria-modal="true" aria-label="Palette" hidden></div>
+
 <!-- ADR-027: reflective metadata inspector overlay -->
 <div id="meta-inspector" style="display:none">
   <div id="mi-bar">
@@ -7011,6 +7154,7 @@
   </div>
   <div id="hd-body">
     <!-- INJECT_HELP_HTML -->
+    <div id="palette-appearance"></div>
   </div>
 </div>
 <script>

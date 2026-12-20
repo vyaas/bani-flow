@@ -1,0 +1,2902 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Palettes for Bani Flow — picker interface and trial depictions (ADR-216 sketch)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* Sketch page chrome (house Gruvbox Hard). The specimens below are NOT styled
+     by these — each specimen receives its own computed palette as CSS vars. */
+  :root {
+    --page:#282828; --plate:#1d2021; --raise:#32302f; --ink:#ebdbb2; --ink-2:#d5c4a1; --ink-3:#a89984; --ink-4:#7c6f64;
+    --rule:#504945; --frame:#665c54; --accent:#d79921; --accent-hi:#fabd2f; --ok:#8ec07c; --bad:#fb4934; --warn:#fe8019;
+    --serif:'Source Serif 4','Iowan Old Style','Palatino Linotype',Georgia,serif;
+    --ui:'Inter','Segoe UI',system-ui,sans-serif;
+  }
+  * { box-sizing:border-box; }
+  html { background:var(--page); color:var(--ink); }
+  body { margin:0; font:400 1.0625rem/1.62 var(--serif); }
+  main { max-width:1320px; margin:0 auto; padding:3.5rem 1.5rem 6rem; }
+  .prose { max-width:46rem; }
+  h1 { font-weight:700; font-size:clamp(2.4rem,5.5vw,3.8rem); line-height:1.04; letter-spacing:-.015em; margin:0 0 1rem; }
+  h2 { font-weight:600; font-size:1.55rem; line-height:1.2; margin:3.6rem 0 .5rem; }
+  h3 { font-weight:600; font-size:1.06rem; margin:1.4rem 0 .25rem; }
+  p { margin:.4rem 0 1rem; }
+  .thesis { font-size:1.24rem; line-height:1.5; }
+  .quiet { color:var(--ink-3); }
+  code { font:500 .86em/1 ui-monospace,'SF Mono',Menlo,monospace; color:var(--ink-2); background:var(--plate); padding:.1em .3em; border-radius:3px; }
+  button { font:inherit; color:inherit; }
+  :focus-visible { outline:2px solid var(--accent-hi); outline-offset:2px; }
+  .fig { margin:1.4rem 0 .4rem; }
+  .cap { font-family:var(--ui); font-size:.8rem; color:var(--ink-3); margin:.5rem 0 0; max-width:60rem; }
+  .cap b { color:var(--ink-2); }
+  .deck { display:flex; flex-wrap:wrap; gap:.6rem 1.2rem; align-items:center; font-family:var(--ui); font-size:.82rem; margin:1rem 0; }
+  .seg { display:inline-flex; border:1px solid var(--rule); border-radius:7px; overflow:hidden; background:var(--plate); }
+  .seg button { background:transparent; border:0; border-right:1px solid var(--rule); padding:.4rem .8rem; cursor:pointer; color:var(--ink-3); }
+  .seg button:last-child { border-right:0; }
+  .seg button[aria-pressed="true"] { color:var(--plate); background:var(--accent); font-weight:600; }
+  .remember { font-family:var(--ui); font-size:.8rem; color:var(--ink-3); }
+  .remember b { color:var(--ok); font-weight:600; }
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:1.4rem 2rem; }
+  @media (max-width:900px) { .two { grid-template-columns:1fr; } }
+
+  /* ═══ SPECIMEN — a miniature Bani Flow, driven only by --s-* vars ═══════ */
+  .spec { width:880px; height:500px; position:relative; overflow:hidden; border-radius:10px;
+          background:var(--s-canvas); color:var(--s-fg); font-family:var(--ui); font-size:11.5px;
+          box-shadow:0 0 0 1px var(--rule), 0 10px 30px rgba(0,0,0,.35); user-select:none; }
+  .spec.hero { width:1200px; height:560px; }
+  .spec * { box-sizing:border-box; }
+  .spec .top { position:absolute; left:0; right:0; top:0; height:42px; display:flex; align-items:center; gap:10px; padding:0 12px; }
+  .spec .vsel { display:flex; gap:2px; }
+  .spec .vbtn { padding:3px 9px; border-radius:4px; color:var(--s-canvas-fg-dim); font-weight:500; }
+  .spec .vbtn.on { color:var(--s-accent); font-weight:700; background:color-mix(in srgb,var(--s-accent) 10%,transparent); }
+  .spec .search { flex:1; height:26px; border-radius:7px; background:var(--s-search-bg); border:1px solid var(--s-border-strong);
+                  color:var(--s-canvas-fg-muted); display:flex; align-items:center; padding:0 9px; gap:6px; margin:0 40px; }
+  .spec .cluster { display:flex; gap:5px; align-items:center; }
+  .spec .nav { width:24px; height:24px; border:1px solid var(--s-border); border-radius:4px; display:grid; place-items:center; color:var(--s-canvas-fg-muted); }
+  .spec .pal-btn { width:22px; height:22px; border-radius:50%; position:relative; cursor:pointer;
+                   background:conic-gradient(var(--s-canvas) 0 25%, var(--s-panel) 0 50%, var(--s-era-trinity) 0 62%, var(--s-era-golden_age) 0 75%, var(--s-era-living_pillars) 0 87%, var(--s-era-contemporary) 0);
+                   box-shadow:0 0 0 1.5px var(--s-border-strong); }
+  .spec .pal-btn.hot { box-shadow:0 0 0 2px var(--s-accent-select); }
+  .spec .info { color:var(--s-canvas-fg-dim); font-size:15px; }
+  .spec .side { position:absolute; top:46px; bottom:40px; width:270px; background:var(--s-panel); color:var(--s-fg); padding:10px 10px; overflow:hidden; }
+  .spec .side.l { left:0; border-right:1px solid var(--s-border); }
+  .spec .side.r { right:0; border-left:1px solid var(--s-border); }
+  .spec .frame { position:absolute; top:46px; bottom:40px; left:278px; right:278px; border:2px solid var(--s-border); border-radius:8px; overflow:hidden; background:var(--s-canvas); }
+  .spec .subj { display:flex; gap:5px; align-items:center; margin-bottom:7px; }
+  .spec .chip { display:inline-flex; align-items:center; gap:3px; border:1px solid; border-radius:4px; padding:1px 6px; font-weight:600; white-space:nowrap; font-size:11px; line-height:16px; }
+  .spec .chip.big { font-size:15px; padding:2px 8px; line-height:20px; }
+  .spec .chip.raga { color:var(--s-raga); border-color:var(--s-raga); background:color-mix(in srgb,var(--s-raga) 12%,transparent); }
+  .spec .chip.comp { color:var(--s-accent); border-color:var(--s-accent); background:color-mix(in srgb,var(--s-accent) 10%,transparent); }
+  .spec .chip.mus  { color:var(--s-fg); border-color:var(--c); background:color-mix(in srgb,var(--c) 14%,transparent); }
+  .spec .chip.cmp  { color:var(--c); border-color:var(--c); border-style:dashed; background:color-mix(in srgb,var(--c) 12%,transparent); }
+  .spec .chip.lec  { color:var(--s-lecdem-text); border-color:var(--s-lecdem); background:var(--s-lecdem-bg); }
+  .spec .chip.her  { color:var(--s-her-text); border-color:var(--s-her-accent); background:var(--s-her-bg); }
+  .spec .chip.meta { color:var(--s-meta-fg); border-color:var(--s-meta-border); background:var(--s-meta-bg); font-weight:600; font-size:10px; }
+  .spec .chip.lbl  { color:var(--s-fg-sub); border-color:var(--s-border-strong); font-weight:500; }
+  .spec .filter { height:21px; border-radius:3px; background:var(--s-input); border:1px solid var(--s-border); color:var(--s-fg-muted); font-style:italic; padding:2px 7px; margin:0 0 9px; }
+  .spec .sec { display:flex; align-items:center; gap:6px; margin:9px 0 5px; }
+  .spec .sec .chip { letter-spacing:.06em; text-transform:uppercase; font-size:11.5px; }
+  .spec .sec .q { color:var(--s-fg-muted); font-size:11px; }
+  .spec .row { display:flex; align-items:center; gap:5px; height:23px; padding-left:var(--in,0); border-radius:3px; }
+  .spec .row.play { background:color-mix(in srgb,var(--s-accent-sub) 16%,transparent); box-shadow:inset 2px 0 0 var(--s-accent-sub); }
+  .spec .row .sp { flex:1; }
+  .spec .act { width:16px; text-align:center; color:var(--s-fg-dim); font-size:11px; }
+  .spec .act.p { color:var(--s-accent-sub); }
+  .spec .sub { color:var(--s-fg-sub); font-weight:600; }
+  .spec .muted { color:var(--s-fg-muted); font-style:italic; font-size:10.5px; }
+  .spec .hover { background:var(--s-hover); }
+  .spec .bar { position:absolute; left:0; right:0; bottom:0; height:36px; display:flex; align-items:center; gap:8px; padding:0 12px; background:var(--s-panel); border-top:1px solid var(--s-border); }
+  .spec .pbtn { width:22px; height:22px; border-radius:50%; background:var(--s-accent-select); color:var(--s-on-select); display:grid; place-items:center; font-size:10px; }
+  .spec .prog { flex:0 0 120px; height:4px; border-radius:2px; background:var(--s-active); position:relative; }
+  .spec .prog::after { content:''; position:absolute; left:0; top:0; bottom:0; width:38%; border-radius:2px; background:var(--s-accent-select); }
+  .spec .danger { color:var(--s-danger); font-weight:700; }
+  .spec .link { color:var(--s-link); text-decoration:underline; }
+  .spec svg text { font-family:var(--ui); }
+  /* popover (picker variant A) lives inside the specimen */
+  .spec .pop { position:absolute; top:40px; right:34px; width:300px; max-height:440px; overflow:auto; z-index:5;
+               background:var(--s-panel); color:var(--s-fg); border:1px solid var(--s-border-strong); border-radius:8px;
+               box-shadow:0 10px 28px rgba(0,0,0,.45); padding:8px 0 6px; font-size:11.5px; }
+  .spec .pop h4 { margin:0; padding:2px 12px 6px; font-size:10.5px; letter-spacing:.08em; text-transform:uppercase; color:var(--s-fg-muted); font-weight:600; display:flex; justify-content:space-between; }
+  .spec .pop .grp { padding:6px 12px 2px; font-size:10px; letter-spacing:.1em; text-transform:uppercase; color:var(--s-fg-muted); }
+  .spec .pop .opt { display:flex; align-items:center; gap:8px; padding:4px 12px; cursor:pointer; }
+  .spec .pop .opt:hover, .spec .pop .opt.kb { background:var(--s-hover); }
+  .spec .pop .opt.cur { box-shadow:inset 3px 0 0 var(--s-accent-select); }
+  .spec .pop .opt .nm { flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .spec .pop .opt .tick { width:12px; color:var(--s-accent-select); font-weight:700; }
+  .spec .pop .foot { border-top:1px solid var(--s-border); margin-top:6px; padding:7px 12px 2px; color:var(--s-fg-muted); font-size:10.5px; display:flex; justify-content:space-between; }
+  .sw { display:inline-flex; height:14px; border-radius:3px; overflow:hidden; box-shadow:0 0 0 1px rgba(127,127,127,.35); flex:none; }
+  .sw i { display:block; width:9px; height:100%; }
+  .sw i.dot { width:6px; }
+
+  /* gallery */
+  .gal { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:1.3rem 1rem; margin-top:1rem; }
+  .gcell { cursor:pointer; }
+  .gcell .wrap { width:100%; aspect-ratio:880/500; overflow:hidden; border-radius:8px; position:relative; }
+  .gcell .wrap .spec { position:absolute; left:0; top:0; transform-origin:0 0; box-shadow:none; }
+  .gcell .meta { display:flex; justify-content:space-between; gap:.5rem; font-family:var(--ui); font-size:.78rem; margin-top:.35rem; color:var(--ink-2); }
+  .gcell .meta .flags { color:var(--ink-3); }
+  .gcell.sel .wrap { box-shadow:0 0 0 2px var(--accent-hi); }
+
+  /* audit */
+  table.audit { border-collapse:collapse; font-family:var(--ui); font-size:.76rem; width:100%; margin-top:.8rem; }
+  .audit th, .audit td { padding:.32rem .45rem; border-bottom:1px solid var(--rule); text-align:left; white-space:nowrap; }
+  .audit td.fl { white-space:normal; max-width:15rem; }
+  .audit th { color:var(--ink-3); font-weight:600; position:sticky; top:0; background:var(--page); }
+  .audit td.n { text-align:right; font-variant-numeric:tabular-nums; }
+  .audit .bad { color:var(--bad); font-weight:600; } .audit .ok { color:var(--ok); } .audit .warn { color:var(--warn); }
+  .tblwrap { max-height:620px; overflow:auto; }
+
+  /* phone (picker variant B) */
+  .phone { width:300px; height:600px; border-radius:30px; padding:10px; background:#111; box-shadow:0 0 0 1px var(--rule), 0 10px 30px rgba(0,0,0,.4); }
+  .phone .scr { width:100%; height:100%; border-radius:22px; overflow:hidden; position:relative; background:var(--s-canvas); font-family:var(--ui); font-size:11.5px; color:var(--s-fg); }
+  .phone .sheet { position:absolute; left:0; right:0; bottom:0; height:72%; background:var(--s-panel); border-radius:14px 14px 0 0; box-shadow:0 -6px 18px rgba(0,0,0,.4); padding:8px 12px; overflow:auto; }
+  .phone .grab { width:36px; height:4px; border-radius:2px; background:var(--s-border-strong); margin:0 auto 8px; }
+  .phone .ttl { font-weight:700; letter-spacing:.06em; text-transform:uppercase; font-size:11px; color:var(--s-fg-sub); display:flex; justify-content:space-between; }
+  .phone .grp { margin:10px 0 0; font-size:9.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--s-fg-muted); }
+  .phone .cards { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px; }
+  .phone .card { border-radius:8px; overflow:hidden; border:1px solid var(--s-border); cursor:pointer; }
+  .phone .card.cur { border:2px solid var(--s-accent-select); }
+  .phone .card .vis { height:44px; position:relative; }
+  .phone .card .vis b { position:absolute; width:10px; height:10px; border-radius:50%; top:17px; }
+  .phone .card .vis .pnl { position:absolute; right:0; top:0; bottom:0; width:38%; }
+  .phone .card .nm { padding:4px 6px; font-size:10.5px; background:var(--s-panel); color:var(--s-fg); }
+  .phone .canvasdots { position:absolute; inset:0 0 72% 0; }
+
+  /* help dialog (variant C) */
+  .helpdlg { width:100%; max-width:560px; border-radius:10px; background:var(--s-panel); color:var(--s-fg); border:1px solid var(--s-border-strong); font-family:var(--ui); font-size:12px; padding:14px 16px; }
+  .helpdlg h5 { margin:0 0 6px; font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--s-fg-muted); }
+  .helpdlg .strip { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+  .helpdlg .strip button { border:1px solid var(--s-border); background:transparent; border-radius:6px; padding:4px 6px; cursor:pointer; display:flex; gap:5px; align-items:center; color:var(--s-fg); font-size:11px; }
+  .helpdlg .strip button.cur { border-color:var(--s-accent-select); box-shadow:inset 0 0 0 1px var(--s-accent-select); }
+</style>
+</head>
+<body>
+<main>
+<div class="prose">
+  <p class="quiet" style="font-family:var(--ui);font-size:.82rem;letter-spacing:.06em;text-transform:uppercase;">plans/sketches · ADR-216 · trial depictions</p>
+  <h1>Choosing a palette without changing what the colours mean</h1>
+  <p class="thesis">The palette sets the surfaces, inks and borders. The vocabulary does not change: amber is a composition, teal is a raga, each era keeps its hue and each swara family keeps its ring colour. A palette may move a hue a little so it sits well on its own surfaces, but it never reassigns a hue to a different meaning.</p>
+  <p>All 20 palettes below are taken unchanged from the TiddlyWiki 5.4.1 core in <code>empty_tw.html</code>, plus the current house palette. Every specimen is computed live in this page by the algorithm proposed in the ADR. Nothing is hand-tuned. Use the toggle to compare against a <i>naive</i> mapping, which copies TW <code>primary</code> into our accent and leaves the Gruvbox hues as they are. That comparison shows why the two layers must stay separate.</p>
+</div>
+
+<div class="deck">
+  <span>Mapping:</span>
+  <span class="seg" id="mode-seg">
+    <button data-mode="vocab" aria-pressed="true">Vocabulary-preserving (proposed)</button>
+    <button data-mode="naive" aria-pressed="false">Naive wholesale</button>
+  </span>
+  <span class="remember" id="remember"></span>
+</div>
+
+<h2>A · Desktop: palette dot in the top-right cluster, popover with live preview</h2>
+<div class="prose"><p>A new control, <b>◐</b>, sits between the panel-history arrows and ⓘ. It is drawn as a small dial made from the current palette's canvas, panel and four era hues, so it always shows the active choice. Clicking it opens a list grouped into <i>Dark</i> and <i>Light</i>. Hovering a row, or moving with ↑/↓, previews that palette on the whole app. Click or Enter commits it and saves it on this device. Esc or clicking outside returns to the previous palette. Try it on the specimen. Your choice is saved in this page's <code>localStorage</code> and restored when you reload, the same way the app would behave.</p></div>
+<div class="fig" id="hero"></div>
+<p class="cap"><b>Specimen anatomy.</b> Top: view selector (active = accent), grand search, history arrows, palette dial, ⓘ. Left: Bani-flow panel with a raga subject chip, lecdem and composition sections, composer chips (dashed, era hue), musician chips (era tint), a now-playing row (accent-sub) and a hover row. Centre: guru-shishya canvas with one node per era, a selected node (accent-select ring), a Hindustani node and labels with a canvas-coloured outline. Next to it is a slice of the mela-janya wheel with the swara ring (R/G/D/N families) and the M₁/M₂ centre disk. Right: Musician panel with a Hindustani chip, meta badges, a link and a danger ✕. Bottom: playlist bar with play button and progress bar (accent-select).</p>
+
+<h2>B · Mobile: bottom sheet from the overflow / ⓘ menu</h2>
+<div class="two">
+  <div id="phone"></div>
+  <div class="prose">
+    <p>On a phone there's no spare corner, so the entry point is a <b>Palette</b> row in the existing ⓘ/help sheet. It opens a bottom sheet of two-column cards. Each card is a miniature of its palette: canvas, panel strip and the six era dots, so the user picks by looking at it, not by reading the name. Tapping a card applies it immediately (on touch there is no hover preview), and the sheet stays open so the user can compare. Swipe down to close.</p>
+    <p class="quiet">The sheet follows the ADR-036 mobile choreography: one sheet open at a time, and it closes the side drawers.</p>
+  </div>
+</div>
+
+<h2>C · Secondary placement: an "Appearance" card inside the help dialog</h2>
+<div class="two">
+  <div id="helpdlg"></div>
+  <div class="prose"><p>The same list appears as a compact strip under ⓘ → <i>Appearance</i>, so people who never notice the dial can still find it. This is a second entry point only, not a replacement for A or B. Both use one component, <code>PalettePicker</code>, and the same saved preference.</p></div>
+</div>
+
+<h2>Trial depictions — all 21 palettes</h2>
+<div class="prose"><p>Click any thumbnail to load it into the hero specimen. The flags summarise the audit below. <b>split</b> means TW gives the page backdrop and the tiddler card very different lightness (for example Rocker: black page, white cards), so the canvas and the panels end up at opposite ends of the scale. <b>excluded</b> marks the two palettes the ADR proposes to leave out of the picker (DarkPhotos, Muted). Their canvas is mid-tone, so no lightness is ≥ 3:1 against both canvas and white panels except near-black, and the vocabulary is crushed. They are shown here as evidence. <b>snap n</b> means n of our 7 snappable base hues were replaced by a colour native to that palette; <b>max|ΔL|</b> is the largest lightness move any hue needed.</p></div>
+<div class="gal" id="gal"></div>
+
+<h2>Audit — does the vocabulary survive?</h2>
+<div class="prose"><p>The audit measures contrast with WCAG 2 relative luminance and colour difference with ΔE in OKLab. Thresholds: era fills and chip borders ≥ 3.0:1 against <i>both</i> canvas and panel (WCAG 1.4.11, non-text). Chip text is held to the same 3.0 floor. Body ink ≥ 4.5:1. Era hues, and the three chip types, must differ by ΔE ≥ 0.06. This is a judgement call: house Gruvbox Hard measures 0.082. The house row is the reference and is measured, not fitted. Some house values already miss the floor, and the table shows those too.</p></div>
+<div class="tblwrap"><table class="audit" id="audit"></table></div>
+
+<h2>How the specimens were computed</h2>
+<div class="prose">
+  <h3>1 · Chrome adapter (TW keys → our Level-1 chrome)</h3>
+  <p>A TW page has a <i>page backdrop</i>, <i>tiddler cards</i> and a <i>sidebar</i> that sits on the backdrop. Bani Flow has a <i>canvas</i> (the backdrop the graph and wheel float on) and two <i>panels</i> full of chips and text, which correspond to tiddler content. Mapping: canvas ← <code>page-background</code>; panel ← <code>background</code>; panel ink ← <code>foreground</code>; canvas ink ← <code>sidebar-foreground</code>, the ink TW already designs for the backdrop. Inputs ← <code>tiddler-editor-background</code>; links ← <code>primary</code>; danger ← <code>alert-background</code>. Borders, hover and active come from the palette's own keys when they give a usable step. Otherwise they are a fixed mix of ink into surface. Alpha values (<code>rgba</code>, <code>transparent</code>) are flattened onto their surface. Missing keys fall back to Vanilla, as TW's own <code>colour</code> macro does.</p>
+  <h3>2 · Vocabulary adapter (house hue ramp → palette hue ramp)</h3>
+  <p>Our vocabulary is defined over a Level-0 hue ramp: red, orange, yellow, green, aqua, blue, purple, plus violet (lecdem) and slate (Hindustani), each with a <i>base</i> and a <i>bright</i>. Era, swara, chip and state tokens map onto that ramp exactly as <code>theme.py</code> does today, and that mapping never changes. For each palette: (a) <b>snap</b>: collect the colours the palette sets itself (no Vanilla fallbacks; utility keys such as <code>stability-*</code>, <code>diff-*</code>, <code>highlight-*</code> excluded; 0.06 ≤ OKLCH C ≤ 0.24) and each native colour may be claimed only by the ramp hue it is <i>nearest</i> to, within 15°, and each ramp hue takes its nearest claimant. The first version paired hues one-to-one within 20°, which let one of Vanilla's two yellows be given to <i>green</i>, so trinity and contemporary merged; (b) <b>fit</b>: move each hue's OKLCH lightness by the smallest amount that gives 3.0:1 against both canvas and panel. Hue and chroma are kept, apart from gamut clipping. A shared shift was tried first and rejected: on light palettes yellow needs the largest drop, and one shared shift dragged blue and purple nearly to black; (b′) <b>repair</b>: where two ramp hues end up within ΔE 0.06 of each other (yellow and olive on white), either one moves lighter or darker. The smallest move that restores the gap without dropping below 3.0:1 wins. If no move works, the palette is flagged <i>unmet</i>; (c) <b>bright</b>: <i>bright</i> means <i>more emphatic</i>. On dark palettes it is lighter by the house ΔL. On light palettes it is a little darker and more saturated, because a lighter tint would wash out against white.</p>
+  <h3>3 · Inks on fills</h3>
+  <p>Wherever text sits on a vocabulary fill (play button, Hindustani chip, selected wheel chip), the ink is whichever of panel / panel-ink has the higher contrast with that fill. It is not hard-coded <code>--bg-deep</code>, which breaks on light palettes.</p>
+</div>
+</main>
+
+<script id="tw-data" type="application/json">{
+"source":"TiddlyWiki 5.4.1 core palettes ($:/palettes/*), BSD-3-Clause",
+"palettes":{
+"Blanca":{
+"name":"Blanca",
+"description":"A clean white palette to let you focus",
+"scheme":"light",
+"keys":{
+"page-background":"#ffffff",
+"background":"#ffffff",
+"foreground":"#333333",
+"muted-foreground":"#999999",
+"very-muted-foreground":"#888888",
+"sidebar-foreground":"#acacac",
+"sidebar-muted-foreground":"#aaaaaa",
+"sidebar-controls-foreground":"#aaaaaa",
+"tiddler-editor-background":"#f8f8f8",
+"tiddler-border":"#eeeeee",
+"table-border":"#dddddd",
+"tab-border":"#cccccc",
+"tab-divider":"#d8d8d8",
+"tab-background":"#eeeeee",
+"dropdown-background":"#ffffff",
+"dropdown-border":"#999999",
+"primary":"#6387f1",
+"external-link-foreground":"#0000ee",
+"selection-background":null,
+"alert-background":"#ffe476",
+"dirty-indicator":"#ff0000",
+"tiddler-title-foreground":"#ff9900",
+"message-background":"#ecf2ff",
+"tag-background":"#ffd5aa",
+"code-foreground":"#dd1144",
+"modal-backdrop":"#333333",
+"sidebar-tiddler-link-foreground":"#6387f1",
+"download-background":"#3aafaf",
+"stability-stable":"#008000",
+"stability-deprecated":"#ff0000",
+"stability-experimental":"#c07c00",
+"stability-legacy":"#0000ff",
+"notification-border":"#999999",
+"external-link-foreground-visited":"#0000aa",
+"diff-insert-background":"#aaefad",
+"diff-delete-background":"#ffc9c9"
+},
+"own":[
+"alert-background",
+"background",
+"code-foreground",
+"dirty-indicator",
+"download-background",
+"dropdown-background",
+"dropdown-border",
+"external-link-foreground",
+"external-link-foreground-visited",
+"foreground",
+"message-background",
+"modal-backdrop",
+"muted-foreground",
+"notification-border",
+"page-background",
+"primary",
+"sidebar-controls-foreground",
+"sidebar-foreground",
+"sidebar-muted-foreground",
+"sidebar-tiddler-link-foreground",
+"stability-deprecated",
+"stability-experimental",
+"stability-legacy",
+"stability-stable",
+"tab-background",
+"tab-border",
+"tab-divider",
+"table-border",
+"tag-background",
+"tiddler-border",
+"tiddler-editor-background",
+"tiddler-title-foreground",
+"very-muted-foreground"
+],
+"literal_keys":{
+"#ffe476":"alert-background",
+"#b99e2f":"alert-border",
+"#881122":"alert-highlight",
+"#ffffff":"background",
+"#999999":"blockquote-bar",
+"#f7f7f9":"code-background",
+"#e1e1e8":"code-border",
+"#dd1144":"code-foreground",
+"#ff0000":"dirty-indicator",
+"#333333":"dragger-background",
+"#fff":"dropdown-tab-background-selected",
+"#ececec":"dropdown-tab-background",
+"#0000aa":"external-link-foreground-visited",
+"#0000ee":"external-link-foreground",
+"#ecf2ff":"footnote-target-background",
+"#cfd6e6":"message-border",
+"#547599":"message-foreground",
+"#f5f5f5":"modal-footer-background",
+"#dddddd":"modal-footer-border",
+"#eeeeee":"modal-header-border",
+"#cccccc":"pre-border",
+"#6387f1":"primary",
+"#000000":"sidebar-controls-foreground-hover",
+"#aaaaaa":"sidebar-controls-foreground",
+"#acacac":"sidebar-foreground",
+"#444444":"sidebar-muted-foreground-hover",
+"#d8d8d8":"sidebar-tab-divider",
+"#666666":"sidebar-tab-foreground-selected",
+"#ff9900":"site-title-foreground",
+"#a8a8a8":"table-footer-background",
+"#f0f0f0":"table-header-background",
+"#ffd5aa":"tag-background",
+"#888888":"tiddler-controls-foreground-hover",
+"#f8f8f8":"tiddler-editor-background",
+"#e0e8e0":"tiddler-editor-fields-even",
+"#f0f4f0":"tiddler-editor-fields-odd",
+"#c0c0c0":"tiddler-subtitle-foreground"
+}
+},
+"Blue":{
+"name":"Blue",
+"description":"A blue theme",
+"scheme":"light",
+"keys":{
+"page-background":"#ddddff",
+"background":"#fff",
+"foreground":"#333353",
+"muted-foreground":"#999999",
+"very-muted-foreground":"#888888",
+"sidebar-foreground":"#acacac",
+"sidebar-muted-foreground":"#c0c0c0",
+"sidebar-controls-foreground":"#ffffff",
+"tiddler-editor-background":"#f8f8f8",
+"tiddler-border":"#fff",
+"table-border":"#dddddd",
+"tab-border":"#cccccc",
+"tab-divider":"#d8d8d8",
+"tab-background":"#ccccdd",
+"dropdown-background":"#fff",
+"dropdown-border":"#999999",
+"primary":"#5778d8",
+"external-link-foreground":"#0000ee",
+"selection-background":null,
+"alert-background":"#ffe476",
+"dirty-indicator":"#ff0000",
+"tiddler-title-foreground":"#5959c0",
+"message-background":"#ecf2ff",
+"tag-background":"#eeeeff",
+"code-foreground":"#dd1144",
+"modal-backdrop":"#333353",
+"sidebar-tiddler-link-foreground":"#5959c0",
+"download-background":"#34c734",
+"stability-stable":"#00b700",
+"stability-deprecated":"#ff0000",
+"stability-experimental":"#c07c00",
+"stability-legacy":"#0000ff",
+"notification-border":"#999999",
+"external-link-foreground-visited":"#0000aa",
+"diff-insert-background":"#aaefad",
+"diff-delete-background":"#ffc9c9"
+},
+"own":[
+"alert-background",
+"background",
+"code-foreground",
+"dirty-indicator",
+"download-background",
+"dropdown-background",
+"dropdown-border",
+"external-link-foreground",
+"external-link-foreground-visited",
+"foreground",
+"message-background",
+"modal-backdrop",
+"muted-foreground",
+"notification-border",
+"page-background",
+"primary",
+"sidebar-controls-foreground",
+"sidebar-foreground",
+"sidebar-muted-foreground",
+"sidebar-tiddler-link-foreground",
+"tab-background",
+"tab-border",
+"tab-divider",
+"table-border",
+"tag-background",
+"tiddler-border",
+"tiddler-editor-background",
+"tiddler-title-foreground",
+"very-muted-foreground"
+],
+"literal_keys":{
+"#ffe476":"alert-background",
+"#b99e2f":"alert-border",
+"#881122":"alert-highlight",
+"#fff":"background",
+"#999999":"blockquote-bar",
+"#f7f7f9":"code-background",
+"#e1e1e8":"code-border",
+"#dd1144":"code-foreground",
+"#ff0000":"dirty-indicator",
+"#333353":"dragger-background",
+"#ececec":"dropdown-tab-background",
+"#0000aa":"external-link-foreground-visited",
+"#0000ee":"external-link-foreground",
+"#ecf2ff":"footnote-target-background",
+"#cfd6e6":"message-border",
+"#547599":"message-foreground",
+"#f5f5f5":"modal-footer-background",
+"#dddddd":"modal-footer-border",
+"#eeeeee":"modal-header-border",
+"#ddddff":"page-background",
+"#cccccc":"pre-border",
+"#5778d8":"primary",
+"#000000":"sidebar-controls-foreground-hover",
+"#ffffff":"sidebar-controls-foreground",
+"rgba(255,255,255, 0.8)":"sidebar-foreground-shadow",
+"#acacac":"sidebar-foreground",
+"#444444":"sidebar-muted-foreground-hover",
+"#c0c0c0":"sidebar-muted-foreground",
+"#ccccdd":"sidebar-tab-background",
+"#d8d8d8":"sidebar-tab-divider",
+"#666666":"sidebar-tab-foreground",
+"#5959c0":"sidebar-tiddler-link-foreground",
+"#aaaaaa":"static-alert-foreground",
+"#a8a8a8":"table-footer-background",
+"#f0f0f0":"table-header-background",
+"#eeeeff":"tag-background",
+"#000":"tag-foreground",
+"#f8f8f8":"tiddler-editor-background",
+"#e0e8e0":"tiddler-editor-fields-even",
+"#f0f4f0":"tiddler-editor-fields-odd",
+"#888888":"very-muted-foreground"
+}
+},
+"ContrastDark":{
+"name":"Contrast (Dark)",
+"description":"High contrast and unambiguous (dark version)",
+"scheme":"dark",
+"keys":{
+"page-background":"#000000",
+"background":"#000000",
+"foreground":"#ffffff",
+"muted-foreground":"#ffffff",
+"very-muted-foreground":"#888888",
+"sidebar-foreground":"#ffffff",
+"sidebar-muted-foreground":"#ffffff",
+"sidebar-controls-foreground":"#ffffff",
+"tiddler-editor-background":"#000000",
+"tiddler-border":"#ffffff",
+"table-border":"#dddddd",
+"tab-border":"#ffffff",
+"tab-divider":"#ffffff",
+"tab-background":"#ffffff",
+"dropdown-background":"#000000",
+"dropdown-border":"#ffffff",
+"primary":"#8a8aff",
+"external-link-foreground":"#9595ff",
+"selection-background":null,
+"alert-background":"#ff0000",
+"dirty-indicator":"#ff0000",
+"tiddler-title-foreground":"#ffffff",
+"message-background":"#ffffff",
+"tag-background":"#ffffff",
+"code-foreground":"#ffffff",
+"modal-backdrop":"#ffffff",
+"sidebar-tiddler-link-foreground":"#8a8aff",
+"download-background":"#48ff48",
+"stability-stable":"#00f400",
+"stability-deprecated":"#ff2b2b",
+"stability-experimental":"#ffaf1c",
+"stability-legacy":"#ceceff",
+"notification-border":"#ffffff",
+"external-link-foreground-visited":"#5353ff",
+"diff-insert-background":"#aaefad",
+"diff-delete-background":"#ffc9c9"
+},
+"own":[
+"alert-background",
+"background",
+"code-foreground",
+"dirty-indicator",
+"download-background",
+"dropdown-background",
+"dropdown-border",
+"external-link-foreground",
+"external-link-foreground-visited",
+"foreground",
+"message-background",
+"modal-backdrop",
+"muted-foreground",
+"notification-border",
+"page-background",
+"primary",
+"sidebar-controls-foreground",
+"sidebar-foreground",
+"sidebar-muted-foreground",
+"sidebar-tiddler-link-foreground",
+"stability-deprecated",
+"stability-experimental",
+"stability-legacy",
+"stability-stable",
+"tab-background",
+"tab-border",
+"tab-divider",
+"table-border",
+"tag-background",
+"tiddler-border",
+"tiddler-editor-background",
+"tiddler-title-foreground",
+"very-muted-foreground"
+],
+"literal_keys":{
+"#ff0000":"alert-background",
+"#000000":"alert-border",
+"#ffffff":"alert-highlight",
+"#880000":"alert-muted-foreground",
+"#868686":"dropdown-tab-background-selected",
+"#515151":"dropdown-tab-background",
+"#5353ff":"external-link-foreground-visited",
+"#9595ff":"external-link-foreground",
+"#4c4c4c":"footnote-target-background",
+"#8a8aff":"primary",
+"#ffff00":"sidebar-controls-foreground-hover",
+"rgba(0,0,0, 0)":"sidebar-foreground-shadow",
+"#444444":"sidebar-muted-foreground-hover",
+"#aaaaaa":"static-alert-foreground",
+"#dddddd":"table-border",
+"#ddd":"tiddler-controls-foreground-hover",
+"#ae0000":"tiddler-controls-foreground-selected",
+"#cccccc":"tiddler-editor-border",
+"#888888":"very-muted-foreground"
+}
+},
+"ContrastLight":{
+"name":"Contrast (Light)",
+"description":"High contrast and unambiguous (light version)",
+"scheme":"light",
+"keys":{
+"page-background":"#fff",
+"background":"#fff",
+"foreground":"#000",
+"muted-foreground":"#000",
+"very-muted-foreground":"#888888",
+"sidebar-foreground":"#000",
+"sidebar-muted-foreground":"#000",
+"sidebar-controls-foreground":"#000",
+"tiddler-editor-background":"#fff",
+"tiddler-border":"#000",
+"table-border":"#dddddd",
+"tab-border":"#000",
+"tab-divider":"#000",
+"tab-background":"#000",
+"dropdown-background":"#fff",
+"dropdown-border":"#000",
+"primary":"#0000ff",
+"external-link-foreground":"#00e",
+"selection-background":null,
+"alert-background":"#ff4a4a",
+"dirty-indicator":"#f00",
+"tiddler-title-foreground":"#000",
+"message-background":"#000",
+"tag-background":"#000",
+"code-foreground":"#000",
+"modal-backdrop":"#000",
+"sidebar-tiddler-link-foreground":"#0000ff",
+"download-background":"#008200",
+"stability-stable":"#008000",
+"stability-deprecated":"#ff0000",
+"stability-experimental":"#b37400",
+"stability-legacy":"#000075",
+"notification-border":"#000",
+"external-link-foreground-visited":"#00a",
+"diff-insert-background":"#aaefad",
+"diff-delete-background":"#ffc9c9"
+},
+"own":[
+"alert-background",
+"background",
+"code-foreground",
+"dirty-indicator",
+"download-background",
+"dropdown-background",
+"dropdown-border",
+"external-link-foreground",
+"external-link-foreground-visited",
+"foreground",
+"message-background",
+"modal-backdrop",
+"muted-foreground",
+"notification-border",
+"page-background",
+"primary",
+"sidebar-controls-foreground",
+"sidebar-foreground",
+"sidebar-muted-foreground",
+"sidebar-tiddler-link-foreground",
+"stability-deprecated",
+"stability-experimental",
+"stability-legacy",
+"stability-stable",
+"tab-background",
+"tab-border",
+"tab-divider",
+"table-border",
+"tag-background",
+"tiddler-border",
+"tiddler-editor-background",
+"tiddler-title-foreground",
+"very-muted-foreground"
+],
+"literal_keys":{
+"#ff4a4a":"alert-background",
+"#fff":"alert-border",
+"#000":"alert-highlight",
+"#800":"alert-muted-foreground",
+"#f00":"dirty-indicator",
+"#00a":"external-link-foreground-visited",
+"#00e":"external-link-foreground",
+"#e5e5e5":"footnote-target-background",
+"#0000ff":"primary",
+"#606060":"sidebar-controls-foreground-hover",
+"#000000":"sidebar-foreground-shadow",
+"#444444":"sidebar-muted-foreground-hover",
+"#aaaaaa":"static-alert-foreground",
+"#dddddd":"table-border",
+"#a8a8a8":"table-footer-background",
+"#f0f0f0":"table-header-background",
+"#ddd":"tiddler-controls-foreground-hover",
+"#c5abf3":"tiddler-controls-foreground-selected",
+"#cccccc":"tiddler-editor-border",
+"#888888":"very-muted-foreground"
+}
+},
+"CupertinoDark":{
+"name":"Cupertino Dark",
+"description":"A macOS inspired dark palette",
+"scheme":"dark",
+"keys":{
+"page-background":"#323232",
+"background":"#282828",
+"foreground":"#FFFFFF",
+"muted-foreground":"#98989D",
+"very-muted-foreground":"#3f3f3f",
+"sidebar-foreground":"rgba(255, 255, 255, 0.54)",
+"sidebar-muted-foreground":"#787878",
+"sidebar-controls-foreground":"#8E8E93",
+"tiddler-editor-background":"#282828",
+"tiddler-border":"transparent",
+"table-border":"#464646",
+"tab-border":"#4a4a4a",
+"tab-divider":"#323232",
+"tab-background":"#323232",
+"dropdown-background":"#1E1E1E",
+"dropdown-border":"#1E1E1E",
+"primary":"#0A84FF",
+"external-link-foreground":"#32D74B",
+"selection-background":"#3F638B",
+"alert-background":"#ff4b42",
+"dirty-indicator":"#FF453A",
+"tiddler-title-foreground":"#FFFFFF",
+"message-background":"#282828",
+"tag-background":"#48484A",
+"code-foreground":"#c7c7c7",
+"modal-backdrop":"#323232",
+"sidebar-tiddler-link-foreground":"#949494",
+"download-background":"#0A84FF",
+"stability-stable":"#009f00",
+"stability-deprecated":"#ff0000",
+"stability-experimental":"#c07c00",
+"stability-legacy":"#6c6cff",
+"notification-border":"#1E1E1E",
+"external-link-foreground-visited":"#BF5AF2",
+"diff-insert-background":"#aaefad",
+"diff-delete-background":"#ffc9c9"
+},
+"own":[
+"alert-background",
+"background",
+"code-foreground",
+"dirty-indicator",
+"download-background",
+"dropdown-background",
+"dropdown-border",
+"external-link-foreground",
+"external-link-foreground-visited",
+"foreground",
+"message-background",
+"modal-backdrop",
+"muted-foreground",
+"notification-border",
+"page-background",
+"primary",
+"selection-background",
+"sidebar-controls-foreground",
+"sidebar-foreground",
+"sidebar-muted-foreground",
+"sidebar-tiddler-link-foreground",
+"stability-deprecated",
+"stability-experimental",
+"stability-legacy",
+"stability-stable",
+"tab-background",
+"tab-border",
+"tab-divider",
+"table-border",
+"tag-background",
+"tiddler-border",
+"tiddler-editor-background",
+"tiddler-title-foreground",
+"very-muted-foreground"
+],
+"literal_keys":{
+"#ff4b42":"alert-background",
+"#950700":"alert-border",
+"#FFD60A":"alert-highlight",
+"#323234":"alert-muted-foreground",
+"#282828":"background",
+"#8d8d8d":"blockquote-bar",
+"#FFFFFF":"button-foreground",
+"#464646":"code-background",
+"#c7c7c7":"code-foreground",
+"#FF453A":"dirty-indicator",
+"#1E1E1E":"dropdown-background",
+"#3F638B":"dropdown-tab-background-selected",
+"#707070":"dropdown-tab-background",
+"#9511d5":"external-link-foreground-hover",
+"#BF5AF2":"external-link-foreground-visited",
+"#32D74B":"external-link-foreground",
+"#747474":"footnote-target-background",
+"#ffffff":"menubar-foreground",
+"#3f3f3f":"message-border",
+"rgba(255, 255, 255, 0.54)":"message-foreground",
+"#323232":"modal-backdrop",
+"#98989D":"muted-foreground",
+"#0A84FF":"primary",
+"#FF9F0A":"sidebar-controls-foreground-hover",
+"#8E8E93":"sidebar-controls-foreground",
+"#acacac":"sidebar-muted-foreground-hover",
+"#787878":"sidebar-muted-foreground",
+"#313131":"sidebar-tab-border-selected",
+"#404040":"sidebar-tab-border",
+"#d2d2d2":"sidebar-tab-foreground-selected",
+"#535353":"sidebar-tiddler-link-foreground-hover",
+"#949494":"sidebar-tiddler-link-foreground",
+"#B4B4B4":"static-alert-foreground",
+"#4a4a4a":"tab-border",
+"#adadad":"tab-foreground",
+"#7f7f7f":"table-footer-background",
+"#48484A":"tag-background",
+"#444444":"tiddler-editor-border",
+"#1f1f1f":"tiddler-editor-fields-even",
+"#5f5f5f":"untagged-background"
+}
+},
+"DarkPhotos":{
+"name":"DarkPhotos",
+"description":"Good with dark photo backgrounds",
+"scheme":"light",
+"keys":{
+"page-background":"#336438",
+"background":"#ffffff",
+"foreground":"#333333",
+"muted-foreground":"#ddd",
+"very-muted-foreground":"#888888",
+"sidebar-foreground":"#eeeeee",
+"sidebar-muted-foreground":"#eeeeee",
+"sidebar-controls-foreground":"#eeeeee",
+"tiddler-editor-background":"#f8f8f8",
+"tiddler-border":"#ffffff",
+"table-border":"#dddddd",
+"tab-border":"#cccccc",
+"tab-divider":"#d8d8d8",
+"tab-background":"#d8d8d8",
+"dropdown-background":"#ffffff",
+"dropdown-border":"#ddd",
+"primary":"#5778d8",
+"external-link-foreground":"#0000ee",
+"selection-background":null,
+"alert-background":"#ffe476",
+"dirty-indicator":"#ff0000",
+"tiddler-title-foreground":"#182955",
+"message-background":"#ecf2ff",
+"tag-background":"#ec6",
+"code-foreground":"#dd1144",
+"modal-backdrop":"#333333",
+"sidebar-tiddler-link-foreground":"#ddddff",
+"download-background":"#30b830",
+"stability-stable":"#008000",
+"stability-deprecated":"#ff0000",
+"stability-experimental":"#c07c00",
+"stability-legacy":"#0000ff",
+"notification-border":"#999999",
+"external-link-foreground-visited":"#0000aa",
+"diff-insert-background":"#aaefad",
+"diff-delete-background":"#ffc9c9"
+},
+"own":[
+"alert-background",
+"background",
+"code-foreground",
+"dirty-indicator",
+"download-background",
+"dropdown-background",
+"dropdown-border",
+"external-link-foreground",
+"external-link-foreground-visited",
+"foreground",
+"message-background",
+"modal-backdrop",
+"muted-foreground",
+"notification-border",
+"page-background",
+"primary",
+"sidebar-controls-foreground",
+"sidebar-foreground",
+"sidebar-muted-foreground",
+"sidebar-tiddler-link-foreground",
+"stability-deprecated",
+"stability-experimental",
+"stability-legacy",
+"stability-stable",
+"tab-background",
+"tab-border",
+"tab-divider",
+"table-border",
+"tag-background",
+"tiddler-border",
+"tiddler-editor-background",
+"tiddler-title-foreground",
+"very-muted-foreground"
+],
+"literal_keys":{
+"#ffe476":"alert-background",
+"#b99e2f":"alert-border",
+"#881122":"alert-highlight",
+"#ffffff":"background",
+"#ddd":"blockquote-bar",
+"#f7f7f9":"code-background",
+"#e1e1e8":"code-border",
+"#dd1144":"code-foreground",
+"#ff0000":"dirty-indicator",
+"#333333":"dragger-background",
+"#fff":"dropdown-tab-background-selected",
+"#ececec":"dropdown-tab-background",
+"#0000aa":"external-link-foreground-visited",
+"#0000ee":"external-link-foreground",
+"#ecf2ff":"footnote-target-background",
+"#cfd6e6":"message-border",
+"#547599":"message-foreground",
+"#999999":"modal-border",
+"#f5f5f5":"modal-footer-background",
+"#dddddd":"modal-footer-border",
+"#eeeeee":"modal-header-border",
+"#336438":"page-background",
+"#cccccc":"pre-border",
+"#5778d8":"primary",
+"#a6a6ff":"sidebar-controls-foreground-hover",
+"#e0e0e0":"sidebar-tab-background",
+"#d8d8d8":"sidebar-tab-border-selected",
+"#e4e4e4":"sidebar-tab-divider",
+"#ddddff":"sidebar-tab-foreground-selected",
+"#666666":"sidebar-tab-foreground",
+"#aaaaff":"sidebar-tiddler-link-foreground-hover",
+"#aaaaaa":"static-alert-foreground",
+"#a8a8a8":"table-footer-background",
+"#f0f0f0":"table-header-background",
+"#ec6":"tag-background",
+"#888888":"tiddler-controls-foreground-hover",
+"#6a6aff":"tiddler-controls-foreground-selected",
+"#f8f8f8":"tiddler-editor-background",
+"#e0e8e0":"tiddler-editor-fields-even",
+"#f0f4f0":"tiddler-editor-fields-odd",
+"#c0c0c0":"tiddler-subtitle-foreground",
+"#182955":"tiddler-title-foreground"
+}
+},
+"DesertSand":{
+"name":"Desert Sand",
+"description":"A desert sand palette",
+"scheme":"light",
+"keys":{
+"page-background":"#e0d3af",
+"background":"#E9E0C7",
+"foreground":"#2D2A23",
+"muted-foreground":"#9D998E",
+"very-muted-foreground":"#CDC2A6",
+"sidebar-foreground":"#867F69",
+"sidebar-muted-foreground":"#aba081",
+"sidebar-controls-foreground":"#867F69",
+"tiddler-editor-background":"#E9E0C7",
+"tiddler-border":"#E9E0C7",
+"table-border":"#9D998E",
+"tab-border":"#C3BAA1",
+"tab-divider":"#CDC2A6",
+"tab-background":"#A6A193",
+"dropdown-background":"#E9E0C7",
+"dropdown-border":"#9D998E",
+"primary":"#5B6F55",
+"external-link-foreground":"#555592",
+"selection-background":"#9D947B",
+"alert-background":"#ffe476",
+"dirty-indicator":"#ad3434",
+"tiddler-title-foreground":"#374464",
+"message-background":"#ECE5CF",
+"tag-background":"#706A58",
+"code-foreground":"#ab3250",
+"modal-backdrop":"#2D2A23",
+"sidebar-tiddler-link-foreground":"#706A58",
+"download-background":"#5eae62",
+"stability-stable":"#859900",
+"stability-deprecated":"#dc322f",
+"stability-experimental":"#b58900",
+"stability-legacy":"#268bd2",
+"notification-border":"#939189",
+"external-link-foreground-visited":"#313163",
+"diff-insert-background":"#91c093",
+"diff-delete-background":"#bd8b8b"
+},
+"own":[
+"alert-background",
+"background",
+"code-foreground",
+"diff-delete-background",
+"diff-insert-background",
+"dirty-indicator",
+"download-background",
+"dropdown-background",
+"dropdown-border",
+"external-link-foreground",
+"external-link-foreground-visited",
+"foreground",
+"message-background",
+"modal-backdrop",
+"muted-foreground",
+"notification-border",
+"page-background",
+"primary",
+"selection-background",
+"sidebar-controls-foreground",
+"sidebar-foreground",
+"sidebar-muted-foreground",
+"sidebar-tiddler-link-foreground",
+"stability-deprecated",
+"stability-experimental",
+"stability-legacy",
+"stability-stable",
+"tab-background",
+"tab-border",
+"tab-divider",
+"table-border",
+"tag-background",
+"tiddler-border",
+"tiddler-editor-background",
+"tiddler-title-foreground",
+"very-muted-foreground"
+],
+"literal_keys":{
+"#ffe476":"alert-background",
+"#b99e2f":"alert-border",
+"#881122":"alert-highlight",
+"#E9E0C7":"background",
+"#9D998E":"blockquote-bar",
+"#2D2A23":"button-foreground",
+"#F3EDDF":"code-background",
+"#C3BAA1":"code-border",
+"#ab3250":"code-foreground",
+"#ad3434":"dirty-indicator",
+"#BAB29C":"dropdown-tab-background",
+"#7474ba":"external-link-foreground-hover",
+"#313163":"external-link-foreground-visited",
+"#555592":"external-link-foreground",
+"#CDC2A6":"menubar-background",
+"#5A5446":"menubar-foreground",
+"#ECE5CF":"message-background",
+"#D6CBAA":"message-border",
+"#5f6e7d":"message-foreground",
+"#8A8885":"modal-border",
+"#e0d3af":"page-background",
+"#5B6F55":"primary",
+"#9D947B":"selection-background",
+"#F0E9D7":"select-tag-background",
+"#867F69":"sidebar-controls-foreground",
+"#706A58":"sidebar-muted-foreground-hover",
+"#aba081":"sidebar-muted-foreground",
+"#A6A193":"sidebar-tab-background",
+"#433F35":"sidebar-tiddler-link-foreground-hover",
+"#374464":"site-title-foreground",
+"#B0AA98":"table-header-background",
+"#E3D7B7":"tag-foreground"
+}
+},
+"FlexokiDark":{
+"name":"FlexokiDark",
+"description":"An inky color scheme for prose and code",
+"scheme":"dark",
+"keys":{
+"page-background":"#1C1B1A",
+"background":"#100F0F",
+"foreground":"#CECDC3",
+"muted-foreground":"#878580",
+"very-muted-foreground":"#6c6b66",
+"sidebar-foreground":"#B7B5AC",
+"sidebar-muted-foreground":"#575653",
+"sidebar-controls-foreground":"#575653",
+"tiddler-editor-background":"#1C1B1A",
+"tiddler-border":"#343331",
+"table-border":"#343331",
+"tab-border":"#282726",
+"tab-divider":"#343331",
+"tab-background":"#1C1B1A",
+"dropdown-background":"#100F0F",
+"dropdown-border":"#403E3C",
+"primary":"#3AA99F",
+"external-link-foreground":"#4385BE",
+"selection-background":"#3AA99F",
+"alert-background":"#4D3A0B",
+"dirty-indicator":"#D14D41",
+"tiddler-title-foreground":"#CE5D97",
+"message-background":"#100F0F",
+"tag-background":"#D0A215",
+"code-foreground":"#B7B5AC",
+"modal-backdrop":"#CECDC3",
+"sidebar-tiddler-link-foreground":"#878580",
+"download-background":"#227d77",
+"stability-stable":"#879A39",
+"stability-deprecated":"#D14D41",
+"stability-experimental":"#D0A215",
+"stability-legacy":"#4385BE",
+"notification-border":"#FFFCF0",
+"external-link-foreground-visited":"#4385BE",
+"diff-insert-background":"#879A39",
+"diff-delete-background":"#D14D41"
+},
+"own":[
+"alert-background",
+"background",
+"code-foreground",
+"diff-delete-background",
+"diff-insert-background",
+"dirty-indicator",
+"download-background",
+"dropdown-background",
+"dropdown-border",
+"external-link-foreground",
+"external-link-foreground-visited",
+"foreground",
+"message-background",
+"modal-backdrop",
+"muted-foreground",
+"notification-border",
+"page-background",
+"primary",
+"selection-background",
+"sidebar-controls-foreground",
+"sidebar-foreground",
+"sidebar-muted-foreground",
+"sidebar-tiddler-link-foreground",
+"stability-deprecated",
+"stability-experimental",
+"stability-legacy",
+"stability-stable",
+"tab-background",
+"tab-border",
+"tab-divider",
+"table-border",
+"tag-background",
+"tiddler-border",
+"tiddler-editor-background",
+"tiddler-title-foreground",
+"very-muted-foreground"
+],
+"literal_keys":{
+"#FFFCF0":"flexoki-paper",
+"#100F0F":"flexoki-999",
+"#1C1B1A":"flexoki-950",
+"#282726":"flexoki-900",
+"#343331":"flexoki-850",
+"#403E3C":"flexoki-800",
+"#575653":"flexoki-700",
+"#6c6b66":"flexoki-600",
+"#878580":"flexoki-500",
+"#B7B5AC":"flexoki-300",
+"#CECDC3":"flexoki-200",
+"#DAD8CE":"flexoki-150",
+"#E6E4D9":"flexoki-100",
+"#F2F0E5":"flexoki-050",
+"#AF3029":"flexoki-red-600",
+"#D14D41":"flexoki-red-400",
+"#BC5215":"flexoki-orange-600",
+"#DA702C":"flexoki-orange-400",
+"#4D3A0B":"flexoki-yellow-900",
+"#AD8301":"flexoki-yellow-600",
+"#D0A215":"flexoki-yellow-400",
+"#FCEEB8":"flexoki-yellow-100",
+"#66800B":"flexoki-green-600",
+"#879A39":"flexoki-green-400",
+"#142625":"flexoki-cyan-950",
+"#227d77":"flexoki-cyan-600",
+"#3AA99F":"flexoki-cyan-400",
+"#EBF2E7":"flexoki-cyan-050",
+"#205EA6":"flexoki-blue-600",
+"#4385BE":"flexoki-blue-400",
+"#5E409D":"flexoki-purple-600",
+"#8B7EC8":"flexoki-purple-400",
+"#A02F6F":"flexoki-magenta-600",
+"#CE5D97":"flexoki-magenta-400",
+"#aaaaaa":"static-alert-foreground",
+"#ffffff":"tiddler-editor-border-image"
+}
+},
+"FlexokiLight":{
+"name":"FlexokiLight",
+"description":"An inky color scheme for prose and code",
+"scheme":"light",
+"keys":{
+"page-background":"#F2F0E5",
+"background":"#FFFCF0",
+"foreground":"#100F0F",
+"muted-foreground":"#878580",
+"very-muted-foreground":"#878580",
+"sidebar-foreground":"#B7B5AC",
+"sidebar-muted-foreground":"#CECDC3",
+"sidebar-controls-foreground":"#B7B5AC",
+"tiddler-editor-background":"#F2F0E5",
+"tiddler-border":"#FFFCF0",
+"table-border":"#DAD8CE",
+"tab-border":"#E6E4D9",
+"tab-divider":"#DAD8CE",
+"tab-background":"#F2F0E5",
+"dropdown-background":"#FFFCF0",
+"dropdown-border":"#878580",
+"primary":"#24837B",
+"external-link-foreground":"#4385BE",
+"selection-background":"#24837B",
+"alert-background":"#FCEEB8",
+"dirty-indicator":"#AF3029",
+"tiddler-title-foreground":"#A02F6F",
+"message-background":"#FFFCF0",
+"tag-background":"#AD8301",
+"code-foreground":"#100F0F",
+"modal-backdrop":"#100F0F",
+"sidebar-tiddler-link-foreground":"#575653",
+"download-background":"#879A39",
+"stability-stable":"#66800B",
+"stability-deprecated":"#AF3029",
+"stability-experimental":"#AD8301",
+"stability-legacy":"#205EA6",
+"notification-border":"<<color flexoki-black>>",
+"external-link-foreground-visited":"#4385BE",
+"diff-insert-background":"#66800B",
+"diff-delete-background":"#AF3029"
+},
+"own":[
+"alert-background",
+"background",
+"code-foreground",
+"diff-delete-background",
+"diff-insert-background",
+"dirty-indicator",
+"download-background",
+"dropdown-background",
+"dropdown-border",
+"external-link-foreground",
+"external-link-foreground-visited",
+"foreground",
+"message-background",
+"modal-backdrop",
+"muted-foreground",
+"notification-border",
+"page-background",
+"primary",
+"selection-background",
+"sidebar-controls-foreground",
+"sidebar-foreground",
+"sidebar-muted-foreground",
+"sidebar-tiddler-link-foreground",
+"stability-deprecated",
+"stability-experimental",
+"stability-legacy",
+"stability-stable",
+"tab-background",
+"tab-border",
+"tab-divider",
+"table-border",
+"tag-background",
+"tiddler-border",
+"tiddler-editor-background",
+"tiddler-title-foreground",
+"very-muted-foreground"
+],
+"literal_keys":{
+"#100F0F":"flexoki-black",
+"#FFFCF0":"flexoki-paper",
+"#1C1B1A":"flexoki-950",
+"#282726":"flexoki-900",
+"#343331":"flexoki-850",
+"#403E3C":"flexoki-800",
+"#575653":"flexoki-700",
+"#6F6E69":"flexoki-600",
+"#878580":"flexoki-500",
+"#B7B5AC":"flexoki-300",
+"#CECDC3":"flexoki-200",
+"#DAD8CE":"flexoki-150",
+"#E6E4D9":"flexoki-100",
+"#F2F0E5":"flexoki-050",
+"#AF3029":"flexoki-red-600",
+"#D14D41":"flexoki-red-400",
+"#BC5215":"flexoki-orange-600",
+"#DA702C":"flexoki-orange-400",
+"#4D3A0B":"flexoki-yellow-900",
+"#AD8301":"flexoki-yellow-600",
+"#D0A215":"flexoki-yellow-400",
+"#FCEEB8":"flexoki-yellow-100",
+"#66800B":"flexoki-green-600",
+"#879A39":"flexoki-green-400",
+"#142625":"flexoki-cyan-950",
+"#24837B":"flexoki-cyan-600",
+"#3AA99F":"flexoki-cyan-400",
+"#EBF2E7":"flexoki-cyan-050",
+"#205EA6":"flexoki-blue-600",
+"#4385BE":"flexoki-blue-400",
+"#5E409D":"flexoki-purple-600",
+"#8B7EC8":"flexoki-purple-400",
+"#A02F6F":"flexoki-magenta-600",
+"#CE5D97":"flexoki-magenta-400",
+"#ffffff":"tiddler-editor-border-image"
+}
+},
+"GruvboxDark":{
+"name":"Gruvbox Dark",
+"description":"Retro groove color scheme",
+"scheme":"dark",
+"keys":{
+"page-background":"#282828",
+"background":"#3c3836",
+"foreground":"#fbf1c7",
+"muted-foreground":"#d5c4a1",
+"very-muted-foreground":"#bdae93",
+"sidebar-foreground":"#fbf1c7",
+"sidebar-muted-foreground":"#978b84",
+"sidebar-controls-foreground":"#978b84",
+"tiddler-editor-background":"#32302f",
+"tiddler-border":"#3c3836",
+"table-border":"#7c6f64",
+"tab-border":"#82746a",
+"tab-divider":"#bdae93",
+"tab-background":"#665c54",
+"dropdown-background":"#665c54",
+"dropdown-border":"#3c3836",
+"primary":"#da9921",
+"external-link-foreground":"#8ec07c",
+"selection-background":"#458588",
+"alert-background":"#cc241d",
+"dirty-indicator":"#fb4934",
+"tiddler-title-foreground":"#a89984",
+"message-background":"#b4c9c1",
+"tag-background":"#d3869b",
+"code-foreground":"#fc5e4b",
+"modal-backdrop":"#625a57",
+"sidebar-tiddler-link-foreground":"#98971a",
+"download-background":"#1daf24",
+"stability-stable":"#649618",
+"stability-deprecated":"#cc241d",
+"stability-experimental":"#b37d1c",
+"stability-legacy":"#529ca0",
+"notification-border":"#da9921",
+"external-link-foreground-visited":"#d3869b",
+"diff-insert-background":"#b8bb26",
+"diff-delete-background":"#fb4934"
+},
+"own":[
+"alert-background",
+"background",
+"code-foreground",
+"diff-delete-background",
+"diff-insert-background",
+"dirty-indicator",
+"download-background",
+"dropdown-background",
+"dropdown-border",
+"external-link-foreground",
+"external-link-foreground-visited",
+"foreground",
+"message-background",
+"modal-backdrop",
+"muted-foreground",
+"notification-border",
+"page-background",
+"primary",
+"selection-background",
+"sidebar-controls-foreground",
+"sidebar-foreground",
+"sidebar-muted-foreground",
+"sidebar-tiddler-link-foreground",
+"stability-deprecated",
+"stability-experimental",
+"stability-legacy",
+"stability-stable",
+"tab-background",
+"tab-border",
+"tab-divider",
+"table-border",
+"tag-background",
+"tiddler-border",
+"tiddler-editor-background",
+"tiddler-title-foreground",
+"very-muted-foreground"
+],
+"literal_keys":{
+"#cc241d":"alert-background",
+"#d79921":"alert-highlight",
+"#272321":"alert-muted-foreground",
+"#3c3836":"background",
+"#d5c4a1":"blockquote-bar",
+"#fbf1c7":"button-foreground",
+"#504945":"code-background",
+"#fc5e4b":"code-foreground",
+"#fb4934":"dirty-indicator",
+"#665c54":"dropdown-background",
+"#ebdbb2":"dropdown-tab-background-selected",
+"#d3869b":"external-link-foreground-visited",
+"#8ec07c":"external-link-foreground",
+"#b4c9c1":"message-background",
+"#83a598":"message-border",
+"#625a57":"modal-backdrop",
+"#282828":"page-background",
+"#da9921":"primary",
+"#458588":"selection-background",
+"#e3e0dd":"sidebar-controls-foreground-hover",
+"#978b84":"sidebar-controls-foreground",
+"#bdae93":"sidebar-tab-background-selected",
+"#98971a":"sidebar-tiddler-link-foreground",
+"#a89984":"site-title-foreground",
+"#B48EAD":"static-alert-foreground",
+"#82746a":"tab-border",
+"#7c6f64":"table-border",
+"#32302f":"tiddler-editor-background",
+"#887b75":"untagged-background"
+}
+},
+"Muted":{
+"name":"Muted",
+"description":"Bright tiddlers on a muted background",
+"scheme":"light",
+"keys":{
+"page-background":"#6f6f70",
+"background":"#ffffff",
+"foreground":"#333333",
+"muted-foreground":"#bbb",
+"very-muted-foreground":"#888888",
+"sidebar-foreground":"#d3d2d4",
+"sidebar-muted-foreground":"#c0c0c0",
+"sidebar-controls-foreground":"#c2c1c2",
+"tiddler-editor-background":"#f8f8f8",
+"tiddler-border":"#ffffff",
+"table-border":"#dddddd",
+"tab-border":"#cccccc",
+"tab-divider":"#d8d8d8",
+"tab-background":"#d8d8d8",
+"dropdown-background":"#ffffff",
+"dropdown-border":"#bbb",
+"primary":"#29a6ee",
+"external-link-foreground":"#0000ee",
+"selection-background":null,
+"alert-background":"#ffe476",
+"dirty-indicator":"#ff0000",
+"tiddler-title-foreground":"#182955",
+"message-background":"#ecf2ff",
+"tag-background":"#d5ad34",
+"code-foreground":"#dd1144",
+"modal-backdrop":"#333333",
+"sidebar-tiddler-link-foreground":"#aaaaaa",
+"download-background":"#34c734",
+"stability-stable":"#a3be8c",
+"stability-deprecated":"#bf616a",
+"stability-experimental":"#d08770",
+"stability-legacy":"#88c0d0",
+"notification-border":"#999999",
+"external-link-foreground-visited":"#0000aa",
+"diff-insert-background":"#aaefad",
+"diff-delete-background":"#ffc9c9"
+},
+"own":[
+"alert-background",
+"background",
+"code-foreground",
+"dirty-indicator",
+"download-background",
+"dropdown-background",
+"dropdown-border",
+"external-link-foreground",
+"external-link-foreground-visited",
+"foreground",
+"message-background",
+"modal-backdrop",
+"muted-foreground",
+"notification-border",
+"page-background",
+"primary",
+"sidebar-controls-foreground",
+"sidebar-foreground",
+"sidebar-muted-foreground",
+"sidebar-tiddler-link-foreground",
+"stability-deprecated",
+"stability-experimental",
+"stability-legacy",
+"stability-stable",
+"tab-background",
+"tab-border",
+"tab-divider",
+"table-border",
+"tag-background",
+"tiddler-border",
+"tiddler-editor-background",
+"tiddler-title-foreground",
+"very-muted-foreground"
+],
+"literal_keys":{
+"#ffe476":"alert-background",
+"#b99e2f":"alert-border",
+"#881122":"alert-highlight",
+"#ffffff":"background",
+"#bbb":"blockquote-bar",
+"#f7f7f9":"code-background",
+"#e1e1e8":"code-border",
+"#dd1144":"code-foreground",
+"#ff0000":"dirty-indicator",
+"#333333":"dragger-background",
+"#fff":"dropdown-tab-background-selected",
+"#ececec":"dropdown-tab-background",
+"#0000aa":"external-link-foreground-visited",
+"#0000ee":"external-link-foreground",
+"#ecf2ff":"footnote-target-background",
+"#cfd6e6":"message-border",
+"#547599":"message-foreground",
+"#999999":"modal-border",
+"#f5f5f5":"modal-footer-background",
+"#dddddd":"modal-footer-border",
+"#eeeeee":"modal-header-border",
+"#6f6f70":"page-background",
+"#cccccc":"pre-border",
+"#29a6ee":"primary",
+"#222222":"sidebar-controls-foreground-hover",
+"#c2c1c2":"sidebar-controls-foreground",
+"#d3d2d4":"sidebar-foreground",
+"#c0c0c0":"sidebar-muted-foreground",
+"#666667":"sidebar-tab-background",
+"#999":"sidebar-tab-border-selected",
+"#515151":"sidebar-tab-border",
+"#bfbfbf":"sidebar-tab-foreground-selected",
+"#b0b0b0":"sidebar-tab-foreground",
+"#444444":"sidebar-tiddler-link-foreground-hover",
+"#aaaaaa":"sidebar-tiddler-link-foreground",
+"#182955":"site-title-foreground",
+"#d8d8d8":"tab-background",
+"#666666":"tab-foreground-selected",
+"#a8a8a8":"table-footer-background",
+"#f0f0f0":"table-header-background",
+"#d5ad34":"tag-background",
+"#888888":"tiddler-controls-foreground-hover",
+"#f8f8f8":"tiddler-editor-background",
+"#e0e8e0":"tiddler-editor-fields-even",
+"#f0f4f0":"tiddler-editor-fields-odd"
+}
+},
+"Nord":{
+"name":"Nord",
+"description":"An arctic, north-bluish color palette.",
+"scheme":"dark",
+"keys":{
+"page-background":"#2e3440",
+"background":"#3b4252",
+"foreground":"#d8dee9",
+"muted-foreground":"#687693",
+"very-muted-foreground":"#2d3038",
+"sidebar-foreground":"#D8DEE9",
+"sidebar-muted-foreground":"#6c7b97",
+"sidebar-controls-foreground":"#5e6a84",
+"tiddler-editor-background":"#2e3440",
+"tiddler-border":"#3b4252",
+"table-border":"#4C566A",
+"tab-border":"#5c6883",
+"tab-divider":"#4C566A",
+"tab-background":"#4C566A",
+"dropdown-background":"#3b4252",
+"dropdown-border":"#3b4252",
+"primary":"#7b98bb",
+"external-link-foreground":"#8FBCBB",
+"selection-background":"#52749e",
+"alert-background":"#D08770",
+"dirty-indicator":"#BF616A",
+"tiddler-title-foreground":"#81A1C1",
+"message-background":"#2E3440",
+"tag-background":"#A3BE8C",
+"code-foreground":"#c7747c",
+"modal-backdrop":"#435678",
+"sidebar-tiddler-link-foreground":"#81A1C1",
+"download-background":"#A3BE8C",
+"stability-stable":"#04ff04",
+"stability-deprecated":"#ff595e",
+"stability-experimental":"#f29d00",
+"stability-legacy":"#2ddbca",
+"notification-border":"#EBCB8B",
+"external-link-foreground-visited":"#5E81AC",
+"diff-insert-background":"#A3BE8C",
+"diff-delete-background":"#BF616A"
+},
+"own":[
+"alert-background",
+"background",
+"code-foreground",
+"diff-delete-background",
+"diff-insert-background",
+"dirty-indicator",
+"download-background",
+"dropdown-background",
+"dropdown-border",
+"external-link-foreground",
+"external-link-foreground-visited",
+"foreground",
+"message-background",
+"modal-backdrop",
+"muted-foreground",
+"notification-border",
+"page-background",
+"primary",
+"selection-background",
+"sidebar-controls-foreground",
+"sidebar-foreground",
+"sidebar-muted-foreground",
+"sidebar-tiddler-link-foreground",
+"stability-deprecated",
+"stability-experimental",
+"stability-legacy",
+"stability-stable",
+"tab-background",
+"tab-border",
+"tab-divider",
+"table-border",
+"tag-background",
+"tiddler-border",
+"tiddler-editor-background",
+"tiddler-title-foreground",
+"very-muted-foreground"
+],
+"literal_keys":{
+"#D08770":"alert-background",
+"#a3436f":"alert-highlight",
+"#495367":"alert-muted-foreground",
+"#3b4252":"background",
+"#687693":"blockquote-bar",
+"#d8dee9":"button-foreground",
+"#2E3440":"code-background",
+"#c7747c":"code-foreground",
+"#BF616A":"dirty-indicator",
+"#ECEFF4":"dropdown-tab-background-selected",
+"#4C566A":"dropdown-tab-background",
+"#5E81AC":"external-link-foreground-visited",
+"#8FBCBB":"external-link-foreground",
+"#6485aa":"message-foreground",
+"#435678":"modal-backdrop",
+"#2e3440":"page-background",
+"#7b98bb":"primary",
+"#52749e":"selection-background",
+"#D8DEE9":"sidebar-controls-foreground-hover",
+"#5e6a84":"sidebar-controls-foreground",
+"#9fa8bb":"sidebar-muted-foreground-hover",
+"#6c7b97":"sidebar-muted-foreground",
+"#A3BE8C":"sidebar-tiddler-link-foreground-hover",
+"#81A1C1":"sidebar-tiddler-link-foreground",
+"#B48EAD":"static-alert-foreground",
+"#5c6883":"tab-border",
+"#6c7a97":"tab-foreground-selected",
+"#888888":"tiddler-controls-foreground-hover",
+"#EBCB8B":"tiddler-controls-foreground-selected",
+"#232732":"tiddler-editor-border",
+"#424a5b":"tiddler-editor-fields-odd",
+"#5c6881":"tiddler-subtitle-foreground",
+"#2d3038":"untagged-background"
+}
+},
+"Rocker":{
+"name":"Rocker",
+"description":"A dark theme",
+"scheme":"dark",
+"keys":{
+"page-background":"#000",
+"background":"#ffffff",
+"foreground":"#333333",
+"muted-foreground":"#999999",
+"very-muted-foreground":"#888888",
+"sidebar-foreground":"#acacac",
+"sidebar-muted-foreground":"#c0c0c0",
+"sidebar-controls-foreground":"#cacaca",
+"tiddler-editor-background":"#f8f8f8",
+"tiddler-border":"#ffffff",
+"table-border":"#dddddd",
+"tab-border":"#bbbbbb",
+"tab-divider":"#d8d8d8",
+"tab-background":"#d8d8d8",
+"dropdown-background":"#ffffff",
+"dropdown-border":"#999999",
+"primary":"#cc0000",
+"external-link-foreground":"#0000ee",
+"selection-background":null,
+"alert-background":"#ffe476",
+"dirty-indicator":"#ff0000",
+"tiddler-title-foreground":"#cc0000",
+"message-background":"#ecf2ff",
+"tag-background":"#ffbb99",
+"code-foreground":"#dd1144",
+"modal-backdrop":"#333333",
+"sidebar-tiddler-link-foreground":"#cc0000",
+"download-background":"#34c734",
+"stability-stable":"#008000",
+"stability-deprecated":"#ff0000",
+"stability-experimental":"#c07c00",
+"stability-legacy":"#0000ff",
+"notification-border":"#999999",
+"external-link-foreground-visited":"#0000aa",
+"diff-insert-background":"#aaefad",
+"diff-delete-background":"#ffc9c9"
+},
+"own":[
+"alert-background",
+"background",
+"code-foreground",
+"dirty-indicator",
+"download-background",
+"dropdown-background",
+"dropdown-border",
+"external-link-foreground",
+"external-link-foreground-visited",
+"foreground",
+"message-background",
+"modal-backdrop",
+"muted-foreground",
+"notification-border",
+"page-background",
+"primary",
+"sidebar-controls-foreground",
+"sidebar-foreground",
+"sidebar-muted-foreground",
+"sidebar-tiddler-link-foreground",
+"stability-deprecated",
+"stability-experimental",
+"stability-legacy",
+"stability-stable",
+"tab-background",
+"tab-border",
+"tab-divider",
+"table-border",
+"tag-background",
+"tiddler-border",
+"tiddler-editor-background",
+"tiddler-title-foreground",
+"very-muted-foreground"
+],
+"literal_keys":{
+"#ffe476":"alert-background",
+"#b99e2f":"alert-border",
+"#881122":"alert-highlight",
+"#ffffff":"background",
+"#999999":"blockquote-bar",
+"#adadad":"button-background",
+"#f7f7f9":"code-background",
+"#e1e1e8":"code-border",
+"#dd1144":"code-foreground",
+"#ff0000":"dirty-indicator",
+"#333333":"dragger-background",
+"#fff":"dropdown-tab-background-selected",
+"#ececec":"dropdown-tab-background",
+"#0000aa":"external-link-foreground-visited",
+"#0000ee":"external-link-foreground",
+"#ecf2ff":"footnote-target-background",
+"#cfd6e6":"message-border",
+"#547599":"message-foreground",
+"#f5f5f5":"modal-footer-background",
+"#dddddd":"modal-footer-border",
+"#eeeeee":"modal-header-border",
+"#000":"page-background",
+"#cccccc":"pre-border",
+"#cc0000":"primary",
+"#797979":"sidebar-controls-foreground-hover",
+"#cacaca":"sidebar-controls-foreground",
+"rgba(255,255,255, 0.0)":"sidebar-foreground-shadow",
+"#acacac":"sidebar-foreground",
+"#444444":"sidebar-muted-foreground-hover",
+"#c0c0c0":"sidebar-muted-foreground",
+"#000000":"sidebar-tab-background-selected",
+"#d8d8d8":"sidebar-tab-background",
+"#7c7c7c":"sidebar-tab-border-selected",
+"#bbbbbb":"sidebar-tab-border",
+"#ff0909":"sidebar-tab-foreground-selected",
+"#666666":"sidebar-tab-foreground",
+"#ffbb99":"sidebar-tiddler-link-foreground-hover",
+"#aaaaaa":"static-alert-foreground",
+"#a8a8a8":"table-footer-background",
+"#f0f0f0":"table-header-background",
+"#888888":"tiddler-controls-foreground-hover",
+"#f8f8f8":"tiddler-editor-background",
+"#e0e8e0":"tiddler-editor-fields-even",
+"#f0f4f0":"tiddler-editor-fields-odd"
+}
+},
+"SolarFlare":{
+"name":"Solar Flare",
+"description":"Warm, relaxing earth colours",
+"scheme":"light",
+"keys":{
+"page-background":"#eee8d5",
+"background":"#fdf6e3",
+"foreground":"#657b83",
+"muted-foreground":"#93a1a1",
+"very-muted-foreground":"#888888",
+"sidebar-foreground":"#657b83",
+"sidebar-muted-foreground":"#93a1a1",
+"sidebar-controls-foreground":"#657b83",
+"tiddler-editor-background":"#eee8d5",
+"tiddler-border":"#fdf6e3",
+"table-border":"#dddddd",
+"tab-border":"#cccccc",
+"tab-divider":"#d8d8d8",
+"tab-background":"#eee8d5",
+"dropdown-background":"#fdf6e3",
+"dropdown-border":"#93a1a1",
+"primary":"#4e7baa",
+"external-link-foreground":"#6c71c4",
+"selection-background":null,
+"alert-background":"#fdf6e3",
+"dirty-indicator":"#ff0000",
+"tiddler-title-foreground":"#93a1a1",
+"message-background":"#fdf6e3",
+"tag-background":"#eee8d5",
+"code-foreground":"#657b83",
+"modal-backdrop":"#eee8d5",
+"sidebar-tiddler-link-foreground":"#839496",
+"download-background":"#5bb83d",
+"stability-stable":"#859900",
+"stability-deprecated":"#dc322f",
+"stability-experimental":"#b58900",
+"stability-legacy":"#2298ee",
+"notification-border":"#cccccc",
+"external-link-foreground-visited":"#7c81b0",
+"diff-insert-background":"#859900",
+"diff-delete-background":"#dc322f"
+},
+"own":[
+"alert-background",
+"background",
+"code-foreground",
+"diff-delete-background",
+"diff-insert-background",
+"dirty-indicator",
+"download-background",
+"dropdown-background",
+"dropdown-border",
+"external-link-foreground",
+"external-link-foreground-visited",
+"foreground",
+"message-background",
+"modal-backdrop",
+"muted-foreground",
+"notification-border",
+"page-background",
+"primary",
+"sidebar-controls-foreground",
+"sidebar-foreground",
+"sidebar-muted-foreground",
+"sidebar-tiddler-link-foreground",
+"stability-deprecated",
+"stability-experimental",
+"stability-legacy",
+"stability-stable",
+"tab-background",
+"tab-border",
+"tab-divider",
+"table-border",
+"tag-background",
+"tiddler-border",
+"tiddler-editor-background",
+"tiddler-title-foreground",
+"very-muted-foreground"
+],
+"literal_keys":{
+"#002b36":"base03",
+"#073642":"base02",
+"#586e75":"base01",
+"#657b83":"base00",
+"#839496":"base0",
+"#93a1a1":"base1",
+"#eee8d5":"base2",
+"#fdf6e3":"base3",
+"#b58900":"yellow",
+"#cb4b16":"orange",
+"#dc322f":"red",
+"#d33682":"magenta",
+"#6c71c4":"violet",
+"#268bd2":"blue",
+"#2aa198":"cyan",
+"#859900":"green",
+"#c0c4bb":"base10",
+"#7c81b0":"violet-muted",
+"#4e7baa":"blue-muted",
+"#ffcc44":"yellow-hot",
+"#eb6d20":"orange-hot",
+"#ff2222":"red-hot",
+"#2298ee":"blue-hot",
+"#98ee22":"green-hot",
+"#dddddd":"tiddler-info-tab-background",
+"#b99e2f":"alert-border",
+"#ff0000":"dirty-indicator",
+"#ded8c5":"footnote-target-background",
+"#cfd6e6":"message-border",
+"#999999":"modal-border",
+"#000000":"sidebar-controls-foreground-hover",
+"#444444":"sidebar-muted-foreground-hover",
+"#aaaaaa":"static-alert-foreground",
+"#cccccc":"tab-border",
+"#d8d8d8":"tab-divider",
+"#a8a8a8":"table-footer-background",
+"#888888":"tiddler-controls-foreground-hover",
+"#ffffff":"tiddler-editor-border-image",
+"#e0e8e0":"tiddler-editor-fields-even",
+"#f0f4f0":"tiddler-editor-fields-odd",
+"#c0c0c0":"tiddler-subtitle-foreground"
+}
+},
+"SolarizedDark":{
+"name":"SolarizedDark",
+"description":"Precision dark colors for machines and people",
+"scheme":"dark",
+"keys":{
+"page-background":"#073642",
+"background":"#073642",
+"foreground":"#839496",
+"muted-foreground":"#93a1a1",
+"very-muted-foreground":"#586e75",
+"sidebar-foreground":"#93a1a1",
+"sidebar-muted-foreground":"#839496",
+"sidebar-controls-foreground":"#93a1a1",
+"tiddler-editor-background":"#002b36",
+"tiddler-border":"#586e75",
+"table-border":"#586e75",
+"tab-border":"#586e75",
+"tab-divider":"#93a1a1",
+"tab-background":"#073642",
+"dropdown-background":"#073642",
+"dropdown-border":"#93a1a1",
+"primary":"#859900",
+"external-link-foreground":"#268bd2",
+"selection-background":null,
+"alert-background":"#073642",
+"dirty-indicator":"#dc322f",
+"tiddler-title-foreground":"#d33682",
+"message-background":"#002b36",
+"tag-background":"#b58900",
+"code-foreground":"#93a1a1",
+"modal-backdrop":"#657b83",
+"sidebar-tiddler-link-foreground":"#2aa198",
+"download-background":"#859900",
+"stability-stable":"#00df11",
+"stability-deprecated":"#aa1a9f",
+"stability-experimental":"#806000",
+"stability-legacy":"#1d669c",
+"notification-border":"#586e75",
+"external-link-foreground-visited":"#268bd2",
+"diff-insert-background":"#859900",
+"diff-delete-background":"#dc322f"
+},
+"own":[
+"alert-background",
+"background",
+"code-foreground",
+"diff-delete-background",
+"diff-insert-background",
+"dirty-indicator",
+"download-background",
+"dropdown-background",
+"dropdown-border",
+"external-link-foreground",
+"external-link-foreground-visited",
+"foreground",
+"message-background",
+"modal-backdrop",
+"muted-foreground",
+"notification-border",
+"page-background",
+"primary",
+"sidebar-controls-foreground",
+"sidebar-foreground",
+"sidebar-muted-foreground",
+"sidebar-tiddler-link-foreground",
+"stability-deprecated",
+"stability-experimental",
+"stability-legacy",
+"stability-stable",
+"tab-background",
+"tab-border",
+"tab-divider",
+"table-border",
+"tag-background",
+"tiddler-border",
+"tiddler-editor-background",
+"tiddler-title-foreground",
+"very-muted-foreground"
+],
+"literal_keys":{
+"#073642":"alert-background",
+"#93a1a1":"alert-border",
+"#d33682":"alert-highlight",
+"#586e75":"button-border",
+"#dc322f":"dirty-indicator",
+"#839496":"dragger-foreground",
+"#002b36":"dropdown-tab-background",
+"#268bd2":"external-link-foreground",
+"#1d669c":"external-link-foreground-hover",
+"#657b83":"modal-backdrop",
+"#859900":"primary",
+"#eee8d5":"sidebar-controls-foreground-hover",
+"#2aa198":"sidebar-tiddler-link-foreground",
+"#b58900":"tag-background"
+}
+},
+"SolarizedLight":{
+"name":"SolarizedLight",
+"description":"Precision colors for machines and people",
+"scheme":"light",
+"keys":{
+"page-background":"#eee8d5",
+"background":"#eee8d5",
+"foreground":"#657b83",
+"muted-foreground":"#586e75",
+"very-muted-foreground":"#93a1a1",
+"sidebar-foreground":"#586e75",
+"sidebar-muted-foreground":"#657b83",
+"sidebar-controls-foreground":"#586e75",
+"tiddler-editor-background":"#fdf6e3",
+"tiddler-border":"#93a1a1",
+"table-border":"#93a1a1",
+"tab-border":"#93a1a1",
+"tab-divider":"#586e75",
+"tab-background":"#eee8d5",
+"dropdown-background":"#eee8d5",
+"dropdown-border":"#586e75",
+"primary":"#859900",
+"external-link-foreground":"#268bd2",
+"selection-background":null,
+"alert-background":"#eee8d5",
+"dirty-indicator":"#dc322f",
+"tiddler-title-foreground":"#d33682",
+"message-background":"#fdf6e3",
+"tag-background":"#b58900",
+"code-foreground":"#586e75",
+"modal-backdrop":"#839496",
+"sidebar-tiddler-link-foreground":"#2aa198",
+"download-background":"#00910b",
+"stability-stable":"#576400",
+"stability-deprecated":"#d21a1a",
+"stability-experimental":"#771e00",
+"stability-legacy":"#227abb",
+"notification-border":"#93a1a1",
+"external-link-foreground-visited":"#268bd2",
+"diff-insert-background":"#859900",
+"diff-delete-background":"#dc322f"
+},
+"own":[
+"alert-background",
+"background",
+"code-foreground",
+"diff-delete-background",
+"diff-insert-background",
+"dirty-indicator",
+"download-background",
+"dropdown-background",
+"dropdown-border",
+"external-link-foreground",
+"external-link-foreground-visited",
+"foreground",
+"message-background",
+"modal-backdrop",
+"muted-foreground",
+"notification-border",
+"page-background",
+"primary",
+"sidebar-controls-foreground",
+"sidebar-foreground",
+"sidebar-muted-foreground",
+"sidebar-tiddler-link-foreground",
+"stability-deprecated",
+"stability-experimental",
+"stability-legacy",
+"stability-stable",
+"tab-background",
+"tab-border",
+"tab-divider",
+"table-border",
+"tag-background",
+"tiddler-border",
+"tiddler-editor-background",
+"tiddler-title-foreground",
+"very-muted-foreground"
+],
+"literal_keys":{
+"#eee8d5":"alert-background",
+"#586e75":"alert-border",
+"#d33682":"alert-highlight",
+"#93a1a1":"button-border",
+"#dc322f":"dirty-indicator",
+"#657b83":"dragger-foreground",
+"#fdf6e3":"dropdown-tab-background",
+"#268bd2":"external-link-foreground",
+"#839496":"modal-backdrop",
+"#859900":"primary",
+"#2aa198":"sidebar-tiddler-link-foreground",
+"#002b36":"sidebar-tiddler-link-foreground-hover",
+"#b58900":"tag-background"
+}
+},
+"SpartanDay":{
+"name":"Spartan Day",
+"description":"Cold, spartan day colors",
+"scheme":"light",
+"keys":{
+"page-background":"#f4f4f4",
+"background":"#FAFAFA",
+"foreground":"rgba(0, 0, 0, 0.87)",
+"muted-foreground":"rgba(0, 0, 0, 0.54)",
+"very-muted-foreground":"rgba(0, 0, 0, 0.12)",
+"sidebar-foreground":"rgba(0, 0, 0, 0.54)",
+"sidebar-muted-foreground":"rgba(0, 0, 0, 0.38)",
+"sidebar-controls-foreground":"#c6c6c6",
+"tiddler-editor-background":"transparent",
+"tiddler-border":"#f9f9f9",
+"table-border":"#d8d8d8",
+"tab-border":"transparent",
+"tab-divider":"#d8d8d8",
+"tab-background":"transparent",
+"dropdown-background":"#FFFFFF",
+"dropdown-border":"#FFFFFF",
+"primary":"#3949ab",
+"external-link-foreground":"#0000ee",
+"selection-background":null,
+"alert-background":"#FAFAFA",
+"dirty-indicator":"#c80000",
+"tiddler-title-foreground":"#000000",
+"message-background":"#FAFAFA",
+"tag-background":"#ec6",
+"code-foreground":"#dd1144",
+"modal-backdrop":"rgba(0, 0, 0, 0.87)",
+"sidebar-tiddler-link-foreground":"rgba(0, 0, 0, 0.54)",
+"download-background":"#3949ab",
+"stability-stable":"#00b700",
+"stability-deprecated":"#ff0000",
+"stability-experimental":"#c07c00",
+"stability-legacy":"#0000ff",
+"notification-border":"#FFFFFF",
+"external-link-foreground-visited":"#0000aa",
+"diff-insert-background":"#aaefad",
+"diff-delete-background":"#ffc9c9"
+},
+"own":[
+"alert-background",
+"background",
+"dirty-indicator",
+"download-background",
+"dropdown-background",
+"dropdown-border",
+"foreground",
+"message-background",
+"modal-backdrop",
+"muted-foreground",
+"notification-border",
+"page-background",
+"primary",
+"sidebar-controls-foreground",
+"sidebar-foreground",
+"sidebar-muted-foreground",
+"sidebar-tiddler-link-foreground",
+"tab-background",
+"tab-border",
+"tab-divider",
+"table-border",
+"tag-background",
+"tiddler-border",
+"tiddler-editor-background",
+"tiddler-title-foreground",
+"very-muted-foreground"
+],
+"literal_keys":{
+"#FAFAFA":"alert-background",
+"rgba(0, 0, 0, 0.12)":"alert-border",
+"rgba(0, 0, 0, 0.54)":"alert-muted-foreground",
+"#f4f4f4":"blockquote-bar",
+"#ec6":"button-border",
+"#ececec":"code-background",
+"#dd1144":"code-foreground",
+"#c80000":"dirty-indicator",
+"rgba(0, 0, 0, 0.87)":"dragger-background",
+"#FFFFFF":"dropdown-background",
+"#F5F5F5":"dropdown-tab-background",
+"#0000aa":"external-link-foreground-visited",
+"#0000ee":"external-link-foreground",
+"#3949ab":"primary",
+"#aeaeae":"sidebar-controls-foreground-hover",
+"#c6c6c6":"sidebar-controls-foreground",
+"rgba(0, 0, 0, 0.38)":"sidebar-muted-foreground",
+"#d8d8d8":"sidebar-tab-border-selected",
+"#aaaaaa":"static-alert-foreground",
+"rgba(0, 0, 0, 0.04)":"table-footer-background",
+"rgba(0, 0, 0, 0.1)":"table-header-background",
+"#f9f9f9":"tiddler-border",
+"#ffffff":"tiddler-editor-border-image",
+"#e8e7e7":"tiddler-editor-border",
+"#000000":"tiddler-title-foreground"
+}
+},
+"SpartanNight":{
+"name":"Spartan Night",
+"description":"Dark spartan colors",
+"scheme":"dark",
+"keys":{
+"page-background":"#212121",
+"background":"#303030",
+"foreground":"rgba(255, 255, 255, 0.7)",
+"muted-foreground":"rgba(255, 255, 255, 0.54)",
+"very-muted-foreground":"rgba(255, 255, 255, 0.12)",
+"sidebar-foreground":"rgba(255, 255, 255, 0.54)",
+"sidebar-muted-foreground":"rgba(255, 255, 255, 0.38)",
+"sidebar-controls-foreground":"#5d5d5d",
+"tiddler-editor-background":"transparent",
+"tiddler-border":"rgb(55,55,55)",
+"table-border":"#3a3a3a",
+"tab-border":"transparent",
+"tab-divider":"#3a3a3a",
+"tab-background":"transparent",
+"dropdown-background":"#424242",
+"dropdown-border":"#424242",
+"primary":"#5656f3",
+"external-link-foreground":"#9e3eb3",
+"selection-background":null,
+"alert-background":"#303030",
+"dirty-indicator":"#c80000",
+"tiddler-title-foreground":"#FFFFFF",
+"message-background":"#303030",
+"tag-background":"#ec6",
+"code-foreground":"rgba(255, 255, 255, 0.54)",
+"modal-backdrop":"#212121",
+"sidebar-tiddler-link-foreground":"rgba(255, 255, 255, 0.54)",
+"download-background":"#5656f3",
+"stability-stable":"#00b700",
+"stability-deprecated":"#ff0000",
+"stability-experimental":"#c07c00",
+"stability-legacy":"#0000ff",
+"notification-border":"#424242",
+"external-link-foreground-visited":"#7c318c",
+"diff-insert-background":"#aaefad",
+"diff-delete-background":"#ffc9c9"
+},
+"own":[
+"alert-background",
+"background",
+"code-foreground",
+"dirty-indicator",
+"download-background",
+"dropdown-background",
+"dropdown-border",
+"external-link-foreground",
+"external-link-foreground-visited",
+"foreground",
+"message-background",
+"modal-backdrop",
+"muted-foreground",
+"notification-border",
+"page-background",
+"primary",
+"sidebar-controls-foreground",
+"sidebar-foreground",
+"sidebar-muted-foreground",
+"sidebar-tiddler-link-foreground",
+"tab-background",
+"tab-border",
+"tab-divider",
+"table-border",
+"tag-background",
+"tiddler-border",
+"tiddler-editor-background",
+"tiddler-title-foreground",
+"very-muted-foreground"
+],
+"literal_keys":{
+"#303030":"alert-background",
+"rgba(255, 255, 255, 0.12)":"alert-border",
+"rgba(255, 255, 255, 0.54)":"alert-muted-foreground",
+"#212121":"blockquote-bar",
+"#ec6":"button-border",
+"#2a2a2a":"code-background",
+"#c80000":"dirty-indicator",
+"rgba(255, 255, 255, 0.7)":"dragger-background",
+"#424242":"dropdown-background",
+"#050505":"dropdown-tab-background",
+"#7c318c":"external-link-foreground-visited",
+"#9e3eb3":"external-link-foreground",
+"#494949":"footnote-target-background",
+"#5656f3":"primary",
+"#5d5d5d":"sidebar-controls-foreground",
+"rgba(255, 255, 255, 0.38)":"sidebar-muted-foreground",
+"#3a3a3a":"sidebar-tab-border-selected",
+"rgba(255, 255, 255, 0.87)":"sidebar-tab-foreground-selected",
+"#aaaaaa":"static-alert-foreground",
+"rgba(255, 255, 255, 0.04)":"table-footer-background",
+"rgba(255, 255, 255, 0.1)":"table-header-background",
+"rgb(55,55,55)":"tiddler-border",
+"#ffffff":"tiddler-editor-border-image",
+"rgba(255, 255, 255, 0.08)":"tiddler-editor-border",
+"#454545":"tiddler-info-background",
+"#FFFFFF":"tiddler-title-foreground"
+}
+},
+"Twilight":{
+"name":"Twilight",
+"description":"Delightful, soft darkness.",
+"scheme":"dark",
+"keys":{
+"page-background":"rgb(26, 26, 26)",
+"background":"rgb(38, 38, 38)",
+"foreground":"rgb(179, 179, 179)",
+"muted-foreground":"rgb(255, 255, 255)",
+"very-muted-foreground":"rgba(240, 196, 117, 0.7)",
+"sidebar-foreground":"rgb(141, 141, 141)",
+"sidebar-muted-foreground":"rgba(0, 0, 0, 0.5)",
+"sidebar-controls-foreground":"rgb(153, 153, 153)",
+"tiddler-editor-background":"rgb(33, 33, 33)",
+"tiddler-border":"rgba(240, 196, 117, 0.7)",
+"table-border":"rgba(255,255,255,.3)",
+"tab-border":"rgb(255, 201, 102)",
+"tab-divider":"rgb(255, 201, 102)",
+"tab-background":"rgba(0,0,0,0.125)",
+"dropdown-background":"rgb(38, 38, 38)",
+"dropdown-border":"rgb(255, 255, 255)",
+"primary":"rgb(255, 201, 102)",
+"external-link-foreground":"rgb(179, 179, 255)",
+"selection-background":null,
+"alert-background":"rgb(255, 255, 102)",
+"dirty-indicator":"rgb(255, 94, 94)",
+"tiddler-title-foreground":"rgb(255, 192, 76)",
+"message-background":"rgb(25, 25, 25)",
+"tag-background":"rgb(255, 201, 102)",
+"code-foreground":"rgb(255, 94, 94)",
+"modal-backdrop":"rgb(179, 179, 179)",
+"sidebar-tiddler-link-foreground":"rgb(179, 179, 179)",
+"download-background":"#19a974",
+"stability-stable":"#00b700",
+"stability-deprecated":"#ff0000",
+"stability-experimental":"#c07c00",
+"stability-legacy":"#0000ff",
+"notification-border":"rgb(255, 201, 102)",
+"external-link-foreground-visited":"rgb(153, 153, 255)",
+"diff-insert-background":"#aaefad",
+"diff-delete-background":"#ffc9c9"
+},
+"own":[
+"alert-background",
+"background",
+"code-foreground",
+"diff-delete-background",
+"diff-insert-background",
+"dirty-indicator",
+"download-background",
+"dropdown-background",
+"dropdown-border",
+"external-link-foreground",
+"external-link-foreground-visited",
+"foreground",
+"message-background",
+"modal-backdrop",
+"muted-foreground",
+"notification-border",
+"page-background",
+"primary",
+"sidebar-controls-foreground",
+"sidebar-foreground",
+"sidebar-muted-foreground",
+"sidebar-tiddler-link-foreground",
+"tab-background",
+"tab-border",
+"tab-divider",
+"table-border",
+"tag-background",
+"tiddler-border",
+"tiddler-editor-background",
+"tiddler-title-foreground",
+"very-muted-foreground"
+],
+"literal_keys":{
+"rgb(255, 255, 102)":"alert-background",
+"rgb(232, 232, 125)":"alert-border",
+"rgb(255, 51, 51)":"alert-highlight",
+"rgb(224, 82, 82)":"alert-muted-foreground",
+"rgb(38, 38, 38)":"background",
+"rgba(240, 196, 117, 0.7)":"blockquote-bar",
+"rgb(63, 63, 63)":"button-background",
+"rgb(127, 127, 127)":"button-border",
+"rgb(179, 179, 179)":"button-foreground",
+"rgba(0,0,0,0.03)":"code-background",
+"rgba(0,0,0,0.08)":"code-border",
+"rgb(255, 94, 94)":"code-foreground",
+"rgb(255, 255, 255)":"dropdown-border",
+"rgba(0,0,0,.1)":"dropdown-tab-background",
+"rgba(255,255,255,1)":"dropdown-tab-background-selected",
+"rgb(179, 179, 255)":"external-link-foreground",
+"rgb(153, 153, 255)":"external-link-foreground-visited",
+"rgb(25, 25, 25)":"footnote-target-background",
+"#96ccff":"message-border",
+"rgb(255, 201, 102)":"message-foreground",
+"rgba(0,0,0,.5)":"modal-border",
+"#f4f4f4":"modal-footer-background",
+"rgba(0,0,0,.2)":"modal-header-border",
+"rgb(26, 26, 26)":"page-background",
+"rgb(153, 153, 153)":"sidebar-controls-foreground",
+"rgba(255, 255, 255, 0.8)":"sidebar-controls-foreground-hover",
+"rgb(141, 141, 141)":"sidebar-foreground",
+"rgba(0, 0, 0, 0.5)":"sidebar-muted-foreground",
+"rgba(141, 141, 141, 0.2)":"sidebar-tab-background",
+"rgb(115, 115, 115)":"sidebar-tiddler-link-foreground-hover",
+"rgba(0,0,0,.3)":"static-alert-foreground",
+"rgba(0,0,0,0.125)":"tab-background",
+"rgba(255,255,255,.3)":"table-border",
+"rgba(0,0,0,.4)":"table-footer-background",
+"rgb(128, 128, 128)":"tiddler-controls-foreground",
+"rgba(255, 255, 255, 0.9)":"tiddler-controls-foreground-selected",
+"rgb(33, 33, 33)":"tiddler-editor-background",
+"rgb(28, 28, 28)":"tiddler-editor-fields-odd",
+"rgb(43, 43, 43)":"tiddler-info-background",
+"rgb(204, 204, 255)":"tiddler-link-foreground",
+"rgb(255, 192, 76)":"tiddler-title-foreground"
+}
+},
+"Vanilla":{
+"name":"Vanilla",
+"description":"Pale and unobtrusive",
+"scheme":"light",
+"keys":{
+"page-background":"#f4f4f4",
+"background":"#ffffff",
+"foreground":"#333333",
+"muted-foreground":"#bbbbbb",
+"very-muted-foreground":"#888888",
+"sidebar-foreground":"#acacac",
+"sidebar-muted-foreground":"#c0c0c0",
+"sidebar-controls-foreground":"#aaaaaa",
+"tiddler-editor-background":"#f8f8f8",
+"tiddler-border":"#ffffff",
+"table-border":"#dddddd",
+"tab-border":"#cccccc",
+"tab-divider":"#d8d8d8",
+"tab-background":"#d8d8d8",
+"dropdown-background":"#ffffff",
+"dropdown-border":"#bbbbbb",
+"primary":"#5778d8",
+"external-link-foreground":"#0000ee",
+"selection-background":null,
+"alert-background":"#ffe476",
+"dirty-indicator":"#ff0000",
+"tiddler-title-foreground":"#182955",
+"message-background":"#ecf2ff",
+"tag-background":"#eecc66",
+"code-foreground":"#dd1144",
+"modal-backdrop":"#333333",
+"sidebar-tiddler-link-foreground":"#999999",
+"download-background":"#34c734",
+"stability-stable":"#00b700",
+"stability-deprecated":"#ff0000",
+"stability-experimental":"#c07c00",
+"stability-legacy":"#0000ff",
+"notification-border":"#999999",
+"external-link-foreground-visited":"#0000aa",
+"diff-insert-background":"#aaefad",
+"diff-delete-background":"#ffc9c9"
+},
+"own":[
+"alert-background",
+"background",
+"code-foreground",
+"diff-delete-background",
+"diff-insert-background",
+"dirty-indicator",
+"download-background",
+"dropdown-background",
+"dropdown-border",
+"external-link-foreground",
+"external-link-foreground-visited",
+"foreground",
+"message-background",
+"modal-backdrop",
+"muted-foreground",
+"notification-border",
+"page-background",
+"primary",
+"sidebar-controls-foreground",
+"sidebar-foreground",
+"sidebar-muted-foreground",
+"sidebar-tiddler-link-foreground",
+"stability-deprecated",
+"stability-experimental",
+"stability-legacy",
+"stability-stable",
+"tab-background",
+"tab-border",
+"tab-divider",
+"table-border",
+"tag-background",
+"tiddler-border",
+"tiddler-editor-background",
+"tiddler-title-foreground",
+"very-muted-foreground"
+],
+"literal_keys":{
+"#ffe476":"alert-background",
+"#b99e2f":"alert-border",
+"#881122":"alert-highlight",
+"#ffffff":"background",
+"#bbbbbb":"blockquote-bar",
+"#f7f7f9":"code-background",
+"#e1e1e8":"code-border",
+"#dd1144":"code-foreground",
+"#ff0000":"dirty-indicator",
+"#333333":"dragger-background",
+"#ececec":"dropdown-tab-background",
+"#0000aa":"external-link-foreground-visited",
+"#0000ee":"external-link-foreground",
+"#ecf2ff":"footnote-target-background",
+"#cfd6e6":"message-border",
+"#547599":"message-foreground",
+"#999999":"modal-border",
+"#f5f5f5":"modal-footer-background",
+"#dddddd":"modal-footer-border",
+"#eeeeee":"modal-header-border",
+"#f4f4f4":"page-background",
+"#cccccc":"pre-border",
+"#5778d8":"primary",
+"#000000":"sidebar-controls-foreground-hover",
+"#aaaaaa":"sidebar-controls-foreground",
+"#acacac":"sidebar-foreground",
+"#444444":"sidebar-muted-foreground-hover",
+"#c0c0c0":"sidebar-muted-foreground",
+"#e0e0e0":"sidebar-tab-background",
+"#d8d8d8":"sidebar-tab-border-selected",
+"#e4e4e4":"sidebar-tab-divider",
+"#666666":"sidebar-tab-foreground",
+"#182955":"site-title-foreground",
+"#a8a8a8":"table-footer-background",
+"#f0f0f0":"table-header-background",
+"#eecc66":"tag-background",
+"#888888":"tiddler-controls-foreground-hover",
+"#f8f8f8":"tiddler-editor-background",
+"#e0e8e0":"tiddler-editor-fields-even",
+"#f0f4f0":"tiddler-editor-fields-odd"
+}
+}
+}
+}</script>
+<script>
+'use strict';
+// ═════════════════════════ colour math ═════════════════════════════════════
+const clamp01 = x => Math.max(0, Math.min(1, x));
+function parseCss(s) {
+  s = String(s || '').trim().toLowerCase();
+  if (!s || s === 'transparent' || s === 'inherit' || s === 'none') return null;
+  if (s[0] === '#') {
+    let h = s.slice(1);
+    if (h.length === 3 || h.length === 4) h = h.split('').map(c => c + c).join('');
+    if (!/^[0-9a-f]{6}([0-9a-f]{2})?$/.test(h)) return null;
+    return { r: parseInt(h.slice(0,2),16)/255, g: parseInt(h.slice(2,4),16)/255, b: parseInt(h.slice(4,6),16)/255,
+             a: h.length === 8 ? parseInt(h.slice(6,8),16)/255 : 1 };
+  }
+  const m = s.match(/^rgba?\(([^)]+)\)$/);
+  if (m) { const p = m[1].split(',').map(x => parseFloat(x)); return { r:p[0]/255, g:p[1]/255, b:p[2]/255, a: p.length > 3 ? p[3] : 1 }; }
+  return null;
+}
+const over = (c, bg) => !c ? bg : { r:c.r*c.a + bg.r*(1-c.a), g:c.g*c.a + bg.g*(1-c.a), b:c.b*c.a + bg.b*(1-c.a), a:1 };
+const mix = (a, b, t) => ({ r:a.r*(1-t)+b.r*t, g:a.g*(1-t)+b.g*t, b:a.b*(1-t)+b.b*t, a:1 });
+const hex = c => '#' + [c.r, c.g, c.b].map(x => Math.round(clamp01(x)*255).toString(16).padStart(2,'0')).join('');
+const H = s => over(parseCss(s), {r:0,g:0,b:0,a:1});
+const lin = u => u <= 0.04045 ? u/12.92 : Math.pow((u+0.055)/1.055, 2.4);
+const delin = u => u <= 0.0031308 ? 12.92*u : 1.055*Math.pow(u, 1/2.4) - 0.055;
+const lum = c => 0.2126*lin(c.r) + 0.7152*lin(c.g) + 0.0722*lin(c.b);
+const contrast = (a, b) => { const A = lum(a), B = lum(b); return (Math.max(A,B)+0.05)/(Math.min(A,B)+0.05); };
+function oklab(c) {
+  const r = lin(c.r), g = lin(c.g), b = lin(c.b);
+  const l = Math.cbrt(0.4122214708*r + 0.5363325363*g + 0.0514459929*b);
+  const m = Math.cbrt(0.2119034982*r + 0.6806995451*g + 0.1073969566*b);
+  const s = Math.cbrt(0.0883024619*r + 0.2817188376*g + 0.6299787005*b);
+  return [0.2104542553*l + 0.7936177850*m - 0.0040720468*s,
+          1.9779984951*l - 2.4285922050*m + 0.4505937099*s,
+          0.0259040371*l + 0.7827717662*m - 0.8086757660*s];
+}
+function oklch(c) { const [L, A, B] = oklab(c); return { L, C: Math.hypot(A, B), h: (Math.atan2(B, A)*180/Math.PI + 360) % 360 }; }
+function fromOklch(L, C, h) {
+  const A = C*Math.cos(h*Math.PI/180), B = C*Math.sin(h*Math.PI/180);
+  const l = (L + 0.3963377774*A + 0.2158037573*B) ** 3;
+  const m = (L - 0.1055613458*A - 0.0638541728*B) ** 3;
+  const s = (L - 0.0894841775*A - 1.2914855480*B) ** 3;
+  return { r: 4.0767416621*l - 3.3077115913*m + 0.2309699292*s,
+           g: -1.2684380046*l + 2.6097574011*m - 0.3413193965*s,
+           b: -0.0041960863*l - 0.7034186147*m + 1.7076147010*s };
+}
+function rgbFromLch(L, C, h) {          // gamut-map by reducing chroma
+  L = Math.max(0.02, Math.min(0.99, L));
+  let c = C;
+  for (let i = 0; i < 60; i++) {
+    const x = fromOklch(L, c, h);
+    if ([x.r, x.g, x.b].every(v => v >= -1e-4 && v <= 1.0001)) return { r: clamp01(delin(clamp01(x.r))), g: clamp01(delin(clamp01(x.g))), b: clamp01(delin(clamp01(x.b))), a:1 };
+    c *= 0.94;
+  }
+  const x = fromOklch(L, 0, h); return { r: delin(clamp01(x.r)), g: delin(clamp01(x.g)), b: delin(clamp01(x.b)), a:1 };
+}
+const dE = (a, b) => { const p = oklab(a), q = oklab(b); return Math.hypot(p[0]-q[0], p[1]-q[1], p[2]-q[2]); };
+const hueDist = (a, b) => { const d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; };
+const minC = (c, surfaces) => Math.min(...surfaces.map(s => contrast(c, s)));
+const inkOn = (fill, a, b) => contrast(fill, a) >= contrast(fill, b) ? a : b;
+
+// ═════════════════════════ house palette (theme.py today) ═══════════════════
+const HOUSE_RAMP = {           // Level-0 hue ramp: [base, bright]
+  red:    ['#cc241d', '#fb4934'], orange: ['#d65d0e', '#fe8019'], yellow: ['#d79921', '#fabd2f'],
+  green:  ['#98971a', '#b8bb26'], aqua:   ['#689d6a', '#8ec07c'], blue:   ['#458588', '#83a598'],
+  purple: ['#b16286', '#d3869b'], violet: ['#6f5a8a', '#c9b6e0'], slate:  ['#5a7da3', '#8fb4d8'],
+};
+const HUES = Object.keys(HOUSE_RAMP);
+const HOUSE_CHROME = {
+  canvas:'#1d2021', panel:'#1d2021', fg:'#ebdbb2', fgSub:'#d5c4a1', fgDim:'#bdae93', fgMuted:'#a89984',
+  canvasFg:'#ebdbb2', input:'#504945', hover:'#504945', active:'#665c54', border:'#504945', borderStrong:'#665c54',
+  searchBg:'#282828', link:'#458588', danger:'#cc241d',
+};
+
+// ═════════════════════════ chrome adapter ═══════════════════════════════════
+function chromeFromTW(p) {
+  const k = p.keys, own = new Set(p.own);
+  const canvas = H(k['page-background'] || '#ffffff');
+  const panel  = over(parseCss(k['background']), canvas);
+  const fg     = over(parseCss(k['foreground']), panel);
+  let canvasFg = over(parseCss(k['sidebar-foreground']), canvas);
+  if (contrast(canvasFg, canvas) < 4.5) canvasFg = [fg, H('#ffffff'), H('#111111')].sort((a, b) => contrast(b, canvas) - contrast(a, canvas))[0];
+  const fgSub = mix(fg, panel, 0.16), fgDim = mix(fg, panel, 0.30);
+  let fgMuted = over(parseCss(k['muted-foreground']), panel);
+  if (contrast(fgMuted, panel) < 3.0) { let t = 0.45; fgMuted = mix(fg, panel, t); while (contrast(fgMuted, panel) < 3.0 && t > 0) { t -= 0.03; fgMuted = mix(fg, panel, t); } }
+  let input = over(parseCss(k['tiddler-editor-background']), panel);
+  if (contrast(input, panel) < 1.06) input = mix(panel, fg, 0.06);
+  const pick = (key, lo, hi, fallbackT) => {
+    const v = own.has(key) ? over(parseCss(k[key]), panel) : null;
+    const cr = v ? contrast(v, panel) : 0;
+    return (v && cr >= lo && cr <= hi) ? v : mix(panel, fg, fallbackT);
+  };
+  const border = pick('table-border', 1.25, 2.6, 0.18);
+  const borderStrong = pick('tab-border', 1.6, 3.6, 0.32);
+  const linkRaw = over(parseCss(k['primary']), panel);
+  return {
+    canvas, panel, fg, fgSub, fgDim, fgMuted, canvasFg, input,
+    hover: mix(panel, fg, 0.08), active: mix(panel, fg, 0.17), border, borderStrong,
+    searchBg: mix(canvas, canvasFg, 0.05),
+    linkRaw, dangerRaw: over(parseCss(k['alert-background'] || k['dirty-indicator']), panel),
+  };
+}
+
+// ═════════════════════════ vocabulary adapter ═══════════════════════════════
+function harvest(p, panel) {
+  const seen = new Map();
+  for (const lit of Object.keys(p.literal_keys || {})) {
+    const c = parseCss(lit); if (!c) continue;
+    const f = over(c, panel), q = oklch(f);
+    if (q.C >= 0.06 && q.C <= 0.24 && q.L >= 0.30 && q.L <= 0.93) seen.set(hex(f), { c: f, key: (p.literal_keys || {})[lit], ...q });
+  }
+  return [...seen.values()];
+}
+function fitRamp(surfaces, natives, isDark, ratio = 3.0) {
+  const ref = {}; HUES.forEach(n => ref[n] = { base: oklch(H(HOUSE_RAMP[n][0])), bright: oklch(H(HOUSE_RAMP[n][1])) });
+  // (a) snap (Voronoi): a native colour may only be claimed by the ramp hue it is
+  //     NEAREST to, within 15°; each ramp hue then takes its nearest claimant.
+  //     violet/slate are never snapped (bani-specific chip families).
+  const snapHues = HUES.filter(n => n !== 'violet' && n !== 'slate'), snapped = {};
+  for (const nat of natives) {
+    const owner = snapHues.reduce((a, n) => hueDist(ref[n].base.h, nat.h) < hueDist(ref[a].base.h, nat.h) ? n : a, snapHues[0]);
+    const d = hueDist(ref[owner].base.h, nat.h);
+    if (d <= 15 && (!snapped[owner] || d < hueDist(ref[owner].base.h, snapped[owner].h))) snapped[owner] = nat;
+  }
+  const members = HUES.map(n => snapped[n] ? { n, L: snapped[n].L, C: snapped[n].C, h: snapped[n].h }
+                                            : { n, L: ref[n].base.L, C: ref[n].base.C, h: ref[n].base.h });
+  // (b) fit: each hue moves only as far as it must — the smallest |ΔL| that
+  //     clears `ratio` against every surface (max-min contrast if none can).
+  const base = {}, shift = {}, unmet = [];
+  for (const m of members) {
+    let best = null, bestKey = null, bestL = m.L;
+    for (let L = 0.12; L <= 0.97; L += 0.0025) {
+      const c = rgbFromLch(L, m.C, m.h), mc = minC(c, surfaces);
+      const key = mc >= ratio ? [1, -Math.abs(L - m.L)] : [0, mc];
+      if (!bestKey || key[0] > bestKey[0] || (key[0] === bestKey[0] && key[1] > bestKey[1])) { best = c; bestKey = key; bestL = L; }
+    }
+    if (minC(rgbFromLch(m.L, m.C, m.h), surfaces) >= ratio) { best = rgbFromLch(m.L, m.C, m.h); bestL = m.L; }
+    base[m.n] = best; shift[m.n] = bestL - m.L; if (!bestKey[0]) unmet.push(m.n);
+  }
+  // (b′) distinctness repair: if two ramp hues fall within ΔE < 0.06 (yellow and
+  //     olive collapse on white), try moving either member lighter or darker and
+  //     keep the smallest move that restores ΔE while still clearing `ratio`.
+  for (let pass = 0; pass < 4; pass++) {
+    for (let i = 0; i < snapHues.length; i++) for (let j = i + 1; j < snapHues.length; j++) {
+      const a = snapHues[i], b = snapHues[j];
+      if (dE(base[a], base[b]) >= 0.06) continue;
+      let best = null;
+      for (const [mover, other] of [[a, b], [b, a]]) {
+        const q = oklch(base[mover]);
+        for (const dir of [1, -1]) for (let k = 1; k <= 30; k++) {
+          const c = rgbFromLch(q.L + dir * 0.01 * k, q.C, q.h);
+          if (minC(c, surfaces) < ratio) continue;
+          if (dE(c, base[other]) >= 0.06) { if (!best || k < best.k) best = { k, mover, c }; break; }
+        }
+      }
+      if (best) { base[best.mover] = best.c; shift[best.mover] = oklch(best.c).L - members.find(m => m.n === best.mover).L; }
+      else unmet.push(a + '≈' + b);
+    }
+  }
+  // (c) bright = "more emphatic": on dark, lighter by the house ΔL; on light,
+  //     slightly darker and more saturated (a lighter tint would wash out).
+  const bright = {};
+  for (const n of HUES) {
+    const b = oklch(base[n]), houseDL = Math.abs(ref[n].bright.L - ref[n].base.L);
+    const dh = ((ref[n].bright.h - ref[n].base.h + 540) % 360) - 180;
+    const cr = ref[n].bright.C / Math.max(ref[n].base.C, 1e-3);
+    bright[n] = isDark ? rgbFromLch(b.L + Math.max(0.06, houseDL), b.C * cr, b.h + dh)
+                       : rgbFromLch(b.L - Math.max(0.05, 0.6 * houseDL), b.C * Math.max(1.2, cr), b.h + dh);
+  }
+  const delta = Math.max(...Object.values(shift).map(Math.abs));
+  return { base, bright, snapped: Object.keys(snapped), delta, perHue: unmet };
+}
+
+// ═════════════════════════ Level-1/2 vocabulary (identical for every palette)
+function vocabulary(ch, base, bright, isDark) {
+  const surf = [ch.canvas, ch.panel];
+  const on = fill => inkOn(fill, ch.panel, ch.fg);
+  return {
+    accent: base.yellow, accentSelect: bright.yellow, accentSub: base.aqua, raga: bright.blue, warn: base.orange,
+    era: { trinity: base.yellow, bridge: base.orange, golden_age: base.blue, disseminator: base.aqua, living_pillars: base.purple, contemporary: base.green },
+    swara: { R1: base.red, R2: base.orange, R3: bright.orange, G1: base.green, G2: bright.green, G3: bright.yellow,
+             M1: base.yellow, M2: base.aqua, D1: bright.aqua, D2: base.blue, D3: bright.blue, N1: base.purple, N2: bright.purple, N3: ch.fgDim },
+    lecdem: base.violet, lecdemBg: mix(ch.panel, base.violet, isDark ? 0.18 : 0.12),
+    lecdemText: (() => { let t = 0.25, c = mix(ch.fg, bright.violet, t); while (contrast(c, mix(ch.panel, base.violet, 0.15)) < 4.5 && t > 0) { t -= 0.05; c = mix(ch.fg, bright.violet, t); } return c; })(),
+    herBg: base.slate, herAccent: bright.slate, herText: on(base.slate),
+    onSelect: on(bright.yellow),
+    nodeBorder: mix(ch.canvas, ch.canvasFg, 0.55), edge: mix(ch.canvas, ch.canvasFg, 0.28),
+    link: (() => { const q = oklch(ch.linkRaw); let L = q.L; let c = ch.linkRaw; for (let i = 0; i < 120 && contrast(c, ch.panel) < 4.5; i++) { L += isDark ? 0.005 : -0.005; c = rgbFromLch(L, q.C, q.h); } return c; })(),
+    danger: (() => { const q = oklch(ch.dangerRaw || base.red); let L = q.L, c = ch.dangerRaw || base.red; for (let i = 0; i < 120 && minC(c, surf) < 3.0; i++) { L += isDark ? 0.005 : -0.005; c = rgbFromLch(L, q.C, q.h); } return c; })(),
+  };
+}
+
+// ═════════════════════════ build every palette ══════════════════════════════
+const TW = JSON.parse(document.getElementById('tw-data').textContent);
+function buildHouse() {
+  const ch = {}; for (const [k, v] of Object.entries(HOUSE_CHROME)) ch[k] = H(v);
+  ch.linkRaw = ch.link; ch.dangerRaw = ch.danger;
+  const base = {}, bright = {}; HUES.forEach(n => { base[n] = H(HOUSE_RAMP[n][0]); bright[n] = H(HOUSE_RAMP[n][1]); });
+  const v = vocabulary(ch, base, bright, true);
+  // house uses its literal tokens, not fitted ones
+  v.link = H('#458588'); v.danger = H('#cc241d'); v.lecdemBg = H('#2a2233'); v.lecdemText = H('#e8def3');
+  v.herText = H('#ffffff'); v.nodeBorder = H('#a89984'); v.edge = H('#504945'); v.onSelect = H('#1d2021');
+  return { id: 'house', name: 'Gruvbox Hard', source: 'Bani Flow', description: 'House palette (current default)', isDark: true, ch, v, base, bright, snapped: [], delta: 0, perHue: [], split: false };
+}
+function buildTW(id, p, mode) {
+  const ch = chromeFromTW(p);
+  const isDark = lum(ch.panel) < 0.18;   // scheme from the panel, not the metadata (DarkPhotos is tagged "light")
+  const split = Math.abs(oklch(ch.canvas).L - oklch(ch.panel).L) > 0.35;
+  let base, bright, info = { snapped: [], delta: 0, perHue: [] };
+  if (mode === 'naive') {
+    base = {}; bright = {}; HUES.forEach(n => { base[n] = H(HOUSE_RAMP[n][0]); bright[n] = H(HOUSE_RAMP[n][1]); });
+  } else {
+    const r = fitRamp([ch.canvas, ch.panel], harvest(p, ch.panel), isDark);
+    base = r.base; bright = r.bright; info = r;
+  }
+  const v = vocabulary(ch, base, bright, isDark);
+  if (mode === 'naive') {
+    v.accent = ch.linkRaw; v.accentSelect = ch.linkRaw;
+    v.raga = over(parseCss(p.keys['external-link-foreground']), ch.panel);
+    v.onSelect = H('#1d2021'); v.lecdemBg = H('#2a2233'); v.lecdemText = H('#e8def3'); v.herText = H('#ffffff');
+  }
+  return { id, name: p.name, source: 'TiddlyWiki', description: p.description, isDark, ch, v, base, bright, split, ...info };
+}
+function buildAll(mode) {
+  const list = [buildHouse()];
+  for (const [id, p] of Object.entries(TW.palettes)) list.push(buildTW(id, p, mode));
+  return list;
+}
+
+// ═════════════════════════ CSS vars for a specimen ══════════════════════════
+function vars(P) {
+  const c = P.ch, v = P.v, x = hex;
+  const o = {
+    '--s-canvas': x(c.canvas), '--s-panel': x(c.panel), '--s-fg': x(c.fg), '--s-fg-sub': x(c.fgSub), '--s-fg-dim': x(c.fgDim), '--s-fg-muted': x(c.fgMuted),
+    '--s-canvas-fg': x(c.canvasFg), '--s-canvas-fg-dim': x(mix(c.canvasFg, c.canvas, 0.25)), '--s-canvas-fg-muted': x(mix(c.canvasFg, c.canvas, 0.42)),
+    '--s-input': x(c.input), '--s-hover': x(c.hover), '--s-active': x(c.active), '--s-border': x(c.border), '--s-border-strong': x(c.borderStrong),
+    '--s-search-bg': x(c.searchBg), '--s-accent': x(v.accent), '--s-accent-select': x(v.accentSelect), '--s-accent-sub': x(v.accentSub),
+    '--s-raga': x(v.raga), '--s-on-select': x(v.onSelect), '--s-lecdem': x(v.lecdem), '--s-lecdem-bg': x(v.lecdemBg), '--s-lecdem-text': x(v.lecdemText),
+    '--s-her-bg': x(v.herBg), '--s-her-accent': x(v.herAccent), '--s-her-text': x(v.herText),
+    '--s-meta-bg': x(c.active), '--s-meta-fg': x(c.fg), '--s-meta-border': x(c.borderStrong), '--s-link': x(v.link), '--s-danger': x(v.danger),
+  };
+  for (const [e, col] of Object.entries(v.era)) o['--s-era-' + e] = x(col);
+  return Object.entries(o).map(([k, val]) => `${k}:${val}`).join(';');
+}
+
+// ═════════════════════════ specimen markup ══════════════════════════════════
+function swatch(P) {
+  const e = P.v.era;
+  return `<span class="sw"><i style="background:${hex(P.ch.canvas)}"></i><i style="background:${hex(P.ch.panel)}"></i><i style="background:${hex(P.ch.fg)}"></i>` +
+    ['trinity','bridge','golden_age','disseminator','living_pillars','contemporary'].map(k => `<i class="dot" style="background:${hex(e[k])}"></i>`).join('') + '</span>';
+}
+function wheelSlice(P, cx, cy) {
+  const s = P.v.swara, polar = (r, a) => [cx + r*Math.cos((a-90)*Math.PI/180), cy + r*Math.sin((a-90)*Math.PI/180)];
+  const sector = (r1, r2, a0, a1, fill) => { const [x1,y1]=polar(r2,a0),[x2,y2]=polar(r2,a1),[x3,y3]=polar(r1,a1),[x4,y4]=polar(r1,a0);
+    return `<path d="M${x1} ${y1}A${r2} ${r2} 0 0 1 ${x2} ${y2}L${x3} ${y3}A${r1} ${r1} 0 0 0 ${x4} ${y4}Z" fill="${hex(fill)}" stroke="${hex(P.ch.canvas)}" stroke-width="1"/>`; };
+  const order = ['R1','R2','R3','G1','G2','G3','D1','D2','D3','N1','N2','N3'];
+  let out = '';
+  order.forEach((k, i) => { const a0 = i*30, a1 = a0 + 30; out += sector(40, 64, a0, a1, s[k]); });
+  for (let i = 0; i < 36; i++) { const a0 = i*10; out += sector(67, 86, a0, a0 + 10, P.ch.panel); }
+  const [lx, ly] = polar(76.5, 75);
+  out += `<circle cx="${cx}" cy="${cy}" r="37" fill="${hex(s.M1)}"/><path d="M${cx} ${cy-37}A37 37 0 0 0 ${cx} ${cy+37}Z" fill="${hex(s.M2)}"/>`;
+  out += `<text x="${cx}" y="${cy+4}" text-anchor="middle" font-size="11" font-weight="700" fill="${hex(inkOn(s.M1, P.ch.panel, P.ch.fg))}">M</text>`;
+  // selected mela chip on the ring
+  out += `<rect x="${lx-14}" y="${ly-7}" width="28" height="14" rx="3" fill="${hex(P.v.raga)}"/><text x="${lx}" y="${ly+4}" text-anchor="middle" font-size="9" font-weight="700" fill="${hex(inkOn(P.v.raga, P.ch.panel, P.ch.fg))}">22</text>`;
+  return out;
+}
+function canvasSvg(P) {
+  const e = P.v.era, c = P.ch, lbl = hex(c.canvasFg), out = hex(c.canvas);
+  const nodes = [
+    ['Tyagaraja', 'trinity', 120, 62, 20], ['Patnam Subramania Iyer', 'bridge', 60, 140, 16], ['Ariyakudi', 'golden_age', 176, 150, 15],
+    ['Semmangudi', 'disseminator', 100, 222, 14], ['T. Brinda', 'living_pillars', 196, 248, 13], ['Ramnad Krishnan', 'contemporary', 52, 300, 12],
+  ];
+  const edges = [[0,1],[0,2],[1,3],[2,4],[3,5],[2,3]];
+  let s = `<svg width="100%" height="100%" viewBox="0 0 520 410" preserveAspectRatio="xMidYMid meet">`;
+  edges.forEach(([a, b], i) => { const A = nodes[a], B = nodes[b], hl = i === 1 || i === 3;
+    s += `<line x1="${A[2]}" y1="${A[3]}" x2="${B[2]}" y2="${B[3]}" stroke="${hex(hl ? P.v.accent : P.v.edge)}" stroke-width="${hl ? 1.8 : 1.2}" opacity="${hl ? 1 : .9}"/>`; });
+  nodes.forEach(([n, era, x, y, r], i) => {
+    const sel = i === 2;
+    s += `<circle cx="${x}" cy="${y}" r="${r}" fill="${hex(e[era])}" stroke="${hex(sel ? P.v.accentSelect : P.v.nodeBorder)}" stroke-width="${sel ? 3 : 1.4}"/>`;
+    s += `<text x="${x}" y="${y + r + 12}" text-anchor="middle" font-size="9.5" font-weight="600" fill="${lbl}" stroke="${out}" stroke-width="3" paint-order="stroke">${n}</text>`;
+  });
+  // Hindustani node + faded node
+  s += `<circle cx="262" cy="72" r="13" fill="${hex(P.v.herBg)}" stroke="${hex(P.v.herAccent)}" stroke-width="2"/><text x="262" y="98" text-anchor="middle" font-size="9.5" font-weight="600" fill="${lbl}" stroke="${out}" stroke-width="3" paint-order="stroke">Bismillah Khan</text>`;
+  s += `<circle cx="270" cy="170" r="11" fill="${hex(e.golden_age)}" opacity=".12"/><circle cx="40" cy="380" r="10" fill="${hex(e.trinity)}" opacity=".12"/>`;
+  s += wheelSlice(P, 405, 270) + `</svg>`;
+  return s;
+}
+function popoverHtml(list, cur, kb) {
+  const row = P => `<div class="opt${P.id === cur ? ' cur' : ''}${P.id === kb ? ' kb' : ''}" data-pid="${P.id}"><span class="tick">${P.id === cur ? '✓' : ''}</span>${swatch(P)}<span class="nm">${P.name}</span></div>`;
+  return `<div class="pop" role="listbox" aria-label="Palette"><h4><span>Palette</span><span>remembered on this device</span></h4>
+    <div class="grp">Dark</div>${list.filter(p => p.isDark).map(row).join('')}
+    <div class="grp">Light</div>${list.filter(p => !p.isDark).map(row).join('')}
+    <div class="foot"><span>↑↓ preview · ↵ keep · esc revert</span><span>Reset</span></div></div>`;
+}
+function specimen(P, opts = {}) {
+  const e = P.v.era, cv = k => `--c:${hex(e[k])}`;
+  return `<div class="spec${opts.hero ? ' hero' : ''}" style="${vars(P)}">
+  <div class="top"><div class="vsel"><span class="vbtn on">Mela-Janya</span><span class="vbtn">Guru-Shishya</span></div>
+    <div class="search">⌕ <span>Search musicians, ragas, compositions, recordings</span></div>
+    <div class="cluster"><span class="nav">←</span><span class="nav">→</span><span class="pal-btn${opts.pop ? ' hot' : ''}" data-act="pal" title="Palette"></span><span class="info">ⓘ</span></div></div>
+  <div class="side l">
+    <div class="subj"><span class="chip raga big">◈ Reetigowla</span><span class="chip meta">◈ 30</span></div>
+    <div class="filter">Filter content…</div>
+    <div class="sec"><span class="chip lec">◆ LECDEMS</span><span class="q">ⓘ</span></div>
+    <div class="row"><span class="chip lec">The Art of Raga Alapana</span><span class="sp"></span><span class="act p">▶</span><span class="act">+</span></div>
+    <div class="row hover"><span class="chip lec">Living Legacies</span><span class="chip mus" style="${cv('living_pillars')}">TM Krishna</span><span class="sp"></span><span class="act p">▶</span><span class="act">+</span></div>
+    <div class="sec"><span class="chip comp">♩ COMPOSITIONS</span><span class="q">ⓘ</span></div>
+    <div class="row"><span class="chip comp">♩ Janani Ninnuvina</span><span class="chip cmp" style="${cv('bridge')}">Subbaraya Sastri</span></div>
+    <div class="row play" style="--in:14px"><span class="chip mus" style="${cv('golden_age')}">Musiri Subramania Iyer</span><span class="sp"></span><span class="act p">▶</span><span class="act">+</span></div>
+    <div class="row" style="--in:14px"><span class="chip mus" style="${cv('living_pillars')}">T. Brinda</span><span class="chip lbl">v1</span><span class="sp"></span><span class="act p">▶</span><span class="act">+</span></div>
+    <div class="row" style="--in:14px"><span class="chip mus" style="${cv('contemporary')}">Sanjay Subrahmanyan</span><span class="sp"></span><span class="act p">▶</span><span class="act">+</span></div>
+    <div class="row"><span class="chip comp">♩ Chera Ravademira</span><span class="chip cmp" style="${cv('trinity')}">Tyagaraja</span></div>
+    <div class="row" style="--in:14px"><span class="chip mus" style="${cv('disseminator')}">Alathur Brothers</span><span class="sp"></span><span class="act p">▶</span><span class="act">+</span></div>
+  </div>
+  <div class="frame">${canvasSvg(P)}</div>
+  <div class="side r">
+    <div class="subj"><span class="chip mus big" style="${cv('contemporary')}">Ramnad Krishnan</span><span class="chip meta">⇅ 4</span></div>
+    <div class="filter">Filter recordings…</div>
+    <div class="sec"><span class="chip lbl" style="color:var(--s-fg);font-weight:700;letter-spacing:.06em">PLAYLISTS</span></div>
+    <div class="row"><span class="sub">Gleaming Edges of Begada</span><span class="q" style="color:var(--s-fg-muted)">ⓘ</span></div>
+    <div class="sec"><span class="chip lbl" style="color:var(--s-fg);font-weight:700;letter-spacing:.06em">CONCERTS</span></div>
+    <div class="row"><span class="sub">Music Academy, 1964</span><span class="sp"></span><span class="muted">22.12.1964</span></div>
+    <div class="row" style="--in:10px"><span class="chip raga">◈ Abhogi</span><span class="chip comp">♩ Evvari Bodhana</span><span class="sp"></span><span class="act p">▶</span></div>
+    <div class="row" style="--in:10px"><span class="chip raga">◈ Kharaharapriya</span><span class="chip comp">♩ Pakkala Nilabadi</span><span class="sp"></span><span class="act p">▶</span></div>
+    <div class="row" style="--in:10px"><span class="chip her">Bismillah Khan</span><span class="chip raga">◈ Kafi</span></div>
+    <div class="row"><span class="link">Wikipedia</span><span class="sp"></span><span class="danger">✕</span></div>
+    <div class="row"><span class="muted">Unplayable track: source removed</span></div>
+  </div>
+  <div class="bar"><span class="pbtn">▶</span><span class="chip mus" style="${cv('contemporary')}">Ramnad Krishnan</span><span class="chip raga">◈ Begada</span><span class="chip comp">♩ Abhimanamennedu</span><span class="sp" style="flex:1"></span><span class="prog"></span><span style="color:var(--s-fg-muted)">12:04</span></div>
+  ${opts.pop ? popoverHtml(opts.list, opts.cur, opts.kb) : ''}
+</div>`;
+}
+
+// ═════════════════════════ mobile + help variants ═══════════════════════════
+function phoneHtml(P, list) {
+  const card = Q => { const e = Q.v.era, ks = ['trinity','bridge','golden_age','disseminator','living_pillars','contemporary'];
+    return `<div class="card${Q.id === P.id ? ' cur' : ''}" data-pid="${Q.id}"><div class="vis" style="background:${hex(Q.ch.canvas)}">${ks.map((k, i) => `<b style="left:${6 + i*11}px;background:${hex(e[k])}"></b>`).join('')}<div class="pnl" style="background:${hex(Q.ch.panel)};border-left:1px solid ${hex(Q.ch.border)}"></div></div><div class="nm" style="background:${hex(Q.ch.panel)};color:${hex(Q.ch.fg)}">${Q.name}</div></div>`; };
+  return `<div class="phone" style="${vars(P)}"><div class="scr"><div class="canvasdots"><svg width="100%" height="100%" viewBox="0 0 280 160">${
+    Object.values(P.v.era).map((c, i) => `<circle cx="${40 + i*42}" cy="${50 + (i%2)*40}" r="${12 - i}" fill="${hex(c)}" stroke="${hex(P.v.nodeBorder)}"/>`).join('')}</svg></div>
+    <div class="sheet"><div class="grab"></div><div class="ttl"><span>Palette</span><span style="color:var(--s-fg-muted);font-weight:500;text-transform:none;letter-spacing:0">remembered on this device</span></div>
+    <div class="grp">Dark</div><div class="cards">${list.filter(q => q.isDark).map(card).join('')}</div><div class="grp">Light</div><div class="cards">${list.filter(q => !q.isDark).map(card).join('')}</div></div></div></div>`;
+}
+function helpHtml(P, list) {
+  return `<div class="helpdlg" style="${vars(P)}"><h5>Appearance</h5><div>Palette, saved on this device. Colours keep their meaning in every palette: amber = composition, teal = raga, each era keeps its hue.</div>
+  <div class="strip">${list.map(Q => `<button class="${Q.id === P.id ? 'cur' : ''}" data-pid="${Q.id}">${swatch(Q)}${Q.name}</button>`).join('')}</div></div>`;
+}
+
+// ═════════════════════════ audit ════════════════════════════════════════════
+function audit(P) {
+  const c = P.ch, v = P.v, surf = [c.canvas, c.panel];
+  const eras = Object.values(v.era);
+  const vocab = [...eras, v.accent, v.raga, v.accentSub, v.lecdem];
+  let minEra = 99; for (let i = 0; i < eras.length; i++) for (let j = i+1; j < eras.length; j++) minEra = Math.min(minEra, dE(eras[i], eras[j]));
+  const pairs = [['comp↔raga', v.accent, v.raga], ['comp↔golden', v.accent, v.era.golden_age], ['raga↔golden', v.raga, v.era.golden_age]];
+  return {
+    ink: contrast(c.fg, c.panel), canvasInk: contrast(c.canvasFg, c.canvas), muted: contrast(c.fgMuted, c.panel),
+    vocabMin: Math.min(...vocab.map(x => minC(x, surf))), selOn: contrast(v.accentSelect, c.panel),
+    compText: contrast(v.accent, c.panel), minEra, typeMin: Math.min(...pairs.map(p => dE(p[1], p[2]))),
+    typeWorst: pairs.sort((a, b) => dE(a[1], a[2]) - dE(b[1], b[2]))[0][0],
+  };
+}
+function auditTable(list) {
+  const f = (x, lo, d = 2) => `<td class="n ${x >= lo ? 'ok' : 'bad'}">${x.toFixed(d)}</td>`;
+  let h = `<tr><th>Palette</th><th>scheme</th><th>flags</th><th>ink/panel</th><th>ink/canvas</th><th>muted</th><th>vocab min</th><th>comp text</th><th>select/panel</th><th>era min ΔE</th><th>type min ΔE</th></tr>`;
+  for (const P of list) { const a = audit(P);
+    const flags = [P.split ? '<span class="warn">split</span>' : '', P.snapped.length ? `snap ${P.snapped.length}` : '', P.perHue.length ? `<span class="warn">unmet ×${P.perHue.length}</span>` : '', EXCLUDED.has(P.id) ? '<span class="bad">excluded</span>' : '', P.delta ? `max|ΔL| ${P.delta.toFixed(2)}` : ''].filter(Boolean).join(' · ');
+    h += `<tr><td>${swatch(P)} ${P.name} <span class="quiet">${P.source === 'Bani Flow' ? '(house)' : ''}</span></td><td>${P.isDark ? 'dark' : 'light'}</td><td class="fl">${flags}</td>${f(a.ink, 4.5)}${f(a.canvasInk, 4.5)}${f(a.muted, 3)}${f(a.vocabMin, 3)}${f(a.compText, 3)}${f(a.selOn, 3)}${f(a.minEra, 0.06, 3)}<td class="n ${a.typeMin >= 0.06 ? 'ok' : 'bad'}">${a.typeMin.toFixed(3)} <span class="quiet">${a.typeMin < 0.06 ? a.typeWorst : ''}</span></td></tr>`; }
+  return h;
+}
+
+// ═════════════════════════ wiring ═══════════════════════════════════════════
+const LS_KEY = 'bani.palette';
+// Proposed curation: mid-tone canvases leave no lightness band that is ≥3:1 against
+// both canvas and panel without crushing every hue toward black.
+const EXCLUDED = new Set(['DarkPhotos', 'Muted']);
+const offered = () => state.list.filter(p => !EXCLUDED.has(p.id));
+const state = { mode: 'vocab', list: [], cur: 'house', preview: null, open: true, kb: null };
+try { const saved = localStorage.getItem(LS_KEY); if (saved) state.cur = saved; } catch (e) {}
+const byId = id => state.list.find(p => p.id === id) || state.list[0];
+function renderHero() {
+  const shown = byId(state.preview || state.cur);
+  document.getElementById('hero').innerHTML = specimen(shown, { hero: true, pop: state.open, list: offered(), cur: state.cur, kb: state.kb });
+  const pop = document.querySelector('#hero .pop'); if (pop && renderHero._scroll) pop.scrollTop = renderHero._scroll;
+}
+function renderAll() {
+  state.list = buildAll(state.mode);
+  renderHero();
+  const P = byId(state.cur);
+  document.getElementById('phone').innerHTML = phoneHtml(P, offered());
+  document.getElementById('helpdlg').innerHTML = helpHtml(P, offered());
+  document.getElementById('gal').innerHTML = state.list.map(Q => { const a = audit(Q);
+    const fl = [EXCLUDED.has(Q.id) ? '<b style="color:var(--bad)">excluded</b>' : '', Q.isDark ? 'dark' : 'light', Q.split ? 'split' : '', Q.snapped.length ? 'snap ' + Q.snapped.length : '', a.vocabMin < 3 ? 'vocab < 3:1' : ''].filter(Boolean).join(' · ');
+    return `<div class="gcell${Q.id === state.cur ? ' sel' : ''}" data-pid="${Q.id}"><div class="wrap">${specimen(Q)}</div><div class="meta"><span>${Q.name} <span class="quiet">· ${Q.source}</span></span><span class="flags">${fl}</span></div></div>`; }).join('');
+  scaleGallery();
+  document.getElementById('audit').innerHTML = auditTable(state.list);
+  document.getElementById('remember').innerHTML = `Remembered on this device: <b>${P.name}</b> <span class="quiet">(localStorage <code>${LS_KEY}</code>)</span>`;
+}
+function scaleGallery() { document.querySelectorAll('.gcell .wrap').forEach(w => { const s = w.querySelector('.spec'); s.style.transform = `scale(${w.clientWidth / s.offsetWidth})`; }); }
+window.addEventListener('resize', scaleGallery);
+function commit(id) { state.cur = id; state.preview = null; try { localStorage.setItem(LS_KEY, id); } catch (e) {} renderAll(); }
+document.addEventListener('click', ev => {
+  const seg = ev.target.closest('#mode-seg button');
+  if (seg) { state.mode = seg.dataset.mode; document.querySelectorAll('#mode-seg button').forEach(b => b.setAttribute('aria-pressed', String(b === seg))); renderAll(); return; }
+  if (ev.target.closest('#hero [data-act="pal"]')) { state.open = !state.open; state.preview = null; renderHero(); return; }
+  const opt = ev.target.closest('[data-pid]');
+  if (opt) { const pop = document.querySelector('#hero .pop'); renderHero._scroll = pop ? pop.scrollTop : 0; commit(opt.dataset.pid); return; }
+  if (state.open && ev.target.closest('#hero') && !ev.target.closest('.pop')) { state.open = false; state.preview = null; renderHero(); }
+});
+document.addEventListener('mouseover', ev => {
+  const opt = ev.target.closest('#hero .pop .opt'); if (!opt) return;
+  if (state.preview !== opt.dataset.pid) { renderHero._scroll = document.querySelector('#hero .pop').scrollTop; state.preview = opt.dataset.pid; renderHero(); }
+});
+document.addEventListener('mouseout', ev => {
+  if (ev.target.closest('#hero .pop') && !(ev.relatedTarget && ev.relatedTarget.closest && ev.relatedTarget.closest('#hero .pop'))) {
+    renderHero._scroll = document.querySelector('#hero .pop').scrollTop; state.preview = null; renderHero(); }
+});
+document.addEventListener('keydown', ev => {
+  if (!state.open) return;
+  const order = [...offered().filter(p => p.isDark), ...offered().filter(p => !p.isDark)].map(p => p.id);
+  const at = order.indexOf(state.preview || state.cur);
+  if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') { ev.preventDefault(); const n = order[(at + (ev.key === 'ArrowDown' ? 1 : -1) + order.length) % order.length];
+    state.preview = n; state.kb = n; renderHero(); const el = document.querySelector(`#hero .pop .opt[data-pid="${n}"]`); if (el) el.scrollIntoView({ block: 'nearest' }); renderHero._scroll = document.querySelector('#hero .pop').scrollTop; }
+  else if (ev.key === 'Enter' && state.preview) { commit(state.preview); state.kb = null; }
+  else if (ev.key === 'Escape') { state.preview = null; state.kb = null; state.open = false; renderHero(); }
+});
+renderAll();
+</script>
+</body></html>

@@ -2664,7 +2664,7 @@ function buildRagaForm({ prefill = null, forceCreate = false } = {}) {
       cakraInp.readOnly = true;
       cakraInp.style.opacity = '0.6';
       const melaNote = document.createElement('p');
-      melaNote.style.cssText = 'font-size:0.68rem;color:var(--accent,#c8a84b);margin:0 0 8px;padding:4px 8px;background:var(--bg-input);border-radius:4px;border-left:2px solid var(--accent,#c8a84b);';
+      melaNote.style.cssText = 'font-size:0.68rem;color:var(--accent);margin:0 0 8px;padding:4px 8px;background:var(--bg-input);border-radius:4px;border-left:2px solid var(--accent);';
       melaNote.textContent = 'Melakarta — structural fields are fixed. Only aliases, notes, Hindustani equivalents and source URL are editable.';
       body.insertBefore(melaNote, tradRow);
     }

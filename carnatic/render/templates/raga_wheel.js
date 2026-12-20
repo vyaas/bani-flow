@@ -231,8 +231,8 @@ function svgEl(tag, attrs) {
 function _readChipTokens() {
   const cs = getComputedStyle(document.documentElement);
   return {
-    ragaBorder: cs.getPropertyValue('--chip-raga-border').trim() || '#6ec6a8',
-    compBorder: cs.getPropertyValue('--chip-comp-border').trim() || '#d79921',
+    ragaBorder: cs.getPropertyValue('--chip-raga-border').trim() || THEME.accentMatch,
+    compBorder: cs.getPropertyValue('--chip-comp-border').trim() || THEME.accent,
     radius:     parseFloat(cs.getPropertyValue('--chip-border-radius')) || 4,
   };
 }
@@ -2373,7 +2373,7 @@ window.drawRagaWheel = function() {
   const _DANI_LABELS_REV = ['N\u2081D\u2081','N\u2082D\u2081','N\u2083D\u2081','N\u2082D\u2082','N\u2083D\u2082','N\u2083D\u2083'];
 
   // Ring 0 — Madhyama centre annulus: right half = śuddha (M₁, melas 1–36), left = prati (M₂, melas 37–72)
-  // ADR-126: M₁ = THEME.swara.M1 (yellow #d79921, warm), M₂ = THEME.swara.M2 (aqua #689d6a, cool).
+  // ADR-126: M₁ = THEME.swara.M1 (warm), M₂ = THEME.swara.M2 (cool).
   // ADR-131 R3: inner radius is now R_SRUTI (not 0) — the sruti pie occupies the very centre.
   const R_SRUTI = R_MADHYAMA * 0.55;
   RagaWheel._geometry.rHub = R_SRUTI;   // ADR-206: the needle starts at the hub's edge
@@ -2424,12 +2424,12 @@ window.drawRagaWheel = function() {
     // ADR-132 palette — unchanged from pie era
     const _SRUTI_WHITE_KEYS = new Set([0, 2, 4, 5, 7, 9, 11]); // C D E F G A B
     function _srutiFill(idx, active) {
-      if (active) return '#c89a18';  // ADR-132 active-amber
-      return _SRUTI_WHITE_KEYS.has(idx) ? '#ebdbb2' : '#3c3836';
+      if (active) return THEME.accent;  // one amber (ADR-216)
+      return _SRUTI_WHITE_KEYS.has(idx) ? THEME.fg : THEME.borderMuted;
     }
     function _srutiTextFill(idx, active) {
-      if (active) return '#1d2021';
-      return _SRUTI_WHITE_KEYS.has(idx) ? '#1d2021' : '#bdae93';
+      if (active) return THEME.inkOn(THEME.accent);
+      return _SRUTI_WHITE_KEYS.has(idx) ? THEME.inkOn(THEME.fg) : THEME.fgDim;
     }
 
     // Persistent state across redraws + view switches
@@ -2455,11 +2455,11 @@ window.drawRagaWheel = function() {
       const isPlaying = activeIdx !== null;
       const circle = seedG.querySelector('circle');
       if (circle) {
-        circle.setAttribute('stroke', isPlaying ? '#c89a18' : (THEME.border || '#504945'));
+        circle.setAttribute('stroke', isPlaying ? THEME.accent : THEME.border);
         circle.setAttribute('stroke-width', isPlaying ? '2' : '1.5');
       }
       const icon = seedG.querySelector('use');
-      if (icon) icon.setAttribute('fill', isPlaying ? '#c89a18' : (THEME.fg || '#ebdbb2'));
+      if (icon) icon.setAttribute('fill', isPlaying ? THEME.accent : THEME.fg);
       const badge = seedG.querySelector('.sruti-badge');
       if (badge) {
         const entry = isPlaying ? tanpuraData[activeIdx] : null;
@@ -2506,7 +2506,7 @@ window.drawRagaWheel = function() {
           k.setAttribute('aria-pressed', String(isActive));
           k.style.background = _srutiFill(i, isActive);
           k.style.color = _srutiTextFill(i, isActive);
-          k.style.borderColor = isActive ? '#c89a18' : (_SRUTI_WHITE_KEYS.has(i) ? '#504945' : '#7c6f64');
+          k.style.borderColor = isActive ? THEME.accent : (_SRUTI_WHITE_KEYS.has(i) ? THEME.border : THEME.borderFaint);
         });
       } else {
         overlay.classList.remove('sruti-expanded');
@@ -2632,7 +2632,7 @@ window.drawRagaWheel = function() {
         k.style.setProperty('--delay', (idx * 16) + 'ms');
         k.style.background   = _srutiFill(idx, isActive);
         k.style.color        = _srutiTextFill(idx, isActive);
-        k.style.borderColor  = isActive ? '#c89a18' : (isNatural ? '#504945' : '#7c6f64');
+        k.style.borderColor  = isActive ? THEME.accent : (isNatural ? THEME.border : THEME.borderFaint);
 
         if (entry.note.includes('#')) {
           const letter = document.createElement('span');
@@ -2722,8 +2722,8 @@ window.drawRagaWheel = function() {
 
     const seedCircle = svgEl('circle', {
       cx: String(cx), cy: String(cy), r: String(SEED_R),
-      fill: THEME.bgPanel || '#282828',
-      stroke: isPlaying ? '#c89a18' : (THEME.border || '#504945'),
+      fill: THEME.bgPanel,
+      stroke: isPlaying ? THEME.accent : THEME.border,
       'stroke-width': isPlaying ? '2' : '1.5',
     });
     seedG.appendChild(seedCircle);
@@ -2735,7 +2735,7 @@ window.drawRagaWheel = function() {
       y:      String(cy - iconSize / 2),
       width:  String(iconSize),
       height: String(iconSize),
-      fill: isPlaying ? '#c89a18' : (THEME.fg || '#ebdbb2'),
+      fill: isPlaying ? THEME.accent : THEME.fg,
       'pointer-events': 'none',
     });
     seedG.appendChild(iconUse);
@@ -2748,7 +2748,7 @@ window.drawRagaWheel = function() {
       'dominant-baseline': 'middle',
       'font-size': String(Math.max(7, SEED_R * 0.36)) + 'px',
       'font-weight': 'bold',
-      fill: '#c89a18',
+      fill: THEME.accent,
       'pointer-events': 'none',
       class: 'sruti-badge',
       visibility: isPlaying ? 'visible' : 'hidden',
@@ -3953,3 +3953,12 @@ function orientRagaWheel(type, id) {
   if (typeof window.lightUpSpine === 'function') window.lightUpSpine(ragaId);
 }
 
+// ADR-216: redraw the wheel on palette switches (swara rings, chips, brushes).
+if (typeof window.addEventListener === 'function') {
+  window.addEventListener('bani:palette', function () {
+    const wheel = document.getElementById('raga-wheel');
+    if (!wheel || wheel.style.display === 'none') return;
+    if (typeof window.refitRagaWheel === 'function') window.refitRagaWheel();
+    else if (typeof window.drawRagaWheel === 'function') window.drawRagaWheel();
+  });
+}

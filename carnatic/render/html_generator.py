@@ -15,6 +15,9 @@ import re
 from pathlib import Path
 from .instruments import js_registry, sprite_symbols
 from .theme import css_vars, SWARA_COLORS, TOKENS
+from .palettes import (
+    palette_css, palettes_json, head_bootstrap_js, offered_palettes,
+)
 
 # ── Favicon: miniature raga wheel as SVG data-URI ─────────────────────────────
 # Replicates the raga_wheel.js polar/sectorPath geometry in Python so the
@@ -338,6 +341,7 @@ def render_html(
     base             = _load("base.html")
     help_html        = _render_help_md((DATA_DIR / "help" / "preface.md").read_text(encoding="utf-8"))
     theme_js         = _load("theme.js")
+    theme_js         = theme_js.replace("/* INJECT_PALETTES */", f"const PALETTES = {palettes_json()};")
     graph_view       = _load("graph_view.js")
     # ADR-155: Plyr — vendored prebuilt assets (no runtime CDN dependency).
     plyr_js          = _load_vendor("plyr/plyr.min.js")
@@ -364,6 +368,7 @@ def render_html(
     edit_form_spec = _load("edit_form_spec.js")  # ADR-143 §4: chip Edit-form metadata
     chip_dblclick = _load("chip_dblclick.js")    # ADR-142 Phase δ: dblclick chip → openEditForm
     empty_tut    = _load("empty_tutorials.js")
+    palette_picker = _load("palette_picker.js")  # ADR-216: needs THEME, before mobile.js
     mobile       = _load("mobile.js")
     permalink    = _load("permalink.js")         # ADR-151: URL hash restoration (LAST)
 
@@ -381,8 +386,11 @@ def render_html(
     # ── Inject help dialog content from help.md ───────────────────────────────
     base = base.replace("<!-- INJECT_HELP_HTML -->", help_html)
 
-    # ── Inject :root {} CSS vars from theme.py (single source of truth) ───────
-    base = base.replace("/* INJECT_CSS_VARS */", css_vars())
+    # ── Inject palette CSS blocks (ADR-216) + geometry vars ─────────────────
+    base = base.replace("/* INJECT_CSS_VARS */", palette_css() + "\n" + css_vars())
+    # ADR-216: first-paint palette bootstrap + meta theme-colour
+    base = base.replace("INJECT_PALETTE_BOOTSTRAP", head_bootstrap_js())
+    base = base.replace("INJECT_THEME_COLOR", offered_palettes()[0].hex_map()["chrome"]["canvas"])
 
     # ── Inject raga-wheel favicon SVG (data-URI, generated from theme.py colors)
     base = base.replace("INJECT_FAVICON_SVG", _favicon_data_uri())
@@ -447,6 +455,7 @@ def render_html(
         patch_cart,    # ← ADR-171: needs baniBundle/_patchMeta/createEntryWindow/topZ
         chip_dblclick, # ← ADR-142 δ: needs openEditForm from entry_forms.js
         empty_tut,     # ← ADR-086: empty-panel tutorials; needs helpEmptyPanels + bani_flow + media_player
+        palette_picker,  # ← ADR-216: palette dial, help strip, mobile sheet (before mobile.js)
         mobile,        # ← exposes peekBottomSheet/dismissBottomSheet globals
         permalink,     # ← ADR-151: permalink restoration; needs all globals above (LAST)
         "</script>",

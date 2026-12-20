@@ -1020,7 +1020,9 @@ bani_flow.js
 search.js         exposes window.TrackIndex (ADR-206)
 radio.js          ADR-206: window.Radio — needs TrackIndex, MediaQueue, melasForFacet
 roles.js → edit_form_spec.js → entry_forms.js  (needs graphData + wireDrag/topZ)
-patch_cart.js → chip_dblclick.js → empty_tutorials.js → mobile.js
+patch_cart.js → chip_dblclick.js → empty_tutorials.js
+palette_picker.js  ADR-216: palette dial/help strip/mobile sheet — after theme.js, before mobile.js
+mobile.js
 permalink.js    LAST — restores state using every global above
 ```
 
@@ -1044,18 +1046,46 @@ permalink.js    LAST — restores state using every global above
 radio.js never owns a second catalogue (`TrackIndex`, search.js) or a second queue
 (`MediaQueue`); the views reach it only through guarded `window.Radio && …` hooks.
 
-### 6.3 Theme & look-and-feel (single sources)
+### 6.3 Theme & look-and-feel (single sources, ADR-028 + ADR-216)
 
-- `render/theme.py` `TOKENS` → `css_vars()` → `:root` CSS vars; also exported
-  to `theme.js` as the `THEME` global (ADR-028). **Change colors/sizing here,
-  never in templates.** ADR-179 adds `rowActSize`/`rowActGap` (`--row-act-size`
-  / `--row-act-gap`); ADR-180 adds `rowHeight` (`--row-height`); ADR-182 adds
-  `chipMetaBg`/`chipMetaFg`/`chipMetaBorder` (`--chip-meta-bg` / `-fg` / `-border`)
-  — the themeable, high-contrast meta-badge surface.
+- **Colour is compiled in Python.** `render/palettes.py` reads the vendored
+  TiddlyWiki palettes (`render/vendor/tiddlywiki/palettes.json`, BSD-3), maps
+  chrome (`resolve`/`chrome`), fits the nine-hue vocabulary ramp in OKLCH
+  (`fit_ramp`/`vocabulary`), and emits:
+  - `palette_css()` → the house `:root` block + one `:root[data-palette="<id>"]`
+    block per offered palette (~45 vars each: chrome, `--era-*`, `--swara-*`,
+    lecdem/Hindustani, `--on-*` inks). House is always first and default;
+    offered = all 20 TW palettes minus `DarkPhotos` and `Muted`.
+  - `palettes_json()` → `PALETTES` injected into `theme.js`; `THEME` builds its
+    colour tokens from the active palette. `THEME.applyPalette(id, opts)` sets
+    `data-palette`, rebuilds tokens in place, updates `meta[theme-color]`,
+    persists `localStorage['bani.palette']` (unless preview) and dispatches
+    `window` event `bani:palette`. Listeners: `graph_view.js` (Cytoscape
+    `buildCyStyle()` restyle), `raga_wheel.js` (redraw), `timeline_view.js`
+    (ruler), `radio.js` (strip/needle/halo). The graph's node fill reads
+    `THEME.era[data(era)]`; `graph_builder.py` keeps `data(color)` only as the
+    house fallback.
+  - `head_bootstrap_js()` → inline `<head>` script before the first `<style>`
+    that restores the saved palette before first paint.
+  - `audit()` / `validate_palettes()` → render-gate contract (ink ≥ 4.5,
+    vocab ≥ 3.0, era/type ΔE ≥ 0.06); enforced by `cli.py validate` and
+    `bani-render`. The house palette's lecdem violet (2.74:1) is reported, not
+    gated (ADR-216 Context).
+- `render/theme.py` `TOKENS` remains the house reference palette and the
+  geometry/typography source: `css_vars()` emits palette-independent vars
+  (fonts, row geometry, search radius/height). **Change house colours/rules in
+  `theme.py` + `palettes.py` together; never hard-code colour literals in
+  templates.** ADR-179/180/182 tokens live here. New `--canvas-fg`,
+  `--on-select/-comp/-raga/-danger`, `--lecdem-*`, `--her-chip-*`.
+- Palette picker lives in `templates/palette_picker.js` (`window.PalettePicker`):
+  desktop dial `#palette-btn` in `#app-title-float` + `#palette-pop` popover
+  (hover/↑↓ preview, click/Enter commit, Esc/outside revert, Reset), mobile
+  `#palette-sheet` opened from the help dialog's Palette row, and the
+  Appearance strip mounted in `#palette-appearance` inside `#hd-body`.
 - Panel widths `--left-panel-width` / `--right-panel-width` are **derived from
   data** in `html_generator.py` (ADR-128 D7).
-- Canvas node styling (era colors, sizes, shapes) lives in Python
-  `graph_builder.py`.
+- Canvas node geometry (sizes/shapes) lives in Python `graph_builder.py`;
+  node fill is the era token via `THEME.era`.
 
 ### 6.4 Panel/drawer state machine
 
@@ -1192,6 +1222,14 @@ with `registerQueueItem` so they enqueue like everything else.
 
 ### R4 — "Change the look and feel"
 
-Colors/typography/spacing → `theme.py` `TOKENS` only. Canvas node styling →
-`graph_builder.py`. Panel widths → derived (ADR-128 D7); adjust the formula in
-`html_generator.py`, not CSS.
+House colours/vocabulary → `render/theme.py` `TOKENS` **and** the matching
+house overrides in `render/palettes.py` (keep `test_palettes.py`'s parity check
+green). Import a new TiddlyWiki palette → re-run
+`render/vendor/tiddlywiki/extract_palettes.py <empty_tw.html>`, then let
+`compile_all()` + `validate_palettes()` decide if it is offered; never hand-tune
+per-palette hexes. Live palette switching → `THEME.applyPalette` /
+`bani:palette` listeners (`graph_view.js`, `raga_wheel.js`,
+`timeline_view.js`, `radio.js`) and `palette_picker.js`. Typography/spacing →
+`theme.py` `css_vars()` + `theme.js` `G` together. Panel widths → derived
+(ADR-128 D7); adjust the formula in `html_generator.py`, not CSS. Literal guard:
+no colour literals in templates outside `:root` blocks (see `test_palettes.py`).

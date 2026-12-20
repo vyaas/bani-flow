@@ -42,9 +42,15 @@ from carnatic.render.data_loaders import load_musicians, load_compositions, load
 from carnatic.render.data_transforms import build_recording_lookups, build_composition_lookups, build_listenable_set, build_lecdem_indexes, derive_carnatic_equivalents, build_playlist_lookups
 from carnatic.render.graph_builder import build_elements
 from carnatic.render.html_generator import render_html
+from carnatic.render.palettes import validate_palettes
 
 
 def main() -> None:
+    # ADR-216: palette audit is part of the render gate.
+    palette_errors = validate_palettes()
+    if palette_errors:
+        raise SystemExit("Palette audit failed:\n  " + "\n  ".join(palette_errors))
+
     # Step 0: sync graph.json from source files (ADR-016)
     if GRAPH_FILE.exists() and (MUSICIANS_DIR.is_dir() or DATA_FILE.exists()):
         sync_graph_json(GRAPH_FILE, DATA_FILE, COMPOSITIONS_FILE)

@@ -350,7 +350,7 @@
           const nodes = (typeof graphData !== 'undefined' && graphData.nodes) || [];
           const node = nodes.find(function (n) { return n.id === pf.id; });
           const eraId = node ? (node.era || null) : null;
-          const tint = (typeof THEME !== 'undefined') ? THEME.eraTintCss(eraId) : { bg: 'transparent', border: '#888' };
+          const tint = (typeof THEME !== 'undefined') ? THEME.eraTintCss(eraId) : { bg: 'transparent', border: 'var(--border-strong)' };
           const chip = document.createElement('span');
           chip.className = 'musician-chip';
           chip.style.setProperty('--chip-era-bg', tint.bg);
@@ -456,7 +456,7 @@
           const nodes = (typeof graphData !== 'undefined' && graphData.nodes) || [];
           const node = nodes.find(function (n) { return n.id === pf.id; });
           const eraId = node ? (node.era || null) : null;
-          const tint = (typeof THEME !== 'undefined') ? THEME.eraTintCss(eraId) : { bg: 'transparent', border: '#888' };
+          const tint = (typeof THEME !== 'undefined') ? THEME.eraTintCss(eraId) : { bg: 'transparent', border: 'var(--border-strong)' };
           const chip = document.createElement('span');
           chip.className = 'musician-chip';
           chip.style.setProperty('--chip-era-bg', tint.bg);
