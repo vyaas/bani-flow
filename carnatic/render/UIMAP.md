@@ -394,10 +394,18 @@ whole app** (`switchView`, `_updateViewportToolbar`, `vpFit`, `vpRelayout`,
   D-N|) from the mela tuple (`_melaToTuple`, ADR-124), resolving the R/G and
   D/N pair indices via `_PAIRS` and colours from `THEME.swara`. Both are called
   from `_openWheelDetailPanel` for a melakarta raga only. Active buttons call
-  `_applyWdpSwaraFacet(cell)`, which mirrors the wheel's ring click handlers for
-  `riga`, `madhyama` and `dani` (`_closeWheelDetailPanel`, `_lightUpMelas`,
-  `applyBaniFilter`, `Radio.onWheelFacet`, `_litMelaId = null`); achala S/P are
-  disabled because they have no ring facet. Each `.wdp-swara-part` carries the
+  `_applyWdpSwaraFacet(cell, melaNum)`, which mirrors the wheel's ring click
+  handlers for `riga`, `madhyama` and `dani` (`_closeWheelDetailPanel`,
+  `_lightUpMelas`, `applyBaniFilter`, `Radio.onWheelFacet`,
+  `_litMelaId = null`) and then calls `_zoomWheelToFacet(kind, val, melaNum)` to
+  animate pan/zoom onto the highlighted sector: `_facetZoomRegion` frames the
+  selected hemisphere for madhyama, the clicked mela's 30° cakra wedge for
+  riga, and the mela's own 5° spoke for dani (radial extent to `rMela * 1.04`);
+  `_sectorBounds` samples the annular sector's bounding box, the fit is clamped
+  by `_clampScale()`, centred in the SVG viewport, honours reduced motion, and
+  reuses the shared `_animRafId` slot. `RagaWheel._geometry` carries
+  `rMadhyama` / `rCakra` / `rRiga` alongside `rMela` / `rDani` / `rHub`.
+  Achala S/P are disabled because they have no ring facet. Each `.wdp-swara-part` carries the
   wheel's solid swara fill at the ring's own band opacity (ri-ga 0.62, da-ni
   0.50, madhyama 0.80/0.40) while the glyph stays cream `THEME.fg` with a
   `THEME.bgDeep` text-shadow halo, matching the wheel's ring labels; achala

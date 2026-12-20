@@ -1180,12 +1180,106 @@ function _melaArohana(melaNum) {
   ];
 }
 
+// ── Facet zoom ───────────────────────────────────────────────────────────────
+// Geometry of the sector the wheel highlights for a facet, expressed in wheel
+// local (untransformed SVG) coordinates. The selection is anchored on the
+// melakarta whose arohana strip was clicked: a madhyama facet frames the whole
+// selected hemisphere (all 36 melas), a ri-ga facet frames that mela's 30°
+// cakra wedge (the 6 matching melas in this hemisphere), and a da-ni facet
+// frames that mela's own 5° spoke (its da-ni cell plus the rings it lights).
+function _facetZoomRegion(kind, val, melaNum) {
+  const g = RagaWheel._geometry;
+  const r2 = (g.rMela || 0) * 1.04;   // include the mela-slot rim
+  if (kind === 'madhyama') {
+    const startDeg = parseInt(val, 10) === 2 ? 180 : 0;
+    return { startDeg: startDeg, endDeg: startDeg + 180, r1: 0, r2: r2 };
+  }
+  if (!melaNum) return null;
+  if (kind === 'riga') {
+    const t = _melaToTuple(melaNum);
+    if (!t) return null;
+    const startDeg = (t.cakra - 1) * 30;
+    return { startDeg: startDeg, endDeg: startDeg + 30, r1: 0, r2: r2 };
+  }
+  if (kind === 'dani') {
+    const startDeg = (melaNum - 1) * 5;
+    return { startDeg: startDeg, endDeg: startDeg + 5, r1: 0, r2: r2 };
+  }
+  return null;
+}
+
+// Bounding box of an annular sector (sampled at 1° steps — spans are integer
+// degrees, so every cardinal extreme is covered).
+function _sectorBounds(cx, cy, r1, r2, startDeg, endDeg) {
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  const steps = Math.max(1, Math.ceil(endDeg - startDeg));
+  const radii = r1 > 0 ? [r1, r2] : [0, r2];
+  for (let i = 0; i <= steps; i++) {
+    const deg = startDeg + (endDeg - startDeg) * i / steps;
+    for (const r of radii) {
+      const p = polar(cx, cy, r, deg);
+      if (p.x < minX) minX = p.x;
+      if (p.x > maxX) maxX = p.x;
+      if (p.y < minY) minY = p.y;
+      if (p.y > maxY) maxY = p.y;
+    }
+  }
+  return { minX: minX, maxX: maxX, minY: minY, maxY: maxY,
+           cx: (minX + maxX) / 2, cy: (minY + maxY) / 2,
+           width: maxX - minX, height: maxY - minY };
+}
+
+// Animate pan/zoom so the highlighted facet sector fills the view. Used by the
+// arohana strip; the open WDP is already closed, so the whole SVG viewport is
+// the framing box. Reuses the shared _animRafId slot and honours reduced motion.
+function _zoomWheelToFacet(kind, val, melaNum) {
+  const g = RagaWheel._geometry;
+  const svg = document.getElementById('raga-wheel');
+  if (!svg || !g.cx || !g.cy || !g.rMela) return;
+  const region = _facetZoomRegion(kind, val, melaNum);
+  if (!region) return;
+  const b = _sectorBounds(g.cx, g.cy, region.r1, region.r2,
+    region.startDeg, region.endDeg);
+  const W = svg.clientWidth  || svg.parentElement.clientWidth  || 800;
+  const H = svg.clientHeight || svg.parentElement.clientHeight || 600;
+  const pad = 0.82;   // keep a margin of neighbours visible around the sector
+  const fitScale = Math.min(W / Math.max(1, b.width), H / Math.max(1, b.height)) * pad;
+  const targetScale = RagaWheel._clampScale(fitScale);
+  const targetPanX = W / 2 - b.cx * targetScale;
+  const targetPanY = H / 2 - b.cy * targetScale;
+  const s = RagaWheel._state;
+  if (_animRafId) { cancelAnimationFrame(_animRafId); _animRafId = null; }
+  const reduce = window.matchMedia &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduce) {
+    s.panX = targetPanX; s.panY = targetPanY; s.scale = targetScale;
+    RagaWheel._applyTransform();
+    return;
+  }
+  const startPanX = s.panX, startPanY = s.panY, startScale = s.scale;
+  const startTime = performance.now();
+  const ms = 420;
+  function easeInOutCubic(t) { return t < 0.5 ? 4*t*t*t : 1 - Math.pow(-2*t+2, 3)/2; }
+  function step(now) {
+    const t = Math.min((now - startTime) / ms, 1);
+    const e = easeInOutCubic(t);
+    s.panX = startPanX + (targetPanX - startPanX) * e;
+    s.panY = startPanY + (targetPanY - startPanY) * e;
+    s.scale = startScale + (targetScale - startScale) * e;
+    RagaWheel._applyTransform();
+    if (t < 1) { _animRafId = requestAnimationFrame(step); }
+    else { _animRafId = null; }
+  }
+  _animRafId = requestAnimationFrame(step);
+}
+
 // Clicking a strip facet performs the exact same action as clicking that facet
 // on the wheel itself: close the WDP chain, light the 12/36-mela set (with the
 // outer swara as the stroke hint for thin pairs), write the Bani filter, tune
-// radio, and drop the per-mela selection.
-function _applyWdpSwaraFacet(cell) {
+// radio, drop the per-mela selection, and zoom the wheel onto the lit sector.
+function _applyWdpSwaraFacet(cell, melaNum) {
   if (!cell || cell.kind === 'achala') return;
+  const sourceMela = melaNum || _wheelNavMela || null;
   _closeWheelDetailPanel();
   if (cell.kind === 'riga') {
     _lightUpMelas(window.melasForFacet('riga', cell.idx), cell.strokeColor);
@@ -1201,6 +1295,7 @@ function _applyWdpSwaraFacet(cell) {
     if (window.Radio) Radio.onWheelFacet('madhyama', cell.val);
   }
   _litMelaId = null;
+  _zoomWheelToFacet(cell.kind, cell.kind === 'madhyama' ? cell.val : cell.idx, sourceMela);
 }
 
 function _buildWdpSwaras(melaNum) {
@@ -1236,7 +1331,7 @@ function _buildWdpSwaras(melaNum) {
     } else {
       box.addEventListener('click', (e) => {
         e.stopPropagation();
-        _applyWdpSwaraFacet(c);
+        _applyWdpSwaraFacet(c, melaNum);
       });
     }
     wrap.appendChild(box);
@@ -2244,6 +2339,9 @@ window.drawRagaWheel = function() {
   RagaWheel._geometry.cx = cx;
   RagaWheel._geometry.cy = cy;
   RagaWheel._geometry.rMela  = R_MELA;  // ADR-140: needed by _positionWdpAtMela
+  RagaWheel._geometry.rMadhyama = R_MADHYAMA;
+  RagaWheel._geometry.rCakra    = R_CAKRA;
+  RagaWheel._geometry.rRiga     = R_RIGA;
   _applyTransform();
   // Clamp any persisted scale to the current viewport's max (handles resize-before-draw)
   RagaWheel._state.scale = RagaWheel._clampScale(RagaWheel._state.scale);

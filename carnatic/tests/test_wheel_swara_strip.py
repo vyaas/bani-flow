@@ -97,7 +97,7 @@ def test_strip_buttons_repeat_the_wheel_facet_actions():
     assert "document.createElement('button')" in build, "strip cells are real buttons"
     assert "box.type = 'button'" in build
     assert "box.disabled = true" in build, "achala S/P have no ring facet and must be inert"
-    assert "_applyWdpSwaraFacet(c)" in build
+    assert "_applyWdpSwaraFacet(c, melaNum)" in build
     act = _fn(src, "_applyWdpSwaraFacet")
     assert "_closeWheelDetailPanel()" in act
     assert "_litMelaId = null" in act
@@ -106,6 +106,35 @@ def test_strip_buttons_repeat_the_wheel_facet_actions():
         assert f"window.melasForFacet('{kind}'" in act
         assert f"applyBaniFilter('{kind}'" in act
         assert f"Radio.onWheelFacet('{kind}'" in act
+
+
+def test_strip_buttons_zoom_into_the_highlighted_selection():
+    """A strip press must zoom the wheel onto the lit facet sector, not only
+    light it up, so the highlight change is unmistakable."""
+    src = _wheel_src()
+    build = _fn(src, "_buildWdpSwaras")
+    assert "_applyWdpSwaraFacet(c, melaNum)" in build, "click must pass the source mela"
+    act = _fn(src, "_applyWdpSwaraFacet")
+    assert "_zoomWheelToFacet(cell.kind" in act, (
+        "the strip facet action must animate the wheel zoom onto its selection"
+    )
+    region = _fn(src, "_facetZoomRegion")
+    for kind in ("madhyama", "riga", "dani"):
+        assert f"kind === '{kind}'" in region
+    # Geometry comes from the wheel's own stored radii, not hardcoded pixels.
+    assert "g.rMela" in region
+    assert "_melaToTuple(melaNum)" in region, "riga zoom anchors on the mela's cakra"
+    zoom = _fn(src, "_zoomWheelToFacet")
+    assert "_sectorBounds" in zoom
+    assert "RagaWheel._clampScale(" in zoom
+    assert "RagaWheel._state" in zoom
+    assert "RagaWheel._applyTransform()" in zoom
+    assert "prefers-reduced-motion: reduce" in zoom
+    assert "_animRafId" in zoom, "zoom must reuse the shared animation slot"
+    # Native radii recorded each draw so the zoom regions scale with the wheel.
+    assert "RagaWheel._geometry.rMadhyama = R_MADHYAMA" in src
+    assert "RagaWheel._geometry.rCakra    = R_CAKRA" in src
+    assert "RagaWheel._geometry.rRiga     = R_RIGA" in src
 
 
 def test_strip_sits_in_the_header_top_row():
