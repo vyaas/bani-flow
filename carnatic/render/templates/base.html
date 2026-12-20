@@ -1435,10 +1435,11 @@
     --plyr-color-main: var(--accent);
     --plyr-font-family: inherit;
   }
-  /* ADR-209: Plyr controls overlay the whole frame. Play + current-time +
-     seek bar run horizontally along the bottom edge; settings sits top-right;
-     the volume group (mute + tall vertical slider, spaced apart) stacks above
-     fullscreen at the bottom-right. */
+  /* ADR-209 / ADR-211 / ADR-220: Plyr controls overlay the whole frame. Play +
+     current-time + seek bar run horizontally along the bottom edge; settings
+     sits bottom-left just above play, leaving the right vertical exclusively
+     for the volume group (mute + tall vertical slider, spaced apart) stacked
+     above fullscreen at the bottom-right. */
   .mp-video-wrap.mp-has-plyr .plyr .plyr__controls {
     position: absolute;
     inset: 0;
@@ -1486,9 +1487,29 @@
   }
   .mp-video-wrap.mp-has-plyr .plyr .plyr__controls .plyr__menu {
     position: absolute;
-    top: 8px; right: 8px;
+    left: 8px; bottom: 44px;
     background: color-mix(in srgb, var(--bg-deep) 55%, transparent);
     border-radius: 4px;
+  }
+  /* ADR-220: the settings popup opens upward from the bottom-left button, so
+     anchor it to the button's left edge — Plyr's default right:-3px would
+     push the panel off the left edge of the frame. */
+  .mp-video-wrap.mp-has-plyr .plyr .plyr__controls .plyr__menu .plyr__menu__container {
+    left: 0; right: auto;
+  }
+  .mp-video-wrap.mp-has-plyr .plyr .plyr__controls .plyr__menu .plyr__menu__container:after {
+    left: 14px; right: auto;
+  }
+  /* Left-align the settings tooltip so it stays inside the frame edge. */
+  .mp-video-wrap.mp-has-plyr .plyr .plyr__controls .plyr__menu .plyr__tooltip {
+    left: 0;
+    transform: translateY(10px) scale(.8);
+    transform-origin: 0 100%;
+  }
+  .mp-video-wrap.mp-has-plyr .plyr .plyr__controls .plyr__menu .plyr__control:hover .plyr__tooltip,
+  .mp-video-wrap.mp-has-plyr .plyr .plyr__controls .plyr__menu .plyr__control:focus-visible .plyr__tooltip,
+  .mp-video-wrap.mp-has-plyr .plyr .plyr__controls .plyr__menu .plyr__tooltip--visible {
+    transform: translate(0) scale(1);
   }
   .mp-video-wrap.mp-has-plyr .plyr .plyr__controls [data-plyr="fullscreen"] {
     position: absolute;

@@ -773,7 +773,9 @@ bottom-right, `.plyr__volume` stacks the mute toggle above a taller vertical
 volume slider (`writing-mode: vertical-lr`, bottom-up fill gradient; 140px
 desktop, 100px phone, 76px ≤360px) with a gap between them, and
 `[data-plyr="fullscreen"]` sits below it at the bottom-right corner.
-`.plyr__menu` (settings) sits at the top-right corner. The operator glyphs
+`.plyr__menu` (settings) sits at the bottom-left corner just above play
+(ADR-220), leaving the right vertical exclusively to the volume group; its
+popup opens upward anchored to the button's left edge. The operator glyphs
 remain the queue row's (`_ICON_PLAYER_WATCH` / `_ICON_PLAYER_COPY` /
 `_ICON_PLAYER_PERMALINK`).
 
@@ -937,7 +939,8 @@ edge; a drawer covers the bar; the canvas still clears a live bar), 205
 retired; Plyr seek full-width with a taller vertical volume rail, bottom-right
 fullscreen and top-right settings), 211 (wide desktop Playlist Editor modal,
 mobile full-width chip row, bar-only volume, Plyr settings/fullscreen swap and
-taller volume bar), 212 (Playlist Editor fits the desktop main panel between
+taller volume bar), 220 (settings button docks bottom-left above play, freeing
+the right rail for volume alone), 212 (Playlist Editor fits the desktop main panel between
 the bays; non-current mobile rows split chips across two indented rows), 213
 (row ▴/▾ reorder buttons retired — drag is the sole reorder affordance), 214
 (mobile row actions: play right-justified beside remove, current-row actions

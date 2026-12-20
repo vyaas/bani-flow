@@ -130,9 +130,10 @@ def test_play_bar_uses_full_row_with_chevron_rightmost():
 
 
 def test_plyr_controls_use_bottom_row_and_bottom_right_volume_stack():
-    """ADR-209 (amended): play + seek run horizontally along the bottom;
-    settings sits top-right; a spaced mute + tall vertical volume group and
-    fullscreen stack at the bottom-right."""
+    """ADR-209 (amended by ADR-220): play + seek run horizontally along the
+    bottom; settings sits bottom-left just above play, freeing the right rail;
+    a spaced mute + tall vertical volume group and fullscreen stack at the
+    bottom-right."""
     css = BASE.read_text(encoding="utf-8")
     controls = re.search(
         r"\.mp-video-wrap\.mp-has-plyr \.plyr \.plyr__controls\s*\{(.*?)\}",
@@ -162,8 +163,15 @@ def test_plyr_controls_use_bottom_row_and_bottom_right_volume_stack():
         "fullscreen sits bottom-right, swapped with settings"
     )
     menu = decl(r"\.plyr__menu")
-    assert "top:" in menu and "right:" in menu, (
-        "settings sits top-right, swapped with fullscreen"
+    assert "bottom:" in menu and "left:" in menu, (
+        "settings sits bottom-left, just above play"
+    )
+    assert "top:" not in menu and "right:" not in menu, (
+        "settings must vacate the right rail for the volume group"
+    )
+    menu_container = decl(r"\.plyr__menu \.plyr__menu__container")
+    assert "left:" in menu_container and "right: auto" in menu_container, (
+        "the settings popup anchors to the button's left edge"
     )
     volume = decl(r"\.plyr__volume")
     assert "flex-direction: column" in volume

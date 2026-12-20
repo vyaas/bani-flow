@@ -52,6 +52,11 @@ above fullscreen, and the vertical slider grows: 140px desktop (190px group),
 100px ≤768px (146px group), 76px ≤360px (120px group). The bottom-up fill
 gradient is unchanged.
 
+**Amended by ADR-220**: `.plyr__menu` (settings) has since moved from the
+top-right slot to the bottom-left, just above `[data-plyr="play"]`, so the
+right vertical rail belongs to the volume group alone. The bottom-right
+fullscreen corner and the taller volume stack are unchanged.
+
 ## Consequences
 
 - Rows no longer consume volume real estate; the Playlist Bar is the single
