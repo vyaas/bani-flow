@@ -23,6 +23,7 @@ SCENARIOS = [
     "mala-orbit-maxima-use-per-kind-maximum",
     "mala-bead-radius-scales-log-and-keeps-hollow-empty",
     "mala-orbit-radii-fit-inside-window",
+    "mela-chip-band-scales-inner-wheel-on-phones-only",
 ]
 
 

@@ -514,6 +514,28 @@ function _malaBeadRadius(count, maxCount, minDim) {
   return baseR + (maxR - baseR) * frac;
 }
 
+// Narrow viewports hit the 6.5px mela-chip font floor before the radial band can
+// hold the longest mela name, so the chip tips cross the mala bead orbits. Keep
+// the desktop layout untouched, but on phones scale the whole inner wheel
+// (decoding rings, mela slot ring and all inner label fonts) by one factor so
+// the scaled chip tip lands just inside the first orbit's reserved clearance.
+function _wheelInnerLayout(minDim, maxMelaChars) {
+  const orbits = _malaOrbitRadii(minDim);
+  const rMela = minDim * 0.256;
+  const gap = minDim * 0.003;
+  const reserve = minDim * 0.012;
+  const chars = Math.max(1, maxMelaChars || 1) + 2;
+  const band = orbits[0] - rMela - gap - reserve;
+  const fontByMala = (band - 6) / (chars * 0.55);
+  const fontBase = Math.max(6.5, Math.min(minDim * 0.0165, fontByMala));
+  const labelSpan = chars * fontBase * 0.55;
+  const fitTip = orbits[0] - reserve - 6; // 6 = chip horizontal padding (2 × _PAD_X)
+  const unscaled = rMela + gap + labelSpan;
+  const rawScale = unscaled > 0 ? fitTip / unscaled : 1;
+  const scale = rawScale >= 1 ? 1 : Math.max(0.5, rawScale);
+  return { scale, fontBase };
+}
+
 let _tooltipGroup = null;
 function showWheelTooltip(svg, x, y, lines) {
   hideWheelTooltip();
@@ -2161,18 +2183,29 @@ window.drawRagaWheel = function() {
   const cx = W / 2, cy = H / 2;
   const minDim = Math.min(W, H);
 
+  // Build lookups first so the longest mela name can size the compact wheel.
+  const melaByNum = {};
+  ragas.filter(r => r.is_melakarta).forEach(r => { if (r.melakarta) melaByNum[r.melakarta] = r; });
+  const janyasByMela = {};
+  ragas.filter(r => !r.is_melakarta && r.parent_raga).forEach(r => {
+    if (!janyasByMela[r.parent_raga]) janyasByMela[r.parent_raga] = [];
+    janyasByMela[r.parent_raga].push(r);
+  });
+  const maxMelaChars = Object.values(melaByNum).reduce((m, r) => Math.max(m, (r.name || '').length), 1);
+
   // ADR-123 / population mala (sketch D): the decoding rings and mela slots are
   // scaled down to leave the outer garland — four bead orbits beyond the mela
   // chips — inside the view window, as in plans/sketches/wheel-population-sketches.html.
-  const R_MADHYAMA = minDim * 0.061;  // centre disk outer edge (madhyama split)
-  const R_CAKRA    = minDim * 0.110;  // cakra wedge ring outer edge (12 wedges, 30°)
-  const R_RIGA     = minDim * 0.159;  // ri-ga arc ring outer edge (12 arcs)
-  const R_DANI     = minDim * 0.207;  // da-ni cell ring outer edge (72 cells, 5°)
-  const R_MELA     = minDim * 0.256;  // mela arc slot ring outer edge
+  // On phones the inner wheel is scaled as one unit so the chips clear the beads.
+  const { scale: wheelScale, fontBase: melaFontBase } = _wheelInnerLayout(minDim, maxMelaChars);
+  const R_MADHYAMA = minDim * 0.061 * wheelScale;  // centre disk outer edge (madhyama split)
+  const R_CAKRA    = minDim * 0.110 * wheelScale;  // cakra wedge ring outer edge (12 wedges, 30°)
+  const R_RIGA     = minDim * 0.159 * wheelScale;  // ri-ga arc ring outer edge (12 arcs)
+  const R_DANI     = minDim * 0.207 * wheelScale;  // da-ni cell ring outer edge (72 cells, 5°)
+  const R_MELA     = minDim * 0.256 * wheelScale;  // mela arc slot ring outer edge
   // Gap between the outer edge of the mela arc ring and the inner edge of the name chip.
   // Increase MELA_LABEL_GAP to add breathing room; decrease toward 0 for tight pack.
-  const MELA_LABEL_GAP = minDim * 0.003;
-  const MALA_ORBITS = _malaOrbitRadii(minDim);  // janyas, compositions, recordings, lecdems
+  const MELA_LABEL_GAP = minDim * 0.003 * wheelScale;
   const R_JANYA    = minDim * 0.62;   // janya satellite chips
   const R_COMP     = minDim * 0.78;   // composition satellite chips
   const R_MUSC     = minDim * 0.92;   // musician chips
@@ -2181,21 +2214,9 @@ window.drawRagaWheel = function() {
   const NR_COMP    = Math.max(5,  minDim * 0.013);
   const NR_MUSC    = Math.max(4,  minDim * 0.010);
 
-  // Build lookups
-  const melaByNum = {};
-  ragas.filter(r => r.is_melakarta).forEach(r => { if (r.melakarta) melaByNum[r.melakarta] = r; });
-  const janyasByMela = {};
-  ragas.filter(r => !r.is_melakarta && r.parent_raga).forEach(r => {
-    if (!janyasByMela[r.parent_raga]) janyasByMela[r.parent_raga] = [];
-    janyasByMela[r.parent_raga].push(r);
-  });
-
   // Fit the longest mela chip inside the band between R_MELA and the first bead
   // orbit; the sketch shrinks the labels with the wheel so the mala stays clear.
-  const maxMelaChars = Object.values(melaByNum).reduce((m, r) => Math.max(m, (r.name || '').length), 1);
-  const malaLabelBand = MALA_ORBITS[0] - R_MELA - MELA_LABEL_GAP - minDim * 0.012;
-  const melaFontByMala = (malaLabelBand - 6) / ((maxMelaChars + 2) * 0.55);
-  const melaFontSize = Math.max(6.5, Math.min(minDim * 0.0165, melaFontByMala));
+  const melaFontSize = melaFontBase * wheelScale;
   // ADR-123: 72 evenly-spaced angles (5° each) for the mela arc ring.
   // Mela n occupies arc (n-1)*5° → n*5°, centred at (n-0.5)*5°.
   // melaAngles[i] is the CENTRE angle of mela i+1's slot (used for janya fan anchoring).
@@ -2525,7 +2546,7 @@ window.drawRagaWheel = function() {
   });
   // Hemisphere labels (M₁ / M₂) at 3-o'clock / 9-o'clock inside the annulus.
   // ADR-131 R3: pushed outward so they sit in the annulus, not the sruti pie.
-  const madFontSize = Math.max(7, minDim * 0.011);
+  const madFontSize = Math.max(7, minDim * 0.011) * wheelScale;
   const madLabelR = (R_SRUTI + R_MADHYAMA) / 2;
   [['M\u2081', 90], ['M\u2082', 270]].forEach(([lbl, deg]) => {
     const lp = polar(cx, cy, madLabelR, deg);
@@ -2923,7 +2944,7 @@ window.drawRagaWheel = function() {
     const cakraRotDeg = midDeg <= 180 ? midDeg - 90 : midDeg + 90;
     const nameLbl = svgEl('text', {
       x: lp.x, y: lp.y, 'text-anchor': 'middle', 'dominant-baseline': 'middle',
-      fill: THEME.fg, 'font-size': Math.max(5.5, minDim * 0.0104) + 'px',
+      fill: THEME.fg, 'font-size': Math.max(5.5, minDim * 0.0104) * wheelScale + 'px',
       'font-weight': 'bold', 'pointer-events': 'none',
       transform: `rotate(${cakraRotDeg}, ${lp.x}, ${lp.y})`,
       'data-ring': 'cakra-label', 'data-cakra': cakra, 'data-orig-opacity': 1,
@@ -2935,7 +2956,7 @@ window.drawRagaWheel = function() {
   // Ring 2 — Ri-ga arc ring (R_CAKRA → R_RIGA): 12 arcs, one per cakra wedge
   // ADR-126: vertical split — inner half = R swara colour, outer half = G swara colour.
   // Each half rendered at full saturation; group opacity controls overall brightness.
-  const rigaFontSize = Math.max(7, minDim * 0.0122);
+  const rigaFontSize = Math.max(7, minDim * 0.0122) * wheelScale;
   for (let cakra = 1; cakra <= 12; cakra++) {
     const startDeg = (cakra - 1) * 30, endDeg = cakra * 30;
     const rigaIdx = (cakra - 1) % 6;  // 0..5, repeats identically in each hemisphere
@@ -3004,7 +3025,7 @@ window.drawRagaWheel = function() {
   // Ring 3 — Da-ni cell ring (R_RIGA → R_DANI): 72 cells, 5° each (6 per cakra wedge)
   // ADR-126: vertical split — inner half = D swara colour, outer half = N swara colour.
   // Each half rendered at full saturation; group opacity controls overall brightness.
-  const daniFontSize = Math.max(6, minDim * 0.0092);
+  const daniFontSize = Math.max(6, minDim * 0.0092) * wheelScale;
   for (let n = 1; n <= 72; n++) {
     const startDeg = (n - 1) * 5, endDeg = n * 5;
     const daniIdx = (n - 1) % 6;
@@ -3111,7 +3132,7 @@ window.drawRagaWheel = function() {
 
     // Mela number inside the slot — ADR-126: THEME.fg (cream on neutral bgDeep)
     if (raga) {
-      const numFontSize = Math.max(5.5, minDim * 0.0105);
+      const numFontSize = Math.max(5.5, minDim * 0.0105) * wheelScale;
       const midDeg = startDeg + 2.5;
       const numPos = polar(cx, cy, (R_DANI + R_MELA) * 0.5, midDeg);
       const numRotDeg = midDeg <= 180 ? midDeg - 90 : midDeg + 90;

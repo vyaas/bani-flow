@@ -361,8 +361,12 @@ whole app** (`switchView`, `_updateViewportToolbar`, `vpFit`, `vpRelayout`,
   inside their wedges; phone floors keep the swara labels legible (mad 7,
   cakra 5.5, ri-ga 7, da-ni 6, mela number 5.5) and the da-ni labels always
   render (no narrow-viewport gate); `_applyMalaFocus` dims non-selected strands
-  in step with light-up/selection. The existing mela hover shows the total and
-  all four exact counts.
+  in step with light-up/selection. On phones `_wheelInnerLayout(minDim,
+  maxMelaChars)` returns a `< 1` compact `wheelScale` (1 on desktop) applied as
+  one unit to the inner radii, `MELA_LABEL_GAP`, and all inner label fonts
+  (including the mela chip `melaFontBase * wheelScale`) so the longest mela
+  title clears the first bead orbit instead of crossing the population
+  garland. The existing mela hover shows the total and all four exact counts.
 - **Geometry core:** `polar(cx,cy,r,deg)`, `polarRad`, `sectorPath(cx,cy,r1,
   r2,start,end)` (annular sector), `solveRingLayout(opts)` — reuse these; never
   hand-roll wheel math.

@@ -19,7 +19,7 @@ vm.createContext(sandbox);
 vm.runInContext(
   "'use strict';\n" + src.slice(a, b) +
   '\nglobalThis.__P = { _buildMelaPopulation, _melaPopulationFraction, ' +
-  '_malaOrbitMaxima, _malaOrbitRadii, _malaBeadRadius };',
+  '_malaOrbitMaxima, _malaOrbitRadii, _malaBeadRadius, _wheelInnerLayout };',
   sandbox,
   { filename: 'wheel_population.js' },
 );
@@ -122,6 +122,26 @@ const scenarios = {
       const maxR = P._malaBeadRadius(100000, 100000, d);
       assert.ok(radii[3] + maxR <= d * 0.5 + 1e-6,
         `outer bead stays inside the half-window at minDim ${d}`);
+    }
+  },
+
+  'mela-chip-band-scales-inner-wheel-on-phones-only'() {
+    const chars = 18; // longest melakarta name (Simhendramadhyamam)
+    for (const d of [320, 360, 390, 430]) {
+      const { scale, fontBase } = P._wheelInnerLayout(d, chars);
+      assert.ok(scale < 1, `phone minDim ${d} compacts the inner wheel`);
+      assert.ok(scale > 0.5, `phone minDim ${d} keeps the wheel legible`);
+      const orbits = P._malaOrbitRadii(d);
+      const reserve = d * 0.012;
+      const tip = d * 0.256 * scale + d * 0.003 * scale +
+        (chars + 2) * fontBase * scale * 0.55 + 6;
+      assert.ok(tip <= orbits[0] - reserve + 1e-6,
+        `longest mela chip clears the first bead orbit at minDim ${d}`);
+    }
+    for (const d of [708, 820, 1440]) {
+      const { scale } = P._wheelInnerLayout(d, chars);
+      assert.strictEqual(scale, 1,
+        `desktop minDim ${d} keeps the existing wheel proportions`);
     }
   },
 };

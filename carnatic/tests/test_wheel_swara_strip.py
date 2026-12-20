@@ -185,12 +185,12 @@ def test_inner_ring_fonts_scale_with_the_resized_decoding_rings():
     scale with them so cakra names like Brahma stay inside their wedge, while
     keeping phone floors high enough for the swara labels to stay legible."""
     src = _wheel_src()
-    assert "const madFontSize = Math.max(7, minDim * 0.011);" in src
-    assert "'font-size': Math.max(5.5, minDim * 0.0104) + 'px'" in src
-    assert "const rigaFontSize = Math.max(7, minDim * 0.0122);" in src
-    assert "const daniFontSize = Math.max(6, minDim * 0.0092);" in src
+    assert "const madFontSize = Math.max(7, minDim * 0.011) * wheelScale;" in src
+    assert "'font-size': Math.max(5.5, minDim * 0.0104) * wheelScale + 'px'" in src
+    assert "const rigaFontSize = Math.max(7, minDim * 0.0122) * wheelScale;" in src
+    assert "const daniFontSize = Math.max(6, minDim * 0.0092) * wheelScale;" in src
     # Mela numbers sit a rank below the swara labels, not above them.
-    assert "const numFontSize = Math.max(5.5, minDim * 0.0105);" in src
+    assert "const numFontSize = Math.max(5.5, minDim * 0.0105) * wheelScale;" in src
 
 
 def test_dani_labels_are_never_hidden_on_narrow_viewports():

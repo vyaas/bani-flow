@@ -199,6 +199,34 @@ def test_mobile_wheel_centering_clears_the_nav_rail():
     assert "let targetPanX = centerX - rx * targetScale;" in anim
 
 
+def test_mobile_wheel_compacts_inner_rings_to_clear_the_mala():
+    """On phones the mela-chip font floor makes the longest mela title wider
+    than the radial band before the first bead orbit. drawRagaWheel must apply
+    the compact scale to every inner ring, gap and inner label font so the
+    chip tips stay clear of the population garland; desktop scale is 1."""
+    js = WHEEL.read_text(encoding="utf-8")
+    assert "function _wheelInnerLayout(minDim, maxMelaChars)" in js
+    start = js.index("window.drawRagaWheel = function()")
+    end = js.index("// ── ADR-206 D9", start)
+    draw = js[start:end]
+    for fragment in (
+        "const { scale: wheelScale, fontBase: melaFontBase } = _wheelInnerLayout(minDim, maxMelaChars);",
+        "const R_MADHYAMA = minDim * 0.061 * wheelScale;",
+        "const R_CAKRA    = minDim * 0.110 * wheelScale;",
+        "const R_RIGA     = minDim * 0.159 * wheelScale;",
+        "const R_DANI     = minDim * 0.207 * wheelScale;",
+        "const R_MELA     = minDim * 0.256 * wheelScale;",
+        "const MELA_LABEL_GAP = minDim * 0.003 * wheelScale;",
+        "const melaFontSize = melaFontBase * wheelScale;",
+        "const madFontSize = Math.max(7, minDim * 0.011) * wheelScale;",
+        "const rigaFontSize = Math.max(7, minDim * 0.0122) * wheelScale;",
+        "const daniFontSize = Math.max(6, minDim * 0.0092) * wheelScale;",
+        "Math.max(5.5, minDim * 0.0104) * wheelScale",
+        "const numFontSize = Math.max(5.5, minDim * 0.0105) * wheelScale;",
+    ):
+        assert fragment in draw, f"drawRagaWheel is missing compact scale wiring: {fragment}"
+
+
 def test_wheel_switchview_does_not_touch_iife_private_cache():
     js = WHEEL.read_text(encoding="utf-8")
     assert "if (!_wdpData) drawRagaWheel();" not in js, (
