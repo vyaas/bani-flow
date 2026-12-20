@@ -340,6 +340,9 @@ def test_nav_in_top_chrome_and_add_anchors_the_chip_row():
     chrome = css[css.index('id="app-title-float"'):css.index('id="help-btn"')]
     for needle in ('id="panel-back-btn"', 'id="panel-fwd-btn"'):
         assert needle in chrome
+    # ADR-219: the mobile search toggle leads the history pair.
+    assert chrome.index('id="search-toggle"') < chrome.index('id="panel-back-btn"') \
+        < chrome.index('id="panel-fwd-btn"')
     # Each chip row carries its add as the last child; neither carries nav.
     left_chip = css[css.index('id="bani-subject-name-row"'):css.index('id="trail-filter-row"')]
     right_chip = css[css.index('id="node-header-chip-row"'):css.index('id="rec-filter-row"')]

@@ -7001,16 +7001,16 @@
 <!-- ADR-129 D1: Floating help button (top-right) — no backing bar -->
 <!-- ADR-201: the single unified panel history pair lives to the left of help. -->
 <div id="app-title-float">
-  <span class="panel-nav-group" role="group" aria-label="Panel history">
-    <button id="panel-back-btn" class="panel-nav-btn" title="Back" disabled>&#8592;</button>
-    <button id="panel-fwd-btn" class="panel-nav-btn" title="Forward" disabled>&#8594;</button>
-  </span>
   <!-- ADR-219: mobile-only toggle for the roll-down grand search drawer. -->
   <button id="search-toggle" class="search-toggle-btn" type="button"
           title="Search tracks" aria-label="Search tracks"
           aria-controls="search-bar" aria-expanded="false">
     <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-search"/></svg>
   </button>
+  <span class="panel-nav-group" role="group" aria-label="Panel history">
+    <button id="panel-back-btn" class="panel-nav-btn" title="Back" disabled>&#8592;</button>
+    <button id="panel-fwd-btn" class="panel-nav-btn" title="Forward" disabled>&#8594;</button>
+  </span>
   <button id="help-btn" class="help-btn" title="About this project" aria-label="About this project">ⓘ</button>
 </div>
 
