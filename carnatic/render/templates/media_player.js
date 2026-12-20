@@ -3025,10 +3025,11 @@ function _renderQueuePanel(panel) {
     meta.appendChild(grip);
 
     // ADR-215: a concert recording's parent is a clickable entity, revealing the
-    // entire concert programme indented beneath the row.
+    // entire concert programme indented beneath the row. ADR-218: it rides a
+    // compact sub-row of its own beneath the chip line (not inside the chip
+    // strip) so the row keeps its two-line identity + tools layout.
     const itemConcert = _concertForQueueItem(item);
     const concertKey = itemConcert ? _concertTreeKey(itemConcert.id, item) : null;
-    if (itemConcert) meta.appendChild(_buildConcertToggle(itemConcert, item, panel));
 
     const chips = document.createElement('span');
     chips.className = 'mp-queue-chips';
@@ -3121,6 +3122,15 @@ function _renderQueuePanel(panel) {
     rm.textContent = '✕';
     rm.addEventListener('click', e => { e.stopPropagation(); MediaQueue.removeAt(i); });
     actions.appendChild(rm);
+
+    // ADR-218: the parent-concert disclosure is a compact third row beneath the
+    // main chip line so it cannot squeeze the chips or the tools line.
+    if (itemConcert) {
+      const concertRow = document.createElement('div');
+      concertRow.className = 'mp-queue-concert';
+      concertRow.appendChild(_buildConcertToggle(itemConcert, item, panel));
+      li.appendChild(concertRow);
+    }
 
     // ADR-215: expanded parent-concert listing sits below the row's own lines.
     if (itemConcert && _openConcertTrees.has(concertKey)) {

@@ -3409,14 +3409,14 @@
      indented like a tree with the sounding and upcoming tracks marked. */
   .mp-concert-toggle {
     position: relative;
-    display: inline-flex; align-items: center; gap: 4px;
-    flex-shrink: 0; max-width: min(220px, 45vw);
-    padding: 3px 6px;
-    background: none; color: var(--fg-sub);
+    display: inline-flex; align-items: center; gap: 3px;
+    flex-shrink: 0; max-width: min(260px, 76vw);
+    padding: 1px 5px;
+    background: none; color: var(--fg-muted);
     border: 1px solid var(--border);
     border-radius: var(--chip-border-radius, 4px);
-    font-family: inherit; font-size: var(--chip-size-secondary, 0.66rem);
-    font-weight: 600; line-height: 1;
+    font-family: inherit; font-size: calc(var(--chip-size-secondary, 0.66rem) * 0.9);
+    font-weight: 500; line-height: 1;
     cursor: pointer; white-space: nowrap;
     transition: color 0.12s, background 0.12s, border-color 0.12s;
   }
@@ -3733,6 +3733,15 @@
     flex: 0 1 auto; min-width: 0; max-width: 100%;
     flex-wrap: nowrap;
   }
+  /* ADR-218: a parent-concert disclosure on its own compact sub-row beneath
+     the chip line, aligned under the chip strip past the drag grip. It is a
+     direct flex child of the row so the desktop meta + actions groups keep
+     their single line and the chips never lose width to the disclosure. */
+  .mp-queue-concert {
+    display: flex; align-items: center;
+    flex: 0 0 100%; min-width: 0;
+    padding-left: 14px;
+  }
   /* CSS-drawn grip (no font dependency) — the row's drag affordance. A
      compact six-dot handle, not a bar: the whole row is draggable, so the
      grip only needs to whisper that it can be moved. Revealed on hover/focus
@@ -3775,11 +3784,14 @@
     /* Current item: grip stays left, every action button is right-justified. */
     .playlist-editor .mp-queue-current .mp-queue-play { margin-left: auto; }
     .playlist-editor .mp-queue-current .mp-queue-remove { margin-left: 0; }
-    /* ADR-215: on the currently playing row the concert disclosure takes the
-       free space left of the right-justified actions. */
-    .playlist-editor .mp-queue-current .mp-concert-toggle { margin-left: auto; }
-    .playlist-editor .mp-queue-current:has(.mp-concert-toggle) .mp-queue-play { margin-left: 0; }
-    .playlist-editor .mp-queue-current .mp-concert-toggle::after {
+    /* ADR-218: the parent-concert disclosure gets its own compact third line
+       under the chips, so the current row keeps chips (line 1) + grip and
+       right-justified actions (line 2) intact. */
+    .playlist-editor .mp-queue-concert { padding-left: 0; }
+    .playlist-editor .mp-queue-current .mp-queue-concert {
+      order: -1; flex: 0 0 100%;
+    }
+    .playlist-editor .mp-queue-concert .mp-concert-toggle::after {
       content: ''; position: absolute; inset: -6px -3px;
     }
 
@@ -3802,17 +3814,20 @@
     .playlist-editor .mp-queue-item:not(.mp-queue-current) .mp-queue-remove {
       grid-area: remove; margin-left: 0;
     }
-    /* ADR-215: non-playing rows with a parent concert add a concert cell just
-       left of the play/remove pair; the tree spans the full row beneath. */
+    /* ADR-218: non-playing rows with a parent concert add a compact concert
+       row beneath the two chip rows; the tree spans a new grid row beneath. */
     .playlist-editor .mp-queue-item:not(.mp-queue-current):has(.mp-concert-toggle) {
-      grid-template-columns: auto minmax(0, 1fr) auto auto auto;
+      grid-template-rows: auto auto auto;
       grid-template-areas:
-        "grip chips . . ."
-        ". chips concert play remove";
+        "grip chips . ."
+        ". chips play remove"
+        ". concert concert concert";
     }
-    .playlist-editor .mp-queue-item:not(.mp-queue-current) .mp-concert-toggle { grid-area: concert; }
+    .playlist-editor .mp-queue-item:not(.mp-queue-current) .mp-queue-concert {
+      grid-area: concert;
+    }
     .playlist-editor .mp-queue-item:not(.mp-queue-current) .mp-concert-tree {
-      grid-row: 3; grid-column: 1 / -1;
+      grid-row: 4; grid-column: 1 / -1;
     }
     #hd-body .playlist-editor .mp-queue-item:not(.mp-queue-current) .mp-queue-chips {
       grid-area: chips;

@@ -930,8 +930,9 @@ the bays; non-current mobile rows split chips across two indented rows), 213
 (row ▴/▾ reorder buttons retired — drag is the sole reorder affordance), 214
 (mobile row actions: play right-justified beside remove, current-row actions
 right-justified), 215 (parent-concert disclosure in Playlist Editor rows —
-clickable parent, indented concert tree, live playing/up-next flags, mobile
-placement left of current-row actions).
+clickable parent, indented concert tree, live playing/up-next flags), 218
+(concert disclosure chip rides its own compact sub-row below the main chip line
+on desktop and mobile instead of sharing the row / line 2).
 AUDITs: 013 (chip pencil
 leak), 014 (player-source coupling), 015 (mute click-pause), 016 (playlist
 overlay), 018 (concert queue end boundary), 019 (trail end-seconds).
@@ -956,11 +957,15 @@ the editor opens fresh; live `_refreshQueuePanels()` re-renders preserve it.
 Entry points: `_concertForQueueItem`, `_concertProgrammeFor`,
 `_concertListingRows`, `_concertQueueItemFor`, `_concertLiveOffset`,
 `_buildConcertPerfChips`, `_buildConcertListingTree`, `_buildConcertToggle`,
-`_concertTreeKey`; queue mutation `MediaQueue.insertAfterCurrent(item)`. On phones the current row wears the
-toggle left of its right-justified actions (`.mp-concert-toggle` takes
-`margin-left: auto`; `.mp-queue-play` drops its spacer via
-`:has(.mp-concert-toggle)`); non-playing rows add a `concert` grid cell between
-chips and play, with the tree on a new full-width grid row. Queue producers
+`_concertTreeKey`; queue mutation `MediaQueue.insertAfterCurrent(item)`. **ADR-218:**
+every concert-backed row mounts the toggle inside a direct `.mp-queue-concert`
+child of `.mp-queue-item` — a full-width (`flex: 0 0 100%`) compact sub-row
+under the main chip line (desktop aligned under the chips past the grip). The
+toggle is smaller/quieter than the identity chips (`--fg-muted`, reduced
+secondary chip size). On phones the current row gives it its own `order: -1`
+full-width line (chips → concert chip → grip/actions), and non-playing rows put
+it in a third `concert` grid row beneath the two chip rows (tree on grid row 4),
+so the two-line row contract stays intact. Queue producers
 fill `meta.recId`; `+` playlist saves keep `recording_id`. The editor overrides
 the preface's `#hd-body .raga-chip` / `.comp-chip` / `.musician-chip` sizing so
 its app chips keep the exact panel geometry.

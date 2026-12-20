@@ -174,34 +174,83 @@ def test_concert_listing_is_indented_like_a_tree():
     assert ".mp-concert-tree-flag" in css
 
 
-def test_mobile_current_row_uses_the_space_left_of_actions():
+def test_concert_chip_rides_its_own_compact_row():
+    """ADR-218: the parent-concert disclosure is a smaller chip on its own row
+    beneath the main chip line, on desktop and mobile, so the two-row playing
+    row (chips + tools) is not squeezed by it."""
     css = _base()
-    assert re.search(
+    # JS mounts the toggle inside a dedicated row child of the queue item.
+    mp = _mp()
+    start = mp.index("function _renderQueuePanel(panel)")
+    body = mp[start:mp.index("function buildQueuePanel()", start)]
+    assert "concertRow.className = 'mp-queue-concert'" in body, (
+        "the concert toggle must render in its own row wrapper"
+    )
+    assert "concertRow.appendChild(_buildConcertToggle(itemConcert, item, panel))" in body
+    assert "li.appendChild(concertRow)" in body, (
+        "the concert row is a direct child of the queue item, not of the meta group"
+    )
+    assert "meta.appendChild(_buildConcertToggle" not in body, (
+        "the concert toggle must not share the main chip line"
+    )
+    # Desktop: full-width sub-row aligned under the chip strip, not the grip.
+    row = re.search(r"\.mp-queue-concert\s*\{(.*?)\}", css, re.DOTALL)
+    assert row, "missing the concert sub-row rule"
+    assert "flex: 0 0 100%" in row.group(1), (
+        "the concert row must own a full line beneath the main chip row"
+    )
+    assert "padding-left" in row.group(1)
+    # The toggle itself is smaller / quieter than the identity chips.
+    toggle = re.search(r"\.mp-concert-toggle\s*\{(.*?)\}", css, re.DOTALL)
+    assert toggle, "missing the concert toggle rule"
+    tblock = toggle.group(1)
+    assert "var(--chip-size-secondary" in tblock and "calc(" in tblock, (
+        "the concert chip must be de-emphasized below secondary chip size"
+    )
+    assert "var(--fg-muted)" in tblock
+    assert "padding: 1px 5px" in tblock
+    # Mobile: the current row adds the concert row as a third full line after
+    # the chips (line 1) and before the right-justified tools (line 2's old
+    # role). The old left-of-actions placement is gone.
+    assert not re.search(
         r"\.playlist-editor \.mp-queue-current \.mp-concert-toggle\s*\{[^}]*margin-left:\s*auto",
         css,
         re.DOTALL,
-    ), "on a phone the current row's concert listing button sits left of the actions"
+    ), "the concert toggle no longer steals a line-2 spacer on the current row"
     assert re.search(
-        r"\.playlist-editor \.mp-queue-current:has\(\.mp-concert-toggle\) "
-        r"\.mp-queue-play\s*\{[^}]*margin-left:\s*0",
+        r"\.playlist-editor \.mp-queue-current \.mp-queue-concert\s*\{[^}]*order:\s*-1;"
+        r"[^}]*flex:\s*0 0 100%",
         css,
         re.DOTALL,
-    ), "with the concert button present, the play button stops claiming the auto spacer"
+    ), "on a phone the current row gives the concert disclosure its own line"
+    assert re.search(
+        r"\.playlist-editor \.mp-queue-current \.mp-queue-play\s*\{\s*margin-left:\s*auto;\s*\}",
+        css,
+    ), "the current row's play button keeps the line-2 auto spacer"
+    # Non-playing mobile rows move the concert cell to its own third grid row
+    # beneath the two chip rows, with the tree on the row below that.
     assert re.search(
         r"\.playlist-editor \.mp-queue-item:not\(\.mp-queue-current\):has\(\.mp-concert-toggle\)",
         css,
-    ), "non-playing mobile rows reserve a concert cell on the lower line"
+    ), "non-playing mobile rows reserve a concert row"
     assert re.search(
-        r'grid-template-areas:\s*"grip chips \. \. \."\s*"\. chips concert play remove"',
+        r'grid-template-areas:\s*"grip chips \. \."\s*"\. chips play remove"'
+        r'\s*"\. concert concert concert"',
         css,
         re.DOTALL,
-    ), "all three action entities share the lower line, concert left of play/remove"
+    ), "the concert cell spans a third row beneath the chip rows"
+    assert re.search(
+        r"\.playlist-editor \.mp-queue-item:not\(\.mp-queue-current\) \.mp-queue-concert\s*\{"
+        r"[^}]*grid-area:\s*concert",
+        css,
+        re.DOTALL,
+    )
     assert re.search(
         r"\.playlist-editor \.mp-queue-item:not\(\.mp-queue-current\) \.mp-concert-tree\s*\{"
-        r"[^}]*grid-row:\s*3",
+        r"[^}]*grid-row:\s*4",
         css,
         re.DOTALL,
-    ), "the non-current mobile tree spans a new grid row beneath the chip rows"
+    ), "the non-current mobile tree spans a new grid row beneath the concert row"
 
 
 @lru_cache(maxsize=1)
@@ -220,5 +269,6 @@ def test_rendered_graph_carries_the_concert_listing_engine():
         "function _buildConcertToggle",
         "mp-concert-toggle",
         "mp-concert-tree",
+        "mp-queue-concert",
     ):
         assert symbol in html, f"rendered graph.html missing {symbol}"
