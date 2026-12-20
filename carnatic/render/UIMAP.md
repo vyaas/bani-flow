@@ -1166,13 +1166,13 @@ above (the footer hairline turns accent); `#main` shrinks and the
 `#app-footer` ResizeObserver re-seats the docked player. `_syncDesktopShellInsets()`
 publishes `--view-bottom-inset` and `--app-footer-h` (toasts / `.pc-notice`
 clear it). Below 769px both wrappers are `display: contents`, so every mobile
-rule below is unchanged. **Mobile geometry (ADR-200 / ADR-219):** the
-drawers are `position:fixed` with `top: var(--chrome-top)` — collapsed, that is
-the 52px header band with the roll-down search drawer tucked away; while
-`body.search-open` it is the search bar's bottom edge + 8px gap
-(`--search-height` derived, ≈ 92px). The full-width
-Playlist Bar shares that line at `z-index: 210`, so an open drawer draws **over**
-the bar (ADR-175's "never occluded" guarantee is desktop-only). The canvas alone
+rule below is unchanged. **Mobile geometry (ADR-075 / ADR-200 / ADR-219):** the
+drawers are `position:fixed` with `top: 0`, spanning the inactive 52px header
+band so the panel reaches the viewport top; while `body.search-open` the header
+is active (roll-down search field + 8px gap, `--search-height` derived, ≈ 92px)
+and the drawers drop to `top: var(--chrome-top)` below it. The full-width
+Playlist Bar still rides that line at `z-index: 210`, so an open drawer draws
+**over** the bar (ADR-175's "never occluded" guarantee is desktop-only). The canvas alone
 is pushed clear of a live bar: mobile `#main` `padding-top` is
 `max(var(--chrome-top), calc(var(--playlist-ui-bottom) + 8px))`, the same top
 wall the desktop `#canvas-wrap` uses. **ADR-195:** opening a panel no longer folds

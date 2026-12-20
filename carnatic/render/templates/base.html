@@ -5463,10 +5463,11 @@
 
     /* ── Left sidebar → fixed left drawer ── */
     /* ADR-042: stop above the tab bar so drawer never goes behind it */
-    /* ADR-075: full-height, covers header; rounded top; hard bottom border */
+    /* ADR-075: full-height, covers header; hard bottom border. On mobile the
+       header band is inactive while a panel is open, so the drawer spans it. */
     #left-sidebar {
       position: fixed;
-      top: var(--chrome-top);  /* ADR-175: start below the top playlist bar — never occluded */
+      top: 0;  /* covers the header band; the scrim dims what remains beside it */
       left: 0;
       bottom: calc(56px + env(safe-area-inset-bottom, 0px));
       z-index: 220;  /* ADR-075: above header (~auto) and scrims (199); tab-bar is 230 */
@@ -5476,7 +5477,7 @@
       box-shadow: 4px 0 16px rgba(0,0,0,0.3);
       border-right: 2px solid var(--border-strong);
       border-bottom: 2px solid var(--border-strong);  /* ADR-075: hard termination */
-      border-radius: 14px 14px 0 0;  /* ADR-075: rounded top corners */
+      border-radius: 0;  /* flush to the viewport top when spanning the header */
       overflow-y: auto;
       scroll-padding-bottom: 8px;  /* ADR-075: keyboard scroll lands above edge */
     }
@@ -5500,10 +5501,11 @@
 
     /* ── ADR-039: Right sidebar → right drawer (replaces bottom sheet) ── */
     /* ADR-042: stop above the tab bar so drawer never goes behind it */
-    /* ADR-075: full-height, covers header; rounded top; hard bottom border */
+    /* ADR-075: full-height, covers header; hard bottom border. On mobile the
+       header band is inactive while a panel is open, so the drawer spans it. */
     #right-sidebar {
       position: fixed;
-      top: var(--chrome-top);  /* ADR-175: start below the top playlist bar — never occluded */
+      top: 0;  /* covers the header band; the scrim dims what remains beside it */
       right: 0;
       bottom: calc(56px + env(safe-area-inset-bottom, 0px));
       left: auto;
@@ -5514,7 +5516,7 @@
       border-left: 2px solid var(--border-strong);
       border-top: none;
       border-bottom: 2px solid var(--border-strong);  /* ADR-075: hard termination */
-      border-radius: 14px 14px 0 0;  /* ADR-075: rounded top corners */
+      border-radius: 0;  /* flush to the viewport top when spanning the header */
       box-shadow: -4px 0 16px rgba(0,0,0,0.3);
       transform: translateX(100%);
       transition: transform 0.25s ease;
@@ -5523,6 +5525,14 @@
     }
     #right-sidebar.drawer-open {
       transform: translateX(0);
+    }
+
+    /* ADR-219: while the roll-down search drawer is open the header band is
+       active again, so the panels start below the open search field (the chrome
+       line) instead of covering it. */
+    body.search-open #left-sidebar,
+    body.search-open #right-sidebar {
+      top: var(--chrome-top);
     }
 
     /* ── ADR-039: hide bottom-sheet elements (handle, peek label) ── */

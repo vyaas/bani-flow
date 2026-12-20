@@ -8,11 +8,13 @@ test_mobile_surface_layout.py — regression guard for two mobile rendering bugs
    ``setPanelState('IDLE')`` on mobile. The handler must ignore programmatic
    sync clicks (``window._wheelPreviewNoPanel``).
 
-2. The mobile chrome line. ADR-200: the search bar's bottom edge is the line
-   shared by the Playlist Bar and both drawers (top: var(--chrome-top)); the
-   mobile bar sits below the drawers (z-index 210 vs 220) so an open panel
-   draws over it. The canvas alone is pushed clear of a live bar via
-   --playlist-ui-bottom, so the view never runs under it.
+2. The mobile chrome line. ADR-200 / ADR-219: the search bar's bottom edge is
+   the line ridden by the Playlist Bar (top: var(--chrome-top)); the mobile bar
+   sits below the drawers (z-index 210 vs 220) so an open panel draws over it.
+   Both drawers span the inactive header band from the viewport top (top: 0)
+   and drop to the chrome line only while the roll-down search drawer is open.
+   The canvas alone is pushed clear of a live bar via --playlist-ui-bottom, so
+   the view never runs under it.
 
 Also pins a scope fix: ``switchView`` (defined outside the wheel IIFE) referenced
 the IIFE-private ``_wdpData`` and threw a ReferenceError on raga-view entry.
@@ -38,21 +40,30 @@ PERMALINK = TEMPLATES / "permalink.js"
 GRAPH = TEMPLATES / "graph_view.js"
 
 
-def test_mobile_drawers_ride_the_search_bar_chrome_line():
+def test_mobile_drawers_span_the_header_band_and_clear_an_open_search():
+    """Mobile panels cover the inactive header band (top: 0) so their height
+    reaches the viewport top; while body.search-open the roll-down search is
+    active, so the drawers drop to the chrome line below it."""
     css = BASE.read_text(encoding="utf-8")
-    # ADR-203 adds a desktop rule using `margin-top: var(--chrome-top)`; match a
-    # real `top:` declaration, not the substring inside `margin-top:`.
-    top_wall = re.compile(r"(?:^|;)\s*top:\s*var\(--chrome-top\)")
     for sel in ("#left-sidebar", "#right-sidebar"):
         blocks = re.findall(re.escape(sel) + r"\s*\{(.*?)\}", css, re.DOTALL)
         assert blocks, f"{sel} rule missing"
-        mobile = [b for b in blocks if top_wall.search(b)]
+        mobile = [
+            b for b in blocks
+            if "position: fixed" in b and re.search(r"(?:^|;)\s*top:\s*0;", b)
+        ]
         assert mobile, (
-            f"{sel} must ride the mobile chrome line (top: var(--chrome-top))"
+            f"{sel} must span the mobile header band (top: 0)"
         )
         assert all("bottom: calc(56px" in b for b in mobile), (
             f"{sel} must still stop above the mobile tab bar"
         )
+    assert re.search(
+        r"body\.search-open #left-sidebar,\s*"
+        r"body\.search-open #right-sidebar\s*\{\s*"
+        r"top:\s*var\(--chrome-top\);",
+        css,
+    ), "an open roll-down search must push the drawers to the chrome line"
 
 
 def test_mobile_chrome_line_is_the_search_bar_bottom():
