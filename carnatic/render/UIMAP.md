@@ -534,7 +534,14 @@ docked `.media-player.full-mobile` (ADR-207; the ADR-043 `.mini` strip is
 `#app-footer` row and `#pb-now-playing` rides inline in it; the content video
 docks at the foot of the centre column, directly above the bar
 (`_dockPlayer`: `top = pr.bottom - ph` when `_desktopShell()`), and the view's
-bottom wall rises by its height (`--view-bottom-inset`). The ADR-209 stack
+bottom wall rises by its height (`--view-bottom-inset`). The desktop bar carries
+**no vertical padding** (`padding-top/bottom: 0`) so the now-playing rail spans
+the whole 30px inner box: the 3px hover scrollbar reserved by `overflow-x: scroll`
+plus a 20px chip would otherwise overflow the 22px padded rail and `overflow-y:
+hidden` would clip the chip's bottom border. The rail also rides `overflow-x:
+auto` (the single-row pitch reservation is unnecessary there), so the chips are
+centred exactly when they fit and the slim hover bar appears only on overflow.
+The ADR-209 stack
 below is now **mobile-only**. **ADR-209:** the Playlist Bar always persists at the top
 and `#pb-now-playing` (the info rail) always persists as its own row beneath it.
 While a content video is shown it hangs between them: play bar → video → info.

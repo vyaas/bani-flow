@@ -121,6 +121,19 @@ def test_now_playing_rail_is_inline_in_the_footer_bar():
     assert "flex: 1 1 auto" in rail
 
 
+def test_now_playing_rail_has_room_for_chips_and_the_hover_scrollbar():
+    # The bar height is pinned at --search-height (32px: 30px inner). Its 4px
+    # vertical padding would leave the stretched rail only 22px, and the 3px
+    # hover scrollbar reserved by `overflow-x: scroll` leaves 19px — less than
+    # a 20px chip, so `overflow-y: hidden` clipped the chip's bottom border.
+    shell = _desktop_shell_css(_base())
+    bar = re.search(r"#app-footer #playlist-bar \{([^}]*)\}", shell).group(1)
+    assert "padding-top: 0" in bar and "padding-bottom: 0" in bar
+    assert "padding: 0" not in bar, "bar keeps its horizontal gutter; only the vertical padding is zero"
+    rail = re.search(r"#app-footer #playlist-bar #pb-now-playing \{([^}]*)\}", shell).group(1)
+    assert "align-self: stretch" in rail
+
+
 def test_radio_body_is_a_full_width_footer_row():
     shell = _desktop_shell_css(_base())
     assert "#app-footer #radio-strip { display: contents; }" in shell

@@ -5278,19 +5278,28 @@
       grid-area: player;
       position: relative; top: auto; left: auto; right: auto; z-index: auto;
       height: var(--search-height, 32px);
+      /* No vertical padding: the bar's 32px height is fixed, so the 4px top /
+         bottom padding stole the rail's height — with the 3px hover
+         scrollbar reserved under `overflow-x: scroll`, a 20px chip no longer
+         fit and its bottom border was clipped. The rail now spans the full
+         30px inner box and centres the chips with room to spare. */
+      padding-top: 0; padding-bottom: 0;
       background: transparent;
       border-color: var(--border);
       box-shadow: none;
     }
     /* D2 — the now-playing rail is inline again: the bar's single flexible
-       child between transport and operators (ADR-209's info row is mobile-only). */
+       child between transport and operators (ADR-209's info row is mobile-only).
+       `overflow-x: auto` (not `scroll`): a single-row rail needs no uniform-pitch
+       bar reservation, so it appears only when the chips truly overflow and the
+       chips stay exactly centred when they fit. */
     #app-footer #playlist-bar #pb-now-playing {
       position: static;
       flex: 1 1 auto; min-width: 0;
       align-self: stretch; align-items: center;
       padding: 0 4px;
       background: none; border: none; border-radius: 0; box-shadow: none;
-      overflow-y: hidden;
+      overflow-x: auto; overflow-y: hidden;
     }
 
     #app-footer #bundle-download-btn {
