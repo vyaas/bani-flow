@@ -5476,8 +5476,9 @@
       transition: transform 0.25s ease;
       box-shadow: 4px 0 16px rgba(0,0,0,0.3);
       border-right: 2px solid var(--border-strong);
+      border-top: 2px solid var(--border-strong);
       border-bottom: 2px solid var(--border-strong);  /* ADR-075: hard termination */
-      border-radius: 0;  /* flush to the viewport top when spanning the header */
+      border-radius: 14px 14px 0 0;  /* ADR-075: curved top marks the panel edge */
       overflow-y: auto;
       scroll-padding-bottom: 8px;  /* ADR-075: keyboard scroll lands above edge */
     }
@@ -5514,9 +5515,9 @@
       min-height: unset;
       z-index: 220;  /* ADR-075: above header (~auto) and scrims (199); tab-bar is 230 */
       border-left: 2px solid var(--border-strong);
-      border-top: none;
+      border-top: 2px solid var(--border-strong);
       border-bottom: 2px solid var(--border-strong);  /* ADR-075: hard termination */
-      border-radius: 0;  /* flush to the viewport top when spanning the header */
+      border-radius: 14px 14px 0 0;  /* ADR-075: curved top marks the panel edge */
       box-shadow: -4px 0 16px rgba(0,0,0,0.3);
       transform: translateX(100%);
       transition: transform 0.25s ease;

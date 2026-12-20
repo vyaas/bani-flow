@@ -58,6 +58,9 @@ def test_mobile_drawers_span_the_header_band_and_clear_an_open_search():
         assert all("bottom: calc(56px" in b for b in mobile), (
             f"{sel} must still stop above the mobile tab bar"
         )
+        assert all("border-radius: 14px 14px 0 0" in b for b in mobile), (
+            f"{sel} must round its top corners to mark the panel edge"
+        )
     assert re.search(
         r"body\.search-open #left-sidebar,\s*"
         r"body\.search-open #right-sidebar\s*\{\s*"
