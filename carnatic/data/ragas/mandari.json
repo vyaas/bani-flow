@@ -4,12 +4,18 @@
   "tradition": "carnatic",
   "aliases": [],
   "melakarta": null,
-  "parent_raga": null,
+  "parent_raga": "namanarayani",
   "sources": [
     {
       "url": "https://en.wikipedia.org/wiki/Mandari_(raga)",
       "label": "Wikipedia",
       "type": "wikipedia"
+    },
+    {
+      "url": "https://www.drmradhakrishnan.com/post/rare-raga-series-mandari-janya-of-mela-50-ragam-namanarayani",
+      "label": "Dr M Radhakrishnan — Rare Raga Series: Mandari",
+      "type": "article"
     }
-  ]
+  ],
+  "notes": "Janya of Nāmanārāyaṇi (melakarta 50); Dhaivatha-varja (S R1 G3 M2 P N2 S / S N2 P M2 G3 R1 S) per several musicologists, though some sources class it as a janya of Kamavardhani (melakarta 51) with Kakali Nishadam"
 }
