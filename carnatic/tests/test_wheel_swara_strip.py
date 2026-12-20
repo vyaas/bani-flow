@@ -124,8 +124,16 @@ def test_strip_buttons_zoom_into_the_highlighted_selection():
     # Geometry comes from the wheel's own stored radii, not hardcoded pixels.
     assert "g.rMela" in region
     assert "_melaToTuple(melaNum)" in region, "riga zoom anchors on the mela's cakra"
+    # Paired facets must frame every lit instance, not just one local slice.
+    assert "t.cakra + 6 : t.cakra - 6" in region, (
+        "R/G pair zoom must frame both opposite cakra wedges (both hemispheres)"
+    )
+    assert "window.melasForFacet('dani', val)" in region, (
+        "da-ni zoom must frame all twelve lit 5° spokes"
+    )
     zoom = _fn(src, "_zoomWheelToFacet")
     assert "_sectorBounds" in zoom
+    assert "regions.forEach" in zoom, "the fit must use the union of all lit sectors"
     assert "RagaWheel._clampScale(" in zoom
     assert "RagaWheel._state" in zoom
     assert "RagaWheel._applyTransform()" in zoom

@@ -398,12 +398,14 @@ whole app** (`switchView`, `_updateViewportToolbar`, `vpFit`, `vpRelayout`,
   handlers for `riga`, `madhyama` and `dani` (`_closeWheelDetailPanel`,
   `_lightUpMelas`, `applyBaniFilter`, `Radio.onWheelFacet`,
   `_litMelaId = null`) and then calls `_zoomWheelToFacet(kind, val, melaNum)` to
-  animate pan/zoom onto the highlighted sector: `_facetZoomRegion` frames the
-  selected hemisphere for madhyama, the clicked mela's 30° cakra wedge for
-  riga, and the mela's own 5° spoke for dani (radial extent to `rMela * 1.04`);
-  `_sectorBounds` samples the annular sector's bounding box, the fit is clamped
-  by `_clampScale()`, centred in the SVG viewport, honours reduced motion, and
-  reuses the shared `_animRafId` slot. `RagaWheel._geometry` carries
+  animate pan/zoom onto the highlighted selection: `_facetZoomRegion` returns
+  every lit sector — the selected hemisphere for madhyama, both 30° cakra
+  wedges (one per hemisphere) for riga, and all twelve 5° spokes (one per cakra
+  wedge) for dani (radial extent to `rMela * 1.04`); `_sectorBounds` samples
+  each annular sector's bounding box and the union is fitted, so paired facets
+  frame both halves of the wheel. The fit is clamped by `_clampScale()`,
+  centred in the SVG viewport, honours reduced motion, and reuses the shared
+  `_animRafId` slot. `RagaWheel._geometry` carries
   `rMadhyama` / `rCakra` / `rRiga` alongside `rMela` / `rDani` / `rHub`.
   Achala S/P are disabled because they have no ring facet. Each `.wdp-swara-part` carries the
   wheel's solid swara fill at the ring's own band opacity (ri-ga 0.62, da-ni
@@ -467,7 +469,15 @@ whole app** (`switchView`, `_updateViewportToolbar`, `vpFit`, `vpRelayout`,
   `THEME.bgDeep` casing under the marching `.radio-flow-dash` boundary around
   the station's mela runs from `Radio.melaRuns(Radio.facetMelas())`, tightened to
   just outside `R_MELA`; the Whole wheel station animates both rims of the mela
-  ring; radio off clears it; frozen under reduced motion). All three are rebuilt
+  ring; radio off clears it; frozen under reduced motion). A fourth layer,
+  `window.renderRadioWheelBoxFlow()` (`#wheel-radio-flow`, an SVG overlay inside
+  `#cy-wrap`, z 69 above the WDP chain and below the sruti modal), extends the
+  same marching casing + dash wire onto the live selection chain that actually
+  feeds the filter (`Radio.wheelBoxScope`): the whole `#wheel-detail-panel` for a
+  mela facet, the selected `.wdp-chip.wdp-raga.wdp-selected` raga chip plus
+  `#wheel-comp-panel` for a raga facet, and the active `.wdp-comp-row.wdp-active`
+  row plus `#wheel-rec-panel` for a composition facet; recomputed on every
+  open/close/select hook, scroll, pan/zoom frame and resize. All four are rebuilt
   by every `drawRagaWheel` and on `Radio._changed`; `RagaWheel._geometry` carries
   `rHub` / `rDani` for them.
 - **View switching:** `switchView('graph'|'raga')`, `showRagaWheel(skipDraw)`,

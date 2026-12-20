@@ -217,6 +217,7 @@ window.addEventListener('resize', () => {
     const wheelEl = document.getElementById('raga-wheel');
     if (wheelEl && wheelEl.style.display !== 'none') RagaWheel._applyTransform();
   }
+  if (typeof window.renderRadioWheelBoxFlow === 'function') window.renderRadioWheelBoxFlow();
 }, { passive: true });
 
 function svgEl(tag, attrs) {
@@ -657,6 +658,7 @@ function _closeWheelRecPanel() {
     panel.style.transform       = '';
     panel.style.transformOrigin = '';
   }
+  _refreshRadioWheelBoxFlow();
 }
 window._closeWheelRecPanel = _closeWheelRecPanel;
 
@@ -672,6 +674,7 @@ function _closeWheelCompPanel() {
     panel.style.transform       = '';
     panel.style.transformOrigin = '';
   }
+  _refreshRadioWheelBoxFlow();
 }
 window._closeWheelCompPanel = _closeWheelCompPanel;
 
@@ -688,6 +691,7 @@ function _closeWheelDetailPanel() {
     panel.style.transformOrigin = '';
   }
   _closeWheelCompPanel();
+  _refreshRadioWheelBoxFlow();
 }
 window._closeWheelDetailPanel = _closeWheelDetailPanel;
 
@@ -755,6 +759,7 @@ function _positionWdpAtMela(melaNum) {
   panel.style.transform       = 'scale(' + _wdpVisualScale() + ')';
   panel.style.transformOrigin = ORIGINS[corner];
   _positionCompPanel();
+  _refreshRadioWheelBoxFlow();
 }
 
 // ADR-192: place the composition child immediately beside the raga chip that
@@ -810,6 +815,7 @@ function _positionCompPanel() {
   comp.style.transform       = 'scale(' + s.scale + ')';
   comp.style.transformOrigin = '0 0';
   _positionRecPanel();
+  _refreshRadioWheelBoxFlow();
 }
 window._positionCompPanel = _positionCompPanel;
 
@@ -861,6 +867,7 @@ function _positionRecPanel() {
   rec.style.top             = top + 'px';
   rec.style.transform       = 'scale(' + s.scale + ')';
   rec.style.transformOrigin = '0 0';
+  _refreshRadioWheelBoxFlow();
 }
 window._positionRecPanel = _positionRecPanel;
 
@@ -1181,29 +1188,36 @@ function _melaArohana(melaNum) {
 }
 
 // ── Facet zoom ───────────────────────────────────────────────────────────────
-// Geometry of the sector the wheel highlights for a facet, expressed in wheel
-// local (untransformed SVG) coordinates. The selection is anchored on the
-// melakarta whose arohana strip was clicked: a madhyama facet frames the whole
-// selected hemisphere (all 36 melas), a ri-ga facet frames that mela's 30°
-// cakra wedge (the 6 matching melas in this hemisphere), and a da-ni facet
-// frames that mela's own 5° spoke (its da-ni cell plus the rings it lights).
+// Geometry of every sector the wheel highlights for a facet, expressed in
+// wheel local (untransformed SVG) coordinates. The zoom frames ALL instances
+// of the selected facet across both hemispheres, not just the clicked mela's
+// local slice:
+//   madhyama → the selected 36-mela hemisphere (one half only)
+//   riga     → both 30° cakra wedges for the pair (one per hemisphere)
+//   dani     → all twelve 5° spokes (one mela per cakra wedge, full circle)
 function _facetZoomRegion(kind, val, melaNum) {
   const g = RagaWheel._geometry;
   const r2 = (g.rMela || 0) * 1.04;   // include the mela-slot rim
   if (kind === 'madhyama') {
     const startDeg = parseInt(val, 10) === 2 ? 180 : 0;
-    return { startDeg: startDeg, endDeg: startDeg + 180, r1: 0, r2: r2 };
+    return [{ startDeg: startDeg, endDeg: startDeg + 180, r1: 0, r2: r2 }];
   }
   if (!melaNum) return null;
   if (kind === 'riga') {
     const t = _melaToTuple(melaNum);
     if (!t) return null;
-    const startDeg = (t.cakra - 1) * 30;
-    return { startDeg: startDeg, endDeg: startDeg + 30, r1: 0, r2: r2 };
+    const other = t.cakra <= 6 ? t.cakra + 6 : t.cakra - 6;
+    return [t.cakra, other].map(c => {
+      const startDeg = (c - 1) * 30;
+      return { startDeg: startDeg, endDeg: startDeg + 30, r1: 0, r2: r2 };
+    });
   }
   if (kind === 'dani') {
-    const startDeg = (melaNum - 1) * 5;
-    return { startDeg: startDeg, endDeg: startDeg + 5, r1: 0, r2: r2 };
+    const melas = window.melasForFacet('dani', val);
+    return melas.map(M => {
+      const startDeg = (M - 1) * 5;
+      return { startDeg: startDeg, endDeg: startDeg + 5, r1: 0, r2: r2 };
+    });
   }
   return null;
 }
@@ -1236,10 +1250,20 @@ function _zoomWheelToFacet(kind, val, melaNum) {
   const g = RagaWheel._geometry;
   const svg = document.getElementById('raga-wheel');
   if (!svg || !g.cx || !g.cy || !g.rMela) return;
-  const region = _facetZoomRegion(kind, val, melaNum);
-  if (!region) return;
-  const b = _sectorBounds(g.cx, g.cy, region.r1, region.r2,
-    region.startDeg, region.endDeg);
+  const regions = _facetZoomRegion(kind, val, melaNum);
+  if (!regions || !regions.length) return;
+  let b = null;
+  regions.forEach(region => {
+    const rb = _sectorBounds(g.cx, g.cy, region.r1, region.r2,
+      region.startDeg, region.endDeg);
+    if (!b) { b = rb; return; }
+    b.minX = Math.min(b.minX, rb.minX); b.maxX = Math.max(b.maxX, rb.maxX);
+    b.minY = Math.min(b.minY, rb.minY); b.maxY = Math.max(b.maxY, rb.maxY);
+  });
+  b.cx = (b.minX + b.maxX) / 2;
+  b.cy = (b.minY + b.maxY) / 2;
+  b.width = b.maxX - b.minX;
+  b.height = b.maxY - b.minY;
   const W = svg.clientWidth  || svg.parentElement.clientWidth  || 800;
   const H = svg.clientHeight || svg.parentElement.clientHeight || 600;
   const pad = 0.82;   // keep a margin of neighbours visible around the sector
@@ -1434,6 +1458,7 @@ function _openWheelDetailPanel(raga) {
   // rendered WDP (mobile browsers fire a delayed isTrusted click at the
   // original touch coordinates after pointerup, which now points at the WDP).
   window._wdpOpenTime = Date.now();
+  _refreshRadioWheelBoxFlow();
 }
 
 // ADR-192: the child composition panel — opened by clicking any raga chip in the
@@ -3244,6 +3269,7 @@ window.drawRagaWheel = function() {
   window.renderRadioDial();
   window.updateRadioNeedle(true);
   window.renderRadioWheelFlow();
+  window.renderRadioWheelBoxFlow();
   if (window.Radio) Radio.relightWheel();
   vp.appendChild(_labelLayer);
 };
@@ -3336,6 +3362,92 @@ window.renderRadioWheelFlow = function() {
       'stroke-linecap': 'round', class: 'radio-flow-dash', 'pointer-events': 'none'
     })));
   });
+};
+
+// Selection boundary around the WDP chain (ADR-206 D14): the ring flow traces
+// the mela runs; this extends the same marching wire onto the live selection
+// that actually feeds the filter — the mela card, or the selected raga chip +
+// composition card, or the active composition row + recordings card. Rebuilt
+// from the live HTML rects on every chain change, scroll and pan/zoom frame.
+// Radio off / graph view / no mela-ragacomp facet clears the layer.
+function _refreshRadioWheelBoxFlow() {
+  if (typeof window.renderRadioWheelBoxFlow === 'function') window.renderRadioWheelBoxFlow();
+}
+window.renderRadioWheelBoxFlow = function() {
+  const svg = document.getElementById('wheel-radio-flow');
+  if (!svg) return;
+  const wheelView = typeof currentView !== 'undefined' && currentView === 'raga';
+  if (!window.Radio || !Radio.on || !wheelView) {
+    svg.replaceChildren();
+    svg.style.display = 'none';
+    return;
+  }
+  const detail = document.getElementById('wheel-detail-panel');
+  const comp   = document.getElementById('wheel-comp-panel');
+  const rec    = document.getElementById('wheel-rec-panel');
+  const activeRow = (comp && comp.classList.contains('wdp-open'))
+    ? comp.querySelector('.wdp-comp-row.wdp-active') : null;
+  const chip = detail ? detail.querySelector('.wdp-chip.wdp-raga.wdp-selected') : null;
+  const keys = Radio.wheelBoxScope ? Radio.wheelBoxScope({
+    detailOpen: !!(detail && detail.classList.contains('wdp-open')),
+    compOpen: !!(comp && comp.classList.contains('wdp-open')),
+    recOpen: !!(rec && rec.classList.contains('wdp-open')),
+    chipSelected: !!chip,
+    activeRow: !!activeRow
+  }) : [];
+  if (!keys.length) {
+    svg.replaceChildren();
+    svg.style.display = 'none';
+    return;
+  }
+  const els = {
+    'detail-panel': detail,
+    'comp-panel': comp,
+    'rec-panel': rec,
+    'raga-chip': chip,
+    'comp-row': activeRow
+  };
+  svg.style.display = '';
+  const or = svg.getBoundingClientRect();
+  svg.replaceChildren();
+  let drawn = 0;
+  keys.forEach(key => {
+    const el = els[key];
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    if (r.width <= 0 || r.height <= 0) return;
+    const isPanel = key.indexOf('panel') >= 0;
+    // Chips/rows scroll inside a .wdp-body; clip their rect to the visible
+    // scroller so the wire never floats outside the card when they scroll away.
+    let left = r.left, top = r.top, right = r.right, bottom = r.bottom;
+    if (!isPanel) {
+      const scroller = el.closest('.wdp-body');
+      if (scroller) {
+        const sr = scroller.getBoundingClientRect();
+        left = Math.max(left, sr.left); top = Math.max(top, sr.top);
+        right = Math.min(right, sr.right); bottom = Math.min(bottom, sr.bottom);
+        if (right - left <= 4 || bottom - top <= 4) return;
+      }
+    }
+    const pad = isPanel ? 4 : 3;
+    const rad = isPanel ? 12 : 7;
+    const attrs = {
+      x: (left - or.left - pad).toFixed(2),
+      y: (top - or.top - pad).toFixed(2),
+      width: (right - left + pad * 2).toFixed(2),
+      height: (bottom - top + pad * 2).toFixed(2),
+      rx: rad, ry: rad, fill: 'none', 'pointer-events': 'none'
+    };
+    svg.appendChild(svgEl('rect', Object.assign({}, attrs, {
+      stroke: THEME.bgDeep, 'stroke-width': 4.2, opacity: 0.95
+    })));
+    svg.appendChild(svgEl('rect', Object.assign({}, attrs, {
+      stroke: THEME.accentSelect, 'stroke-width': 1.8, opacity: 0.95,
+      'stroke-linecap': 'round', class: 'radio-flow-dash'
+    })));
+    drawn++;
+  });
+  svg.style.display = drawn ? '' : 'none';
 };
 
 // Needle: points at the mela of the current queue item, radio on or off — it
