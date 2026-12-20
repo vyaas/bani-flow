@@ -6,9 +6,9 @@ Pins three layout contracts that a previous revision got wrong:
 
 1. The bar stretches gas-like between the floating view selector and help
    button (`left`/`right` anchors) — it is not a centred fixed-width pill.
-2. On desktop the bar is clamped to the canvas column whenever a sidebar is
-   open, so the bar (and the docked player that inherits its width) never
-   occlude the bani-flow or musician panel.
+2. On desktop the bar is the centre cell of the ADR-217 footer, so the bar
+   (and the docked player that inherits its width) never occlude the
+   bani-flow or musician panel.
 3. The current track's chips occupy a flexible rail between fixed controls;
    the rail scrolls horizontally on desktop and becomes a second row on mobile.
 
@@ -58,20 +58,18 @@ def test_bar_stretches_between_chrome_anchors():
     assert "width: auto" in block
 
 
-def test_bar_is_clamped_to_open_sidebars_on_desktop():
+def test_bar_is_the_footer_centre_cell_on_desktop():
+    """ADR-217: on desktop the bar is the centre cell of #app-footer, whose
+    grid shares #main's column track list, so the bar (and the docked player
+    that inherits its width) spans exactly the view frame and never occludes
+    the bani-flow or musician panel."""
     css = _base()
-    left = re.search(
-        r"body:has\(#left-sidebar\.drawer-open\)\s*#playlist-bar\s*\{[^}]*\}",
-        css,
-    )
-    right = re.search(
-        r"body:has\(#right-sidebar\.drawer-open\)\s*#playlist-bar\s*\{[^}]*\}",
-        css,
-    )
-    assert left, "missing desktop clamp against the open left panel"
-    assert right, "missing desktop clamp against the open right panel"
-    assert "--left-panel-width" in left.group(0)
-    assert "--right-panel-width" in right.group(0)
+    footer = _rule(css, "\n    #app-footer")
+    assert "grid-template-columns: var(--shell-columns)" in footer
+    assert 'grid-template-areas: "radio player patch"' in footer
+    bar = _rule(css, "#app-footer #playlist-bar")
+    assert "grid-area: player" in bar
+    assert "position: relative" in bar
 
 
 def test_now_playing_rail_is_a_persistent_separate_row():

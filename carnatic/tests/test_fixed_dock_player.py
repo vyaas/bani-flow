@@ -120,7 +120,7 @@ def test_play_bar_uses_full_row_with_chevron_rightmost():
     css = BASE.read_text(encoding="utf-8")
     assert re.search(r"#playlist-bar #pb-copy\s*\{[^}]*margin-left:\s*auto", css)
     start = css.index('id="playlist-bar"')
-    end = css.index('id="graph-absent-toast"', start)
+    end = css.index('id="bundle-download-btn"', start)   # ADR-217: next footer cell
     ids = re.findall(r'id="(pb-[^"]+)"', css[start:end])
     assert ids, "missing Playlist Bar markup"
     controls = [i for i in ids if i not in ("pb-now-playing",)]

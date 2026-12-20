@@ -104,9 +104,11 @@ When a change touches a view, load that view's skill too (`$bani-wheel`,
 - Copy is sentence case with stable verbs: "Radio", "Tune in", "Queue all N",
   "Keep tuned", "Nothing recorded here yet", "Added 100 from …", "Undo",
   "Shuffle", "Re-tune". The same action keeps the same name everywhere.
-- The strip is a child of `#canvas-wrap` (ADR-176 non-overlap holds by
-  construction — don't make it fixed/overlay), publishes `--radio-strip-h`, and
-  lifts `#bundle-download-btn` / `#mp-copy-toast` via `body.radio-on`.
+- The strip is a child of the in-flow `#app-footer` (ADR-217; `display:
+  contents` on desktop — pill in the footer's `radio` cell, `.radio-body` a
+  full-width row above it), so ADR-176 non-overlap holds by construction —
+  don't make it fixed/overlay. Desktop toasts clear `--app-footer-h`; mobile
+  still uses `--radio-strip-h` / `--radio-sheet-h`.
 - **Both chrome paths.** Desktop strip *and* mobile (≤768px) `#tab-radio` +
   `#radio-sheet` (z 215, between scrim 199 and drawers 220; same `.radio-body`,
   re-mounted by `mountBody`). The sheet handle **minimizes radio** — it folds

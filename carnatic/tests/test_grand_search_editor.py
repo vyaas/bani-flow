@@ -54,17 +54,19 @@ def test_search_bar_and_editor_bar_are_stacked():
     assert "left:" in bar and "right:" in bar and "width: auto" in bar
 
 
-def test_both_bands_clamp_to_open_sidebars():
+def test_both_bands_are_desktop_shell_cells():
+    """ADR-217 (supersedes the ADR-184 drawer clamps on desktop): the search
+    is the centre cell of #app-header and the editor bar the centre cell of
+    #app-footer. Both grids reuse #main's column track list, so each band is
+    exactly as wide as the view frame without any sidebar clamp rule."""
     css = _base()
     for band in ("#search-bar", "#playlist-bar"):
-        assert re.search(
-            r"body:has\(#left-sidebar\.drawer-open\)\s*" + re.escape(band) + r"\s*\{[^}]*--left-panel-width",
+        assert not re.search(
+            r"body:has\(#(left|right)-sidebar\.drawer-open\)\s*" + re.escape(band) + r"\s*\{",
             css,
-        ), f"{band} must clamp to the open left panel"
-        assert re.search(
-            r"body:has\(#right-sidebar\.drawer-open\)\s*" + re.escape(band) + r"\s*\{[^}]*--right-panel-width",
-            css,
-        ), f"{band} must clamp to the open right panel"
+        ), f"{band}: the desktop drawer clamp is retired (ADR-217)"
+    assert re.search(r"#app-header #search-bar\s*\{[^}]*grid-area: search", css)
+    assert re.search(r"#app-footer #playlist-bar\s*\{[^}]*grid-area: player", css)
 
 
 def test_mobile_search_bar_is_the_chrome_line():

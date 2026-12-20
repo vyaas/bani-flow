@@ -675,10 +675,21 @@ function _playlistInfoRect() {
            width: r.width, height: r.height };
 }
 
-// ADR-209: the play bar (#playlist-bar) persists at the top and the info rail
-// (#pb-now-playing) persists as its own row beneath it. While a content video
-// is shown the video slots between them; minimizing hides ONLY the video, so
-// the two bars stay put and every control keeps its position.
+// ADR-217: the desktop app shell (in-flow #app-header / #app-footer rows). The
+// Playlist Bar is the footer's centre cell, its now-playing rail is inline, and
+// the docked video sits ABOVE the bar. Below 769px the ADR-209 mobile stack
+// applies. A function declaration (hoisted) so load-time callers such as
+// _installPlacementGuards can use it before `_isMobilePlayer` is initialised.
+function _desktopShell() {
+  return !window.matchMedia('(max-width: 768px)').matches;
+}
+
+// ADR-209 (mobile): the play bar (#playlist-bar) persists at the top and the
+// info rail (#pb-now-playing) persists as its own row beneath it. While a
+// content video is shown the video slots between them; minimizing hides ONLY
+// the video, so the two bars stay put and every control keeps its position.
+// ADR-217 (desktop): the info rail is inline in the footer bar, so only the
+// video is placed (above the bar).
 let _stackBusy = false;
 function _syncPlaylistStack() {
   if (_stackBusy) return;
@@ -705,6 +716,10 @@ function _syncPlaylistStack() {
     }
     const ui = _playlistUiRect();
     const gap = _isMobilePlayer() ? 0 : 8;
+    const clearInfo = () => {
+      if (!info) return;
+      ['top', 'left', 'width', 'right'].forEach(p => info.style.removeProperty(p));
+    };
     const placeInfo = top => {
       if (!info || !ui) return;
       info.style.top = Math.round(top) + 'px';
@@ -724,14 +739,10 @@ function _syncPlaylistStack() {
         placeInfo(ui ? ui.bottom + gap : 0);
       }
     } else {
+      // ADR-217: desktop — the rail rides inline in the footer bar.
+      clearInfo();
       const inst = _currentPlayerInst();
-      if (hasVideo && inst && inst.el) {
-        _dockPlayer(inst.el);
-        const pr = inst.el.getBoundingClientRect();
-        placeInfo(pr.bottom + gap);
-      } else {
-        placeInfo(ui ? ui.bottom + gap : 0);
-      }
+      if (hasVideo && inst && inst.el) _dockPlayer(inst.el);
     }
     _syncViewTopInset();
     if (typeof window.refitViewWindow === 'function') window.refitViewWindow();
@@ -746,6 +757,7 @@ function _syncPlaylistStack() {
 // re-fit is requested through window.refitViewWindow (mobile.js), which
 // re-centres cy / the raga wheel after the new inset lands.
 function _syncViewTopInset() {
+  if (_desktopShell()) { _syncDesktopShellInsets(); return; }
   const ui = _playlistUiRect();
   const info = _playlistInfoRect();
   const main = document.getElementById('main');
@@ -757,6 +769,33 @@ function _syncViewTopInset() {
     bottom = Math.max(0, Math.round(rect.bottom - main.getBoundingClientRect().top));
   }
   root.style.setProperty('--playlist-ui-bottom', bottom + 'px');
+}
+
+// ADR-217 (desktop): the header is in flow, so the view's top wall is fixed and
+// --playlist-ui-bottom is a mobile-only variable. Publish instead:
+//   --view-bottom-inset  the docked video's footprint above the footer bar
+//                        (#canvas-wrap's margin-bottom; 0 when hidden / idle)
+//   --app-footer-h       the footer's live height (radio row included), for
+//                        toasts and notices that must clear it.
+function _syncDesktopShellInsets() {
+  const root = document.documentElement;
+  root.style.setProperty('--playlist-ui-bottom', '0px');
+  const footer = document.getElementById('app-footer');
+  if (footer) root.style.setProperty('--app-footer-h', Math.round(footer.offsetHeight) + 'px');
+  let inset = 0;
+  const main = document.getElementById('main');
+  // The first call (_installPlacementGuards) runs before the
+  // MediaQueue const is initialised further down this file.
+  let queued = false;
+  try { queued = !!(MediaQueue.active && MediaQueue.items.length > 0); } catch (e) { queued = false; }
+  const inst = queued ? _currentPlayerInst() : null;
+  if (main && inst && inst.el && inst.el.style.display !== 'none') {
+    const r = inst.el.getBoundingClientRect();
+    if (r.height >= 2) {
+      inset = Math.max(0, Math.round(main.getBoundingClientRect().bottom - r.top + 8));
+    }
+  }
+  root.style.setProperty('--view-bottom-inset', inset + 'px');
 }
 
 // ADR-195: _clampPlaylistEditorHeight() is retired — the editor is a modal
@@ -928,9 +967,11 @@ function _dockPlayer(el) {
   const pw = el.offsetWidth  || 480;
   const ph = el.offsetHeight || 300;
   const gap = _isMobilePlayer() ? 0 : 8;
-  // Preferred target: centred directly under the persistent Playlist Bar.
+  // Preferred target: centred on the persistent Playlist Bar — directly under
+  // it on mobile; on desktop (ADR-217) at the foot of the centre column,
+  // directly above the footer bar.
   const left = ui.left + (ui.width - pw) / 2;
-  const top  = ui.bottom + gap;
+  const top  = _desktopShell() ? pr.bottom - ph : ui.bottom + gap;
   const bounds = _columnBounds(pr, ui) || pr;
   // The info rail is placed below the video in the split stack, so it must
   // not push the player out of its slot under the bar.
@@ -1026,8 +1067,13 @@ function _installPlacementGuards() {
     });
   });
   if (typeof ResizeObserver !== 'undefined') {
+    const ro = new ResizeObserver(_scheduleReposition);
     const bar = document.getElementById('playlist-bar');
-    if (bar) new ResizeObserver(_scheduleReposition).observe(bar);
+    if (bar) ro.observe(bar);
+    // ADR-217: the footer grows a row while radio is on, shrinking #main —
+    // the docked video must re-seat at the new foot of the centre column.
+    const footer = document.getElementById('app-footer');
+    if (footer) ro.observe(footer);
   }
   // ADR-176: the bar has no editor yet (created in _initPlaylistBar), but set
   // the initial top wall now so the first paint is already inset.

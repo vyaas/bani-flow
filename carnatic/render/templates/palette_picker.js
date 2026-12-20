@@ -1,7 +1,6 @@
-// ── ADR-216: PalettePicker — one component, three entry points ──────────────
+// ── ADR-216: PalettePicker — one component, two entry points ────────────────
 // A · desktop dial + popover (hover/↑↓ preview, click/Enter commits, Esc/outside reverts)
-// B · mobile bottom sheet opened from the ⓘ sheet's Palette row (tap applies)
-// C · Appearance strip inside the help dialog
+// B · mobile bottom sheet opened from the same dial (tap applies)
 (function () {
   'use strict';
 
@@ -16,7 +15,6 @@
   var dialBtn = null;
   var sheetEl = document.getElementById('palette-sheet');
   var sheetScrim = document.getElementById('palette-sheet-scrim');
-  var appearanceEl = document.getElementById('palette-appearance');
 
   function isMobileView() {
     return window.matchMedia('(max-width: 768px)').matches;
@@ -239,50 +237,6 @@
     closePopover(true);
   });
 
-  // ── C · Appearance strip in the help dialog ───────────────────────────────
-  function renderStrip() {
-    if (!appearanceEl) return;
-    appearanceEl.innerHTML = '';
-    var title = document.createElement('div');
-    title.className = 'palette-help-title';
-    title.textContent = 'Appearance';
-    appearanceEl.appendChild(title);
-
-    var desc = document.createElement('div');
-    desc.className = 'palette-help-desc';
-    desc.textContent = 'Palette, saved on this device. Colours keep their meaning in every palette: amber = composition, teal = raga, each era keeps its hue.';
-    appearanceEl.appendChild(desc);
-
-    var strip = document.createElement('div');
-    strip.className = 'palette-strip';
-    grouped().forEach(function (g) {
-      g.items.forEach(function (pal) {
-        var b = document.createElement('button');
-        b.type = 'button';
-        b.dataset.paletteId = pal.id;
-        b.setAttribute('aria-pressed', String(pal.id === committedId));
-        b.title = pal.name;
-        b.appendChild(makeSwatch(pal));
-        var nm = document.createElement('span');
-        nm.textContent = pal.name;
-        b.appendChild(nm);
-        b.addEventListener('click', function () { commit(pal.id); });
-        strip.appendChild(b);
-      });
-    });
-    appearanceEl.appendChild(strip);
-  }
-
-  function updateStripState() {
-    if (!appearanceEl) return;
-    Array.prototype.forEach.call(
-      appearanceEl.querySelectorAll('.palette-strip button'),
-      function (b) {
-        b.setAttribute('aria-pressed', String(b.dataset.paletteId === committedId));
-      }
-    );
-  }
-
   // ── B · Mobile bottom sheet ───────────────────────────────────────────────
   function renderSheet() {
     if (!sheetEl) return;
@@ -407,20 +361,18 @@
 
   function refreshAll() {
     updatePopoverSelection();
-    updateStripState();
     if (sheetEl && !sheetEl.hidden) updateSheetState();
   }
 
   // ── Wiring ────────────────────────────────────────────────────────────────
   buildDial();
   buildPopover();
-  renderStrip();
   if (sheetScrim) sheetScrim.addEventListener('click', closeSheet);
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && sheetEl && !sheetEl.hidden) closeSheet();
   });
 
-  // External palette changes (help strip, sheet, other caller) keep state in sync.
+  // External palette changes keep state in sync.
   if (typeof window.addEventListener === 'function') {
     window.addEventListener('bani:palette', function (e) {
       var id = e && e.detail && e.detail.id;

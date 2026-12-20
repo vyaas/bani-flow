@@ -3626,16 +3626,9 @@
        override this with their own cursor. */
     cursor: pointer;
   }
-  /* The sidebars are wider than the floating view selector / help button, so the
-     bar must clear them: when a panel is open it starts at the panel's inner
-     edge, never over it. Desktop only — on mobile the drawers start BELOW the
-     full-width bar (top: var(--chrome-top)), so the bar never occludes them (ADR-175). */
-  @media (min-width: 769px) {
-    body:has(#left-sidebar.drawer-open)  #playlist-bar { left:  max(220px, var(--left-panel-width, 280px)); }
-    body:has(#right-sidebar.drawer-open) #playlist-bar { right: max(56px,  var(--right-panel-width, 280px)); }
-    body:has(#left-sidebar.drawer-open)  #search-bar  { left:  max(220px, var(--left-panel-width, 280px)); }
-    body:has(#right-sidebar.drawer-open) #search-bar  { right: max(56px,  var(--right-panel-width, 280px)); }
-  }
+  /* ADR-217: on desktop the search and the bar are cells of the in-flow
+     #app-header / #app-footer grids (aligned to the bays), so the old
+     drawer-clamp rules are retired; see the desktop app-shell block. */
   /* ADR-185: the Playlist Bar is ephemeral chrome — with an empty queue it is
      gone entirely, not a faded "Playlist empty" hint. It appears only once the
      queue has at least one item; the view's top wall (--playlist-ui-bottom)
@@ -5177,6 +5170,151 @@
     .pc-notice { display: flex; }
   }
 
+  /* ── ADR-217: desktop app shell — one header row, one footer row ──────────
+     #app-header and #app-footer are in-flow rows of <body>'s flex column, with
+     the same three-cell template as #main, so the view selector / search /
+     history cluster and the radio / Playlist Bar / patch button sit over and
+     under their bays. #main fills the remainder: both sidebars and the view
+     frame share the header's bottom edge and the footer's top edge. Below
+     769px both wrappers are display:contents and their children keep their
+     fixed mobile placement (ADR-200 / ADR-207 / ADR-209). */
+  #app-header, #app-footer { display: contents; }
+  @media (min-width: 769px) {
+    :root {
+      --shell-row-h: calc(var(--search-height, 32px) + 16px);
+      /* One track list for all three grids, so header, bays and footer cells
+         share every column edge (the centre keeps ADR-203's 200px floor). */
+      --shell-columns: var(--left-panel-width, 280px) minmax(200px, 1fr) var(--right-panel-width, 280px);
+      --shell-inset: 14px;
+    }
+    #main { min-height: 0; grid-template-columns: var(--shell-columns); }
+
+    /* D1 — header */
+    #app-header {
+      display: grid;
+      grid-template-columns: var(--shell-columns);
+      grid-template-areas: "views search tools";
+      grid-template-rows: var(--shell-row-h);
+      align-items: center;
+      flex-shrink: 0;
+      position: relative; z-index: 751;   /* search dropdown + palette popover clear players (≤700) */
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+    }
+    #app-header #view-selector-float,
+    #app-header #app-title-float,
+    #app-header #search-bar {
+      position: relative; top: auto; left: auto; right: auto; z-index: auto;
+    }
+    #app-header #view-selector-float { grid-area: views; padding-left: var(--shell-inset); }
+    #app-header #search-bar {
+      grid-area: search;
+      height: var(--search-height, 32px);
+      box-shadow: none;
+    }
+    #app-header #app-title-float {
+      grid-area: tools; justify-self: end; padding-right: var(--shell-inset);
+    }
+    /* Every header control is one --search-height tall. */
+    #app-header #view-selector-float .view-selector { border: 0; }
+    #app-header .view-btn {
+      height: var(--search-height, 32px);
+      display: inline-flex; align-items: center;
+      text-shadow: none;
+    }
+    #app-header .palette-btn {
+      width: var(--search-height, 32px); height: var(--search-height, 32px);
+    }
+    /* The popover is a body-level fixed layer: drop it below the header row and
+       above the docked players (≤700). */
+    .palette-pop { top: calc(var(--shell-row-h) + 4px); z-index: 760; }
+
+    /* D4 — the three bays share the header and footer walls. */
+    #left-sidebar,
+    #right-sidebar { margin-top: 0; }
+    #canvas-wrap {
+      margin-top: 0;
+      /* D3 — the docked video sits above the footer; the view's bottom wall
+         rises by its height (published by media_player.js). */
+      margin-bottom: var(--view-bottom-inset, 0px);
+    }
+
+    /* D2 — footer */
+    #app-footer {
+      display: grid;
+      grid-template-columns: var(--shell-columns);
+      grid-template-areas: "radio player patch";
+      grid-template-rows: var(--shell-row-h);
+      align-items: center;
+      flex-shrink: 0;
+      position: relative; z-index: 750;   /* ADR-175: the bar's old z — above players, below modals */
+      background: var(--bg-panel);
+      border-top: 1px solid var(--border);
+    }
+    /* Radio on: the station body is a full-width row above the footer row,
+       and the footer's hairline carries the strip's former accent frame. */
+    body.radio-on #app-footer {
+      grid-template-rows: auto var(--shell-row-h);
+      grid-template-areas: "rbody rbody rbody" "radio player patch";
+      border-top-color: var(--accent);
+    }
+    #app-footer #radio-strip { display: contents; }
+    #app-footer #radio-toggle {
+      grid-area: radio; justify-self: start;
+      margin-left: var(--shell-inset);
+      height: var(--search-height, 32px);
+      padding-top: 0; padding-bottom: 0;
+    }
+    #app-footer .radio-body {
+      grid-area: rbody;
+      padding: 6px var(--shell-inset);
+      border-bottom: 1px solid var(--border);
+    }
+    #app-footer .radio-reach-menu { left: var(--shell-inset); }
+
+    /* The Playlist Bar is the centre cell — exactly the view frame's width,
+       so the docked video above it width-matches the frame. */
+    #app-footer #playlist-bar {
+      grid-area: player;
+      position: relative; top: auto; left: auto; right: auto; z-index: auto;
+      height: var(--search-height, 32px);
+      background: transparent;
+      border-color: var(--border);
+      box-shadow: none;
+    }
+    /* D2 — the now-playing rail is inline again: the bar's single flexible
+       child between transport and operators (ADR-209's info row is mobile-only). */
+    #app-footer #playlist-bar #pb-now-playing {
+      position: static;
+      flex: 1 1 auto; min-width: 0;
+      align-self: stretch; align-items: center;
+      padding: 0 4px;
+      background: none; border: none; border-radius: 0; box-shadow: none;
+      overflow-y: hidden;
+    }
+
+    #app-footer #bundle-download-btn {
+      grid-area: patch; justify-self: end;
+      position: static; transform: none;
+      margin-right: var(--shell-inset);
+      min-height: 0; height: var(--search-height, 32px);
+      padding-top: 0; padding-bottom: 0;
+      text-shadow: none;
+    }
+    #app-footer #bundle-download-btn.bundle-pulse { animation: bundle-pulse-cell 0.32s ease-out; }
+
+    /* Transient notices clear the footer (its height is published by
+       media_player.js as --app-footer-h, radio row included). */
+    #mp-copy-toast,
+    body.radio-on #mp-copy-toast { bottom: calc(var(--app-footer-h, var(--shell-row-h)) + 12px); }
+    .pc-notice { bottom: calc(var(--app-footer-h, var(--shell-row-h)) + 12px); }
+  }
+  @keyframes bundle-pulse-cell {
+    0%   { opacity: 0.4; transform: scale(0.97); }
+    55%  { opacity: 1;   transform: scale(1.05); }
+    100% { opacity: 0.95; transform: scale(1); }
+  }
+
   /* ── Panel pin button (desktop only) ───────────────────────────────────── */
   .panel-pin-btn {
     opacity: 0.35;
@@ -6693,24 +6831,6 @@
     background: transparent; border: 0; padding: 0; cursor: pointer;
     color: var(--accent-link); font: inherit; text-decoration: underline;
   }
-  #palette-appearance {
-    border-top: 1px solid var(--border); margin-top: 12px; padding-top: 10px;
-  }
-  .palette-help-title {
-    font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.08em;
-    color: var(--fg-muted); font-weight: 600; margin-bottom: 5px;
-  }
-  .palette-help-desc { font-size: 0.72rem; color: var(--fg-sub); line-height: 1.45; }
-  .palette-strip { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-  .palette-strip button {
-    border: 1px solid var(--border); background: transparent; border-radius: 6px;
-    padding: 4px 6px; cursor: pointer; display: flex; gap: 5px; align-items: center;
-    color: var(--fg); font: inherit; font-size: 0.66rem;
-  }
-  .palette-strip button[aria-pressed="true"] {
-    border-color: var(--accent-select);
-    box-shadow: inset 0 0 0 1px var(--accent-select);
-  }
   .palette-sheet-scrim {
     position: fixed; inset: 0; z-index: 239; background: rgba(0, 0, 0, 0.5);
   }
@@ -6801,6 +6921,10 @@
   <!-- INJECT_INSTRUMENT_SPRITE -->
 </svg>
 
+<!-- ADR-217 D1: desktop header row — view selector · grand search · history /
+     palette / help, aligned to the three bays. display:contents on mobile, so
+     the children keep their ADR-129/ADR-200 fixed placement there. -->
+<header id="app-header">
 <!-- ADR-129 D1: Floating help button (top-right) — no backing bar -->
 <!-- ADR-201: the single unified panel history pair lives to the left of help. -->
 <div id="app-title-float">
@@ -6840,27 +6964,7 @@
   <button type="button" class="search-clear" aria-label="Clear search">&#10005;</button>
   <div id="track-search-dropdown" class="search-dropdown track-search-dropdown" style="display:none"></div>
 </div>
-
-<!-- ADR-175 / ADR-184 / ADR-195: persistent Playlist Bar (app chrome), the
-     thin band BELOW the search bar. Fixed transport + current-item operators
-     flank the live now-playing rail on desktop; mobile wraps the rail below
-     the controls. The editor is a modal (ADR-195) opened by #pb-count. -->
-<div id="playlist-bar" class="pb-empty" aria-label="Playlist">
-  <button type="button" id="pb-count" class="pb-btn" title="Edit playlist" aria-label="Edit playlist" aria-pressed="false"></button>
-  <div class="pb-transport">
-    <button type="button" id="pb-prev" class="pb-btn" title="Previous track" aria-label="Previous track">&#9198;</button>
-    <button type="button" id="pb-play" class="pb-btn mp-toggle-btn" title="Play / pause" aria-label="Play / pause" aria-pressed="false">&#9654;</button>
-    <button type="button" id="pb-next" class="pb-btn" title="Next track" aria-label="Next track">&#9197;</button>
-    <button type="button" id="pb-stop" class="pb-btn" title="Stop" aria-label="Stop">&#9632;</button>
-  </div>
-  <div id="pb-now-playing" class="mp-queue-chips" aria-label="Now playing" aria-live="polite" tabindex="0"></div>
-  <button type="button" id="pb-copy" class="pb-btn" title="Copy YouTube link" aria-label="Copy YouTube link"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 1H4C2.9 1 2 1.9 2 3v14h2V3h12V1zm3 4H8C6.9 5 6 5.9 6 7v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg></button>
-  <button type="button" id="pb-share" class="pb-btn" title="Copy permalink" aria-label="Copy permalink">#</button>
-  <button type="button" id="pb-watch" class="pb-btn" title="Watch on YouTube" aria-label="Watch on YouTube"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" aria-hidden="true"><use href="#plyr-logo-youtube" xlink:href="#plyr-logo-youtube"/></svg></button>
-  <input type="range" id="pb-volume" class="pb-volume" min="0" max="100" step="1" value="100"
-         title="Volume" aria-label="Volume" disabled>
-  <button type="button" id="pb-video-toggle" class="pb-btn mp-toggle-btn mp-video-toggle" title="Hide video" aria-label="Hide video" aria-pressed="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 12.6 2.7 6.3l1.4-1.4L9 9.8l4.9-4.9 1.4 1.4z"/></svg></button>
-</div>
+</header>
 
 <div id="graph-absent-toast"></div>
 <div id="mp-copy-toast" aria-live="polite" aria-atomic="true"></div>
@@ -6946,12 +7050,6 @@
       <!-- Global mela-wheel operators: ring walk keys docked to the canvas
            frame, independent of the WDP cards and the wheel pan/zoom. -->
       <div id="wheel-nav-frame"></div>
-      <!-- ADR-206: radio — the pill that expands into the station strip (desktop;
-           radio.js mounts the strip body here, or in #radio-sheet on mobile) -->
-      <div id="radio-strip" role="group" aria-label="Radio station">
-        <button type="button" id="radio-toggle" class="mp-toggle-btn" aria-pressed="false"
-                title="Radio: turn what you are looking at into a queue"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"/><path d="M7.5 7.5a6.4 6.4 0 0 0 0 9M16.5 7.5a6.4 6.4 0 0 1 0 9"/></svg><span>Radio</span><svg class="radio-march-ring" aria-hidden="true"><rect></rect></svg></button>
-      </div>
       <!-- ADR-135: layout-controls-float — single row: all layout + filter controls inline -->
       <div id="layout-controls-float">
         <div class="lc-row-layout">
@@ -7047,18 +7145,51 @@
     </div>
   </div>
 </div>
+<!-- ADR-217 D2: desktop footer row — radio pill · Playlist Bar (transport,
+     now-playing, operators) · patch button, aligned to the three bays.
+     display:contents on mobile, so the children keep their fixed placement. -->
+<footer id="app-footer">
+  <!-- ADR-206: radio — the pill that expands into the station strip (desktop footer;
+       radio.js mounts the strip body here, or in #radio-sheet on mobile) -->
+  <div id="radio-strip" role="group" aria-label="Radio station">
+    <button type="button" id="radio-toggle" class="mp-toggle-btn" aria-pressed="false"
+            title="Radio: turn what you are looking at into a queue"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"/><path d="M7.5 7.5a6.4 6.4 0 0 0 0 9M16.5 7.5a6.4 6.4 0 0 1 0 9"/></svg><span>Radio</span><svg class="radio-march-ring" aria-hidden="true"><rect></rect></svg></button>
+  </div>
+  <!-- ADR-175 / ADR-195 / ADR-217: persistent Playlist Bar (app chrome). Desktop:
+       the centre cell of the footer — fixed transport + current-item operators
+       flank the inline now-playing rail. Mobile: the thin band below the search
+       bar, the rail wrapped below the controls. The editor is a modal (ADR-195)
+       opened by #pb-count. -->
+  <div id="playlist-bar" class="pb-empty" aria-label="Playlist">
+    <button type="button" id="pb-count" class="pb-btn" title="Edit playlist" aria-label="Edit playlist" aria-pressed="false"></button>
+    <div class="pb-transport">
+      <button type="button" id="pb-prev" class="pb-btn" title="Previous track" aria-label="Previous track">&#9198;</button>
+      <button type="button" id="pb-play" class="pb-btn mp-toggle-btn" title="Play / pause" aria-label="Play / pause" aria-pressed="false">&#9654;</button>
+      <button type="button" id="pb-next" class="pb-btn" title="Next track" aria-label="Next track">&#9197;</button>
+      <button type="button" id="pb-stop" class="pb-btn" title="Stop" aria-label="Stop">&#9632;</button>
+    </div>
+    <div id="pb-now-playing" class="mp-queue-chips" aria-label="Now playing" aria-live="polite" tabindex="0"></div>
+    <button type="button" id="pb-copy" class="pb-btn" title="Copy YouTube link" aria-label="Copy YouTube link"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 1H4C2.9 1 2 1.9 2 3v14h2V3h12V1zm3 4H8C6.9 5 6 5.9 6 7v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg></button>
+    <button type="button" id="pb-share" class="pb-btn" title="Copy permalink" aria-label="Copy permalink">#</button>
+    <button type="button" id="pb-watch" class="pb-btn" title="Watch on YouTube" aria-label="Watch on YouTube"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" aria-hidden="true"><use href="#plyr-logo-youtube" xlink:href="#plyr-logo-youtube"/></svg></button>
+    <input type="range" id="pb-volume" class="pb-volume" min="0" max="100" step="1" value="100"
+           title="Volume" aria-label="Volume" disabled>
+    <button type="button" id="pb-video-toggle" class="pb-btn mp-toggle-btn mp-video-toggle" title="Hide video" aria-label="Hide video" aria-pressed="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 12.6 2.7 6.3l1.4-1.4L9 9.8l4.9-4.9 1.4 1.4z"/></svg></button>
+  </div>
+  <!-- ADR-129 D2 / ADR-217: the patch button (right cell of the footer). -->
+  <button id="bundle-download-btn" onclick="openPatchCart()" disabled
+          title="Review the staged patch">&#x2B07; Patch (0 ops)</button>
+</footer>
 <!-- ADR-046: Desktop drawer handles — persistent edge tabs (hidden on desktop via CSS; ADR-129 bottom toggles serve desktop) -->
 <button id="desktop-left-handle" class="desktop-drawer-handle desktop-handle-left"
         aria-label="Open Bani Flow panel">&#9776;&thinsp;Bani Flow</button>
 <button id="desktop-right-handle" class="desktop-drawer-handle desktop-handle-right"
         aria-label="Open Musician panel"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>&thinsp;Musician</button>
 
-<!-- ADR-129 D2: Floating panel toggles (bottom-left / bottom-right) + bundle (bottom-centre) -->
+<!-- ADR-129 D2: Floating panel toggles (bottom-left / bottom-right); the patch button lives in #app-footer (ADR-217) -->
 <!-- Hidden on mobile via CSS; shown on desktop. Each toggle is open-pinned ↔ closed. -->
 <button id="left-panel-toggle" title="Open / close Bani Flow panel"
         aria-pressed="false">&#9776; Bani Flow</button>
-<button id="bundle-download-btn" onclick="openPatchCart()" disabled
-        title="Review the staged patch">&#x2B07; Patch (0 ops)</button>
 <button id="right-panel-toggle" title="Open / close Musician panel"
         aria-pressed="false"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg> Musician</button>
 
@@ -7144,7 +7275,6 @@
   </div>
   <div id="hd-body">
     <!-- INJECT_HELP_HTML -->
-    <div id="palette-appearance"></div>
   </div>
 </div>
 <script>

@@ -54,7 +54,9 @@ CLAIMS: dict[str, list[str]] = {
         'id="radio-strip"', 'id="radio-toggle"', 'id="radio-sheet"', 'id="tab-radio"',
         'radio-march-ring',
         # §6.3 — ADR-216 palette picker mounts + mobile sheet
-        'id="palette-appearance"', 'id="palette-sheet"', 'id="palette-sheet-scrim"',
+        'id="palette-sheet"', 'id="palette-sheet-scrim"',
+        # §6.4 — ADR-217 desktop app shell (header / footer rows)
+        'id="app-header"', 'id="app-footer"', '--shell-columns', '--view-bottom-inset',
     ],
     "bani_flow.js": [
         # §1
@@ -147,6 +149,8 @@ CLAIMS: dict[str, list[str]] = {
         "function _uiObstacleRects", "function _resolveNonOverlap",
         "function _clampPlayerWidthToColumn", "function _repositionPlayers",
         "function _syncViewTopInset",
+        # §6.4 — ADR-217 desktop shell geometry
+        "function _desktopShell", "function _syncDesktopShellInsets",
         "function _openPlaylistEditor", "function _closePlaylistEditor",
         "function _togglePlaylistEditor",
         "function _syncPlaylistStack", "function _playlistInfoRect",
@@ -217,7 +221,7 @@ CLAIMS: dict[str, list[str]] = {
     "palette_picker.js": [
         # §6.3 — ADR-216 palette picker component
         "window.PalettePicker", "applyPalette", "palette-btn",
-        "palette-sheet", "palette-appearance", "bani:palette",
+        "palette-sheet", "bani:palette",
     ],
     "mobile.js": [
         # §6.4 — drawer state machine

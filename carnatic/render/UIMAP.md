@@ -282,6 +282,11 @@ band; `_renderPlaylistBar()` re-publishes the wall on every queue render.)
 `mobile.js` `_refitViews()`/`window.refitViewWindow` re-run `cy.resize()`/
 `cy.fit()` and `window.refitRagaWheel()` when a panel or the editor re-insets
 it (the wheel's state-preserving redraw, so the open WDP survives).
+**ADR-217 (desktop supersedes the dynamic top wall):** the frame runs from the
+in-flow `#app-header` row to the in-flow `#app-footer` row (`margin-top: 0`);
+its *bottom* wall rises by `--view-bottom-inset` (the docked video above the
+footer bar), published by `_syncDesktopShellInsets()`. `--playlist-ui-bottom`
+and the top wall above are mobile-only.
 
 **Connects to:** shown/hidden by `switchView('graph')` in raga_wheel.js
 (re-runs `applyTrinityTriangleLayout` on re-entry, calls `cy.resize()`); node
@@ -525,7 +530,12 @@ recordings leaf card).
 docked `.media-player` (spawned at `nextSpawnPosition()`, z-order via
 `bringToFront`/`topZ`; ADR-183: not draggable or resizable). Mobile:
 docked `.media-player.full-mobile` (ADR-207; the ADR-043 `.mini` strip is
-**retired** — ADR-175). **ADR-209:** the Playlist Bar always persists at the top
+**retired** — ADR-175). **ADR-217 (desktop):** the Playlist Bar is the centre cell of the
+`#app-footer` row and `#pb-now-playing` rides inline in it; the content video
+docks at the foot of the centre column, directly above the bar
+(`_dockPlayer`: `top = pr.bottom - ph` when `_desktopShell()`), and the view's
+bottom wall rises by its height (`--view-bottom-inset`). The ADR-209 stack
+below is now **mobile-only**. **ADR-209:** the Playlist Bar always persists at the top
 and `#pb-now-playing` (the info rail) always persists as its own row beneath it.
 While a content video is shown it hangs between them: play bar → video → info.
 Minimizing hides only the video, leaving both rows in place so controls never
@@ -609,8 +619,9 @@ only reach (fixed placement, drop shadow, taller dropdown). A new search
 surface must adopt the same three parts.
 
 **ADR-184: the grand track search.** `#search-bar` occupies the old top slot
-(desktop `top:12px`, the thin editor bar moves to `top:56px`; mobile `52px` /
-`112px`). `search.js`'s grand-search IIFE indexes every recorded performance
+(mobile `52px` / `112px`; **ADR-217 desktop:** the centre cell of the in-flow
+`#app-header` row, flush with the view frame's edges; the editor bar moved to
+the `#app-footer` row). `search.js`'s grand-search IIFE indexes every recorded performance
 (`perfToPerf`) **and** every `musician.youtube[]` recital track (host entry
 preferred; accompanist cross-links dropped by `media_key`). Matching is
 word-prefix over dots-fused initials (so `tm krishna` matches T.M. Krishna but
@@ -649,10 +660,10 @@ graph it just revealed.
 **ADR-175 / ADR-195: the persistent Playlist Bar** is the thin band below the
 search bar (**ADR-185: ephemeral — `display:none` when the queue is empty, so
 the second band is reclaimed; it appears only with ≥ 1 item**):
-`#playlist-bar` (app chrome on desktop, gas-like between the view selector and
-help button and **clamped to the canvas column** — `body:has(#left-sidebar.drawer-open)` /
-`body:has(#right-sidebar.drawer-open)` pin its `left`/`right` to the panel widths
-so it and the docked player never occlude a sidebar; **ADR-200:** on mobile it
+`#playlist-bar` (app chrome; **ADR-217 desktop:** the `player` cell of the
+`#app-footer` grid, which reuses `#main`'s `--shell-columns`, so it and the
+width-matched docked player span exactly the view frame and never occlude a
+sidebar — the old `body:has(... .drawer-open)` clamps are retired; **ADR-200:** on mobile it
 rides the chrome line under the search bar (`top: var(--chrome-top)`) at
 `z-index: 210`, below the drawers (220) so an open panel draws over it — the
 "nothing occludes the bar" guarantee is desktop-only, and the bar stays above
@@ -931,9 +942,10 @@ its app chips keep the exact panel geometry.
 
 ---
 
-**ADR-206 (radio mode, chrome):** desktop — `#radio-strip` (a child of
-`#canvas-wrap`, absolute along the bay's bottom edge, so ADR-176 non-overlap
-holds by construction) holds the pill `#radio-toggle` (`.mp-toggle-btn`,
+**ADR-206 (radio mode, chrome):** desktop — `#radio-strip` (**ADR-217:** a
+child of the in-flow `#app-footer`, `display: contents` there — the pill sits in
+the footer's `radio` cell and `.radio-body` becomes a full-width row above it, so
+ADR-176 non-overlap holds by construction) holds the pill `#radio-toggle` (`.mp-toggle-btn`,
 `aria-pressed`; D14: larger/bolder/brighter — 0.84rem, weight 700, `--fg` text,
 1.5px border, 20px glyph, pill radius; when pressed the solid border turns
 transparent and a `.radio-march-ring` dashed SVG rect occupies the same border
@@ -946,8 +958,9 @@ strip**
 Chips: wheel facets (`×` → `Radio.removeFacet`), or the graph node chip (`▾`
 opens the `.radio-reach-menu` listbox from `Radio.reaches`, `×` → default
 station) plus era / instrument chips (`×` toggles the canvas dropdown item).
-`body.radio-on` lifts `#bundle-download-btn` and `#mp-copy-toast` by
-`--radio-strip-h` (published from the strip's measured height). The toast message
+`body.radio-on` lifts `#mp-copy-toast` by `--radio-strip-h` on mobile; on
+desktop (ADR-217) the toast and `.pc-notice` clear `--app-footer-h` and the
+patch button is a footer cell. The toast message
 is click-through even with `.has-action`; only `.mp-toast-action` accepts pointer
 input, so a hidden action toast cannot leave an invisible input shield. Mobile (≤768px)
 — the bay control is hidden; `#tab-radio` is the centre of `#mobile-tab-bar`
@@ -1080,8 +1093,7 @@ radio.js never owns a second catalogue (`TrackIndex`, search.js) or a second que
 - Palette picker lives in `templates/palette_picker.js` (`window.PalettePicker`):
   dial `#palette-btn` in `#app-title-float` on all viewports — desktop opens
   `#palette-pop` (hover/↑↓ preview, click/Enter commit, Esc/outside revert,
-  Reset); mobile opens `#palette-sheet`. The Appearance strip is mounted in
-  `#palette-appearance` inside `#hd-body`.
+  Reset); mobile opens `#palette-sheet`.
 - Panel widths `--left-panel-width` / `--right-panel-width` are **derived from
   data** in `html_generator.py` (ADR-128 D7).
 - Canvas node geometry (sizes/shapes) lives in Python `graph_builder.py`;
@@ -1096,7 +1108,19 @@ frozen — `mobile.js` forces both panels pinned (`leftPinned`/`rightPinned`
 true, ignoring any stale stored value), the `#left-panel-toggle` /
 `#right-panel-toggle` buttons are hidden on desktop, and the panels are static
 grid bays, so `setPanelState` no longer changes the desktop layout. Panel
-switching lives in the mobile bottom tab bar (`#mobile-tab-bar`). **Mobile geometry (ADR-200):** the
+switching lives in the mobile bottom tab bar (`#mobile-tab-bar`). **Desktop shell
+(ADR-217):** `<body>` is a flex column of three in-flow rows — `#app-header`
+(view selector · `#search-bar` · `#app-title-float`), `#main`, `#app-footer`
+(`#radio-strip` · `#playlist-bar` · `#bundle-download-btn`). Header, main and
+footer are grids on one track list (`--shell-columns`), each row
+`--shell-row-h` (= `--search-height` + 16px) tall, every header/footer control
+`--search-height` tall. Radio on: `#radio-strip` is `display: contents`, the
+pill stays in the `radio` cell and `.radio-body` takes a full-width `rbody` row
+above (the footer hairline turns accent); `#main` shrinks and the
+`#app-footer` ResizeObserver re-seats the docked player. `_syncDesktopShellInsets()`
+publishes `--view-bottom-inset` and `--app-footer-h` (toasts / `.pc-notice`
+clear it). Below 769px both wrappers are `display: contents`, so every mobile
+rule below is unchanged. **Mobile geometry (ADR-200):** the
 drawers are `position:fixed` with `top: var(--chrome-top)` — the search bar's
 bottom edge + 8px gap (`--search-height` derived, ≈ 92px). The full-width
 Playlist Bar shares that line at `z-index: 210`, so an open drawer draws **over**
