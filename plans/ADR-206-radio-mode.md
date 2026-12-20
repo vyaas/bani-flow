@@ -692,6 +692,17 @@ User chose the **marching** option from the animated sketches
   (and the mobile `#tab-radio` when active) now carries a marching dashed
   `.radio-march-ring` rect, using the same `radio-march` keyframes, so the
   control and the boundary read as the same mode (frozen under reduced motion).
+- **Follow-up (2026-12-20) — the wire bounds the selected WDP chain:** the
+  wheel's marching boundary no longer stops at the ring radii. `Radio.wheelBoxScope`
+  names the live selection that feeds the filter and `window.renderRadioWheelBoxFlow`
+  (`#wheel-radio-flow`, an SVG overlay in `#cy-wrap`, z 69) wraps it with the same
+  `THEME.bgDeep` casing + `.radio-flow-dash` wire: the whole
+  `#wheel-detail-panel` when a mela facet is selected, the selected raga chip +
+  `#wheel-comp-panel` when a raga facet is selected, and the active composition
+  row + `#wheel-rec-panel` when a composition facet is selected. Rects are
+  recomputed from the live HTML boxes on every WDP open/close/select hook, scroll,
+  pan/zoom frame and resize; radio off / graph view / a swara-only station clears
+  the box layer (the ring flow still traces the mela runs).
 - **Still open for a later change:** the independent-add facet mode (clicking a
   second ring/raga adds a facet instead of replacing the same slot). The flow
   layer consumes `Radio.facetMelas()` so it will follow that change for free.

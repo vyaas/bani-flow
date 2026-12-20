@@ -481,10 +481,26 @@
     return Radio.on;
   };
 
+  // ADR-206 D14: which WDP boxes/chips carry the wheel's marching boundary.
+  // The ring flow traces the mela runs; this names the live selection chain
+  // (mela card -> selected raga chip + composition card -> active composition
+  // row + recordings card) so the wire bounds what actually feeds the filter.
+  // `ui` is the live WDP DOM booleans.
+  Radio.wheelBoxScope = function (ui, facets) {
+    if (!Radio.on) return [];
+    const fs = facets === undefined ? Radio.wheel.facets : facets;
+    const mrc = (fs || []).find(f => f.kind === 'mela' || f.kind === 'raga' || f.kind === 'comp');
+    if (!mrc || !ui || !ui.detailOpen) return [];
+    if (ui.activeRow) return ui.recOpen ? ['comp-row', 'rec-panel'] : ['comp-row'];
+    if (ui.chipSelected) return ui.compOpen ? ['raga-chip', 'comp-panel'] : ['raga-chip'];
+    return ['detail-panel'];
+  };
+
   // Everything that depends on the station redraws through here.
   Radio._changed = function () {
     if (typeof window.renderRadioDial === 'function') window.renderRadioDial();
     if (typeof window.renderRadioWheelFlow === 'function') window.renderRadioWheelFlow();
+    if (typeof window.renderRadioWheelBoxFlow === 'function') window.renderRadioWheelBoxFlow();
     if (typeof window.renderRadioGraphFlow === 'function') window.renderRadioGraphFlow();
   };
   // switchView: each view keeps its own station; redraw the strip for this one.

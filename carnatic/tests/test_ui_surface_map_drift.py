@@ -37,7 +37,7 @@ CLAIMS: dict[str, list[str]] = {
         'id="cy"', 'id="cy-radio-flow"', 'id="cy-labels"', 'id="timeline-ruler"',
         # §4 mela-janya view
         'id="raga-wheel"', 'id="wheel-detail-panel"', 'id="wheel-comp-panel"',
-        'id="wheel-rec-panel"', 'id="wheel-nav-frame"',
+        'id="wheel-rec-panel"', 'id="wheel-nav-frame"', 'id="wheel-radio-flow"',
         # §4 — arohana swara strip in the WDP header
         'wdp-swaras', 'wdp-swara', 'wdp-swara-part',
         # §5 media player
@@ -94,7 +94,7 @@ CLAIMS: dict[str, list[str]] = {
         "function vpToggleTimeline",
         # §4 — ADR-206 radio: shared mela-set helper, dial scale, needle, flow
         "window.melasForFacet", "window.renderRadioDial", "window.updateRadioNeedle",
-        "window.renderRadioWheelFlow",
+        "window.renderRadioWheelFlow", "window.renderRadioWheelBoxFlow",
         # §4 — geometry core
         "function polar", "function sectorPath", "function solveRingLayout",
         "function _labelWithBg",
@@ -209,6 +209,7 @@ CLAIMS: dict[str, list[str]] = {
         "Radio.shareState", "Radio.restore",
         # §4 — ADR-206 wheel stations
         "Radio.onWheelFacet", "Radio.onWheelBackground", "Radio.melaRuns",
+        "Radio.wheelBoxScope",
     ],
     "panel_components.js": [
         # §6.5 — shared panel/chip constructors (ADR-128)

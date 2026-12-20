@@ -419,6 +419,12 @@
     position: absolute; inset: 0; width: 100%; height: 100%;
     pointer-events: none; overflow: hidden; z-index: 39;
   }
+  /* ADR-206 D14 wheel half: the marching boundary also bounds the live WDP
+     selection cards/chips (above the 65–67 panel chain, below the sruti modal). */
+  #wheel-radio-flow {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    pointer-events: none; overflow: hidden; z-index: 69;
+  }
   @keyframes radio-march { to { stroke-dashoffset: -12px; } }
   .radio-flow-dash {
     stroke-dasharray: 6 6;
@@ -7056,6 +7062,8 @@
       <div id="wheel-detail-panel"></div>
       <div id="wheel-comp-panel"></div>
       <div id="wheel-rec-panel"></div>
+      <!-- ADR-206 D14: radio flow boundary around the selected WDP boxes/chips -->
+      <svg id="wheel-radio-flow" aria-hidden="true"></svg>
       <!-- Global mela-wheel operators: ring walk keys docked to the canvas
            frame, independent of the WDP cards and the wheel pan/zoom. -->
       <div id="wheel-nav-frame"></div>

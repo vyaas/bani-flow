@@ -660,6 +660,38 @@ scenario('wheel-flow-runs-whole-wheel-and-wrap', () => {
   assert.deepEqual(runs(new Set([5, 50])), ['20:25', '245:250']);
 });
 
+scenario('wheel-box-flow-bounds-the-live-wdp-selection-chain', () => {
+  const { Radio } = host(library({ 28: 4 }));
+  Radio.toggle(true);
+  const ui = { detailOpen: true, compOpen: false, recOpen: false,
+               chipSelected: false, activeRow: false };
+  // Swara-only station: ring mela runs flow, no WDP box is the filter.
+  Radio.onWheelFacet('madhyama', 1);
+  assert.deepEqual(Array.from(Radio.wheelBoxScope(ui)), []);
+  // Mela facet: the whole detail card is the selection.
+  Radio.onWheelFacet('mela', 28);
+  assert.deepEqual(Array.from(Radio.wheelBoxScope(ui)), ['detail-panel']);
+  // Raga facet with a selected chip: chip + composition card (desktop), chip only (mobile).
+  Radio.onWheelFacet('raga', 'harikambhoji');
+  assert.deepEqual(Array.from(Radio.wheelBoxScope(ui)), ['detail-panel']);
+  assert.deepEqual(Array.from(Radio.wheelBoxScope(Object.assign({}, ui, { chipSelected: true }))),
+    ['raga-chip']);
+  assert.deepEqual(Array.from(Radio.wheelBoxScope(Object.assign({}, ui, { chipSelected: true, compOpen: true }))),
+    ['raga-chip', 'comp-panel']);
+  // Composition facet with an active row: row + recordings leaf.
+  Radio.onWheelFacet('comp', 'c28');
+  assert.deepEqual(Array.from(Radio.wheelBoxScope(Object.assign({}, ui, {
+    chipSelected: true, compOpen: true, activeRow: true, recOpen: true }))),
+    ['comp-row', 'rec-panel']);
+  assert.deepEqual(Array.from(Radio.wheelBoxScope(Object.assign({}, ui, {
+    chipSelected: true, compOpen: true, activeRow: true }))),
+    ['comp-row']);
+  // Closed detail card or radio off: nothing is bounded.
+  assert.deepEqual(Array.from(Radio.wheelBoxScope(Object.assign({}, ui, { detailOpen: false }))), []);
+  Radio.toggle(false);
+  assert.deepEqual(Array.from(Radio.wheelBoxScope(ui)), []);
+});
+
 scenario('composer-defaults-to-their-compositions', () => {
   const { Radio } = graphHost();
   Radio.onGraphNode('tyagaraja');

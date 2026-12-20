@@ -136,3 +136,41 @@ def test_wheel_flow_has_a_dark_casing_and_mala_keeps_slots_clear() -> None:
     assert "const dashW = 1.8;" in flow
     assert "stroke: THEME.bgDeep, 'stroke-width': casingW" in flow
     assert "stroke: THEME.accentSelect, 'stroke-width': dashW" in flow
+
+
+def test_wheel_flow_bounds_the_selected_wdp_boxes_and_chips() -> None:
+    """D14 follow-up: the marching wire extends beyond the ring radii onto the
+    WDP selection chain — mela card, selected raga chip + composition card,
+    active composition row + recordings card — and clears with radio off."""
+    wheel = (PROJECT_ROOT / "carnatic" / "render" / "templates" / "raga_wheel.js").read_text(encoding="utf-8")
+    radio = (PROJECT_ROOT / "carnatic" / "render" / "templates" / "radio.js").read_text(encoding="utf-8")
+    html = BASE.read_text(encoding="utf-8")
+
+    assert "Radio.wheelBoxScope = function" in radio
+    for key in ("'detail-panel'", "'raga-chip'", "'comp-panel'", "'comp-row'", "'rec-panel'"):
+        assert key in radio, f"wheel box scope must name {key}"
+    assert "window.renderRadioWheelBoxFlow" in radio, (
+        "Radio._changed must redraw the box flow with the dial/ring flow"
+    )
+
+    box = wheel[wheel.index("window.renderRadioWheelBoxFlow = function"):]
+    assert "radio-flow-dash" in box, "the box boundary reuses the marching dash class"
+    assert "stroke: THEME.bgDeep" in box and "stroke: THEME.accentSelect" in box, (
+        "the box wire carries the same dark casing + accent dash as the ring flow"
+    )
+    assert "getBoundingClientRect()" in box, "boxes track the live HTML panel/chip rects"
+    assert "wdp-chip.wdp-raga.wdp-selected" in box
+    assert "wdp-comp-row.wdp-active" in box
+    for hook in ("_positionWdpAtMela", "_positionCompPanel", "_positionRecPanel",
+                 "_closeWheelDetailPanel", "_closeWheelCompPanel", "_closeWheelRecPanel"):
+        fn = wheel[wheel.index("function " + hook):]
+        fn = fn[:fn.index("\n}") + 2]
+        assert "_refreshRadioWheelBoxFlow" in fn or "renderRadioWheelBoxFlow" in fn, (
+            f"{hook} must keep the box flow in step with the DOM")
+    flow = wheel[wheel.index("window.renderRadioWheelFlow = function"):]
+    assert "window.renderRadioWheelBoxFlow()" in flow or "window.renderRadioWheelBoxFlow();" in wheel
+    assert 'id="wheel-radio-flow"' in html
+    css = html[html.index("#wheel-radio-flow {"):]
+    css = css[:css.index("}")]
+    assert "z-index: 69" in css and "pointer-events: none" in css
+    assert '<svg id="wheel-radio-flow" aria-hidden="true"></svg>' in html
