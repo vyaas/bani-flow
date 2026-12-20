@@ -14,6 +14,7 @@ function normText(s) {
 (function() {
   const input    = document.getElementById('track-search-input');
   const dropdown = document.getElementById('track-search-dropdown');
+  const toggle   = document.getElementById('search-toggle');
   if (!input || !dropdown) return;
 
   let _index = null;
@@ -506,13 +507,34 @@ function normText(s) {
     _activeIdx = -1;
   }
 
+  // ADR-219: on mobile the bar itself is a roll-down drawer toggled from the
+  // header. The body class drives both the slide and `--chrome-top`, so the
+  // closed bar reclaims its row and the open bar pushes chrome below it.
+  function _openBar() {
+    if (document.body) document.body.classList.add('search-open');
+    if (toggle) toggle.setAttribute('aria-expanded', 'true');
+    if (typeof window !== 'undefined' && typeof window.refitViewWindow === 'function') {
+      window.refitViewWindow();
+    }
+  }
+  function _closeBar() {
+    if (!document.body || !document.body.classList.contains('search-open')) return;
+    document.body.classList.remove('search-open');
+    if (toggle) toggle.setAttribute('aria-expanded', 'false');
+    if (typeof window !== 'undefined' && typeof window.refitViewWindow === 'function') {
+      window.refitViewWindow();
+    }
+  }
+
   // ADR-184: the result list is an ephemeral overlay. `_dismiss` hides it and
   // drops focus (mobile keyboard down) but KEEPS the query, so re-focusing the
-  // field recalls the same results. Play clears outright (below); enqueue and
+  // field recalls the same results. ADR-219: on mobile it also draws the bar
+  // back out of view after a commit. Play clears outright (below); enqueue and
   // chip follow-through only dismiss.
   function _dismiss() {
     _close();
     input.blur();
+    _closeBar();
   }
 
   // ADR-208: composer chip falls back to the resolved composer name if the
@@ -602,8 +624,7 @@ function normText(s) {
         e.stopPropagation();
         MediaQueue.playContent(item);
         input.value = '';
-        _close();
-        input.blur();
+        _dismiss();
       });
       row.appendChild(play);
 
@@ -624,8 +645,7 @@ function normText(s) {
         if (e.target.closest('.track-result-play, .track-result-enqueue, .raga-chip, .comp-chip, .musician-chip, .composer-chip, .yt-label-chip')) return;
         MediaQueue.playContent(item);
         input.value = '';
-        _close();
-        input.blur();
+        _dismiss();
       });
       dropdown.appendChild(row);
     });
@@ -661,13 +681,11 @@ function normText(s) {
         e.preventDefault();
         MediaQueue.playContent(_items[_activeIdx]);
         input.value = '';
-        _close();
-        input.blur();
+        _dismiss();
       }
     } else if (e.key === 'Escape') {
       input.value = '';
-      _close();
-      input.blur();
+      _dismiss();
     }
   });
 
@@ -680,10 +698,30 @@ function normText(s) {
   // to hold focus — chips across the app do exactly that, which would otherwise
   // leave the overlay stuck open over the revealed panel.
   document.addEventListener('mousedown', e => {
-    if (dropdown.style.display === 'none') return;
+    const dropdownOpen = dropdown.style.display !== 'none';
+    const barOpen = !!(document.body && document.body.classList.contains('search-open'));
+    if (!dropdownOpen && !barOpen) return;
     if (e.target.closest('#search-bar')) return;
-    _close();
+    if (e.target.closest('#search-toggle')) return;
+    _dismiss();
   }, true);
+
+  // ADR-219: the mobile header magnifier opens the roll-down search bar and
+  // focuses the field (recalling any preserved query); a second press draws it
+  // back out of view. The outside-press listener ignores the toggle so its
+  // mousedown cannot close the bar just before the click reopens it.
+  if (toggle) {
+    toggle.addEventListener('click', () => {
+      const isOpen = !!(document.body && document.body.classList.contains('search-open'));
+      if (isOpen) {
+        _dismiss();
+      } else {
+        _openBar();
+        input.focus();
+        _reopen();
+      }
+    });
+  }
 
   // A result chip navigates away from search and stops propagation, so the
   // row's own handler never sees it. Capture on the dropdown runs first and

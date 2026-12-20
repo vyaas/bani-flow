@@ -5,7 +5,9 @@ thin editor bar, and the now-playing overlay.
 Pins the architecture the ADR introduces:
 
 * `#search-bar` (`#track-search-input` + `#track-search-dropdown`) is the top
-  band; `#playlist-bar` is the thin editor band BELOW it.
+  band on desktop; on mobile it is a roll-down drawer toggled from the header
+  and retracted on commit (ADR-219); `#playlist-bar` is the thin editor band
+  BELOW it.
 * `search.js` indexes both `perfToPerf` (recorded concerts) and
   `musician.youtube[]` tracks; word-prefix matching with a whole-name boost.
 * Only the playing playlist row owns copy/permalink/watch (ADR-197 retires
@@ -70,19 +72,58 @@ def test_both_bands_are_desktop_shell_cells():
 
 
 def test_mobile_search_bar_is_the_chrome_line():
-    """ADR-200: mobile --chrome-top is the search bar's bottom edge + gap; the
-    Playlist Bar and the drawers share it instead of stacking a third band."""
+    """ADR-219 (amends ADR-200): the mobile search bar is a roll-down drawer.
+    Collapsed, --chrome-top is just the 52px header band (the old search row
+    is reclaimed); opening it via #search-toggle restores the bar's bottom
+    edge + gap so the Playlist Bar and drawers ride below the field."""
     css = _base()
     block = re.search(
-        r"@media \(max-width: 768px\) \{\s*:root \{ --chrome-top: "
-        r"calc\(52px \+ var\(--search-height, 32px\) \+ 8px\); \}",
+        r"@media \(max-width: 768px\) \{\s*(?:/\*[\s\S]*?\*/\s*)?"
+        r":root \{ --chrome-top: 52px; \}",
         css,
     )
-    assert block, "mobile --chrome-top must be the search bar's bottom edge + gap"
-    assert re.search(r"#search-bar\s*\{[^}]*top: 52px", css, re.DOTALL)
+    assert block, "collapsed mobile --chrome-top must reclaim the search row"
+    assert re.search(
+        r"body\.search-open\s*\{\s*--chrome-top:\s*"
+        r"calc\(52px \+ var\(--search-height, 32px\) \+ 8px\);",
+        css,
+    ), "open search must restore the chrome line below the field"
+    assert re.search(r"#search-bar\s*\{\s*top: 52px;[^}]*translateY\(calc\(-100% - 52px\)\)", css, re.DOTALL), (
+        "the mobile bar rolls up out of view"
+    )
+    assert re.search(r"body\.search-open #search-bar\s*\{[^}]*translateY\(0\)", css, re.DOTALL)
     assert re.search(
         r"#playlist-bar\s*\{[^}]*top: var\(--chrome-top\)", css, re.DOTALL
-    ), "the mobile bar must ride the search bar's bottom edge, not a fixed 112px"
+    ), "the mobile bar must ride the chrome line, not a fixed 112px"
+
+
+def test_mobile_search_toggle_lives_in_the_header_and_retracts_on_commit():
+    """ADR-219: #search-toggle (the header magnifier) opens the roll-down bar;
+    commit actions (play / enqueue / chip / outside press / Escape) draw it
+    back out via _dismiss; the toggle itself is ignored by the outside-press
+    listener so its own click can toggle cleanly."""
+    css = _base()
+    assert 'id="search-toggle"' in css
+    header = css[css.index('<div id="app-title-float">'):css.index('id="help-btn"')]
+    assert 'id="search-toggle"' in header
+    assert re.search(r"\.search-toggle-btn\s*\{[^}]*display: none", css)
+    assert ".search-toggle-btn { display: inline-flex; }" in css
+    assert r":not(.search-toggle-btn)" in css, "compact toggle stays off the 44px floor"
+    # The mobile header cluster tightens so the last button fits a 360px phone.
+    assert re.search(r"#app-title-float \{[^}]*gap: 4px", css)
+    assert re.search(r"@media \(max-width: 360px\) \{\s*"
+                     r"#view-selector-float \.view-btn \{[^}]*padding: 0 4px", css)
+    src = _search()
+    assert "function _openBar" in src and "function _closeBar" in src
+    assert "document.body.classList.add('search-open')" in src
+    assert "document.body.classList.remove('search-open')" in src
+    assert re.search(r"MediaQueue\.addItem\(item\);\s*_dismiss\(\)", src)
+    assert re.search(r"MediaQueue\.playContent\(item\);\s*input\.value = '';\s*_dismiss\(\)", src)
+    assert "closest('#search-toggle')" in src
+    assert re.search(
+        r"toggle\.addEventListener\('click'[\s\S]*?document\.body\.classList\.contains\('search-open'\)",
+        src,
+    )
 
 
 # ── the playlist row contract ─────────────────────────────────────────────────
@@ -239,7 +280,7 @@ def test_rendered_graph_contains_the_new_surface():
     html = GRAPH_HTML.read_text(encoding="utf-8")
     for needle in (
         'id="search-bar"', 'id="track-search-input"', 'id="track-search-dropdown"',
-        'id="pb-now-playing"', "function _syncPlaylistStack",
+        'id="search-toggle"', 'id="pb-now-playing"', "function _syncPlaylistStack",
         "function _getIndex", "function _entryFromTrack",
         "function _intentOrder", "function _buildSearchRowChips",
     ):

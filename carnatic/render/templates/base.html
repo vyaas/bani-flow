@@ -2284,6 +2284,22 @@
      surface contract: a raised field (bg0 over the bg_h panel/canvas), a
      hairline frame, a leading magnifier that carries the focus colour, and
      an accent ring on focus-within. */
+  /* ADR-219: on mobile the bar is a roll-down drawer; the header carries the
+     magnifier affordance. Desktop keeps the permanent inline bar and hides
+     this toggle. */
+  .search-toggle-btn {
+    display: none;
+    align-items: center; justify-content: center;
+    width: var(--search-height, 32px); height: var(--search-height, 32px);
+    padding: 0; background: none; border: none;
+    color: var(--fg-muted); cursor: pointer;
+    position: relative; flex-shrink: 0;
+    transition: color 0.15s;
+  }
+  .search-toggle-btn svg { display: block; width: 15px; height: 15px; }
+  .search-toggle-btn:hover,
+  .search-toggle-btn[aria-expanded="true"] { color: var(--accent); }
+  .search-toggle-btn::after { content: ''; position: absolute; inset: -6px; }
   .search-field {
     position: relative;
     display: flex; align-items: center; gap: 7px;
@@ -3861,9 +3877,22 @@
      desktop-only). Only the canvas is pushed clear of the bar, via #main's
      padding-top below. */
   @media (max-width: 768px) {
-    :root { --chrome-top: calc(52px + var(--search-height, 32px) + 8px); }
+    /* ADR-219: the search bar is a roll-down drawer on mobile. Collapsed, the
+       chrome line is just the header band (52px), reclaiming the old search
+       row; opening the drawer restores the line below the field (ADR-200). */
+    :root { --chrome-top: 52px; }
+    body.search-open { --chrome-top: calc(52px + var(--search-height, 32px) + 8px); }
+    .search-toggle-btn { display: inline-flex; }
     #search-bar {
-      top: 52px; left: 8px; right: 8px; transform: none; width: auto;
+      top: 52px; left: 8px; right: 8px; width: auto;
+      transform: translateY(calc(-100% - 52px));
+      opacity: 0; visibility: hidden; pointer-events: none;
+      transition: transform 0.22s ease, opacity 0.18s ease, visibility 0s linear 0.22s;
+    }
+    body.search-open #search-bar {
+      transform: translateY(0);
+      opacity: 1; visibility: visible; pointer-events: auto;
+      transition: transform 0.22s ease, opacity 0.18s ease, visibility 0s;
     }
     #playlist-bar {
       top: var(--chrome-top); left: 8px; right: 8px; transform: none;
@@ -4994,7 +5023,7 @@
     }
     /* Exclude circular icon buttons and inline tree toggles — they size themselves */
     /* .vp-btn excluded: same visual size as .filter-dropdown-btn (both are pill controls) */
-    button:not(.rec-play-btn):not(.mp-plus-btn):not(.tree-rec-toggle):not(.row-accordion-chevron):not(.filter-dropdown-btn):not(.filter-clear):not(.help-btn):not(.palette-btn):not(.co-add-chip):not(.co-edit-chip):not(.panel-nav-btn):not(.vp-btn):not(.lineage-popup-btn):not(.section-play-btn):not(.section-enqueue-btn):not(.section-help-btn):not(.mp-playlist-info-btn):not(.mp-queue-play):not(.mp-concert-toggle):not(.track-result-play):not(.track-result-enqueue):not(.wdp-swara):not(.plyr__control) {
+    button:not(.rec-play-btn):not(.mp-plus-btn):not(.tree-rec-toggle):not(.row-accordion-chevron):not(.filter-dropdown-btn):not(.filter-clear):not(.help-btn):not(.palette-btn):not(.search-toggle-btn):not(.co-add-chip):not(.co-edit-chip):not(.panel-nav-btn):not(.vp-btn):not(.lineage-popup-btn):not(.section-play-btn):not(.section-enqueue-btn):not(.section-help-btn):not(.mp-playlist-info-btn):not(.mp-queue-play):not(.mp-concert-toggle):not(.track-result-play):not(.track-result-enqueue):not(.wdp-swara):not(.plyr__control) {
       min-height: 44px;
     }
     /* Global mela-wheel operator rail: now that the keys live in a docked
@@ -5383,6 +5412,20 @@
        The view selector and help button float on the first band. */
     #view-selector-float { top: 8px; left: 8px; }
     #view-selector-float .view-btn { min-height: 36px; padding: 0 7px; font-size: 0.72rem; }
+    /* ADR-219: the header magnifier is the last control the top row can hold —
+       tighten the right cluster's gaps and box sizes so it fits 360px phones
+       without colliding with the view selector. Hit areas keep their off-layout
+       expansion (panel-nav / help / search are 44px touch targets). */
+    #app-title-float { top: 8px; right: 10px; gap: 4px; }
+    #app-title-float .panel-nav-group { gap: 2px; }
+    #app-title-float .panel-nav-btn,
+    #app-title-float .help-btn,
+    .search-toggle-btn { width: 28px; height: 28px; }
+    #app-title-float .palette-btn { width: 24px; height: 24px; }
+    .search-toggle-btn::after { inset: -8px; }
+    @media (max-width: 360px) {
+      #view-selector-float .view-btn { padding: 0 4px; font-size: 0.64rem; }
+    }
 
     /* ── Main layout: canvas occupies full viewport width ── */
     /* ADR-042: pad bottom so canvas never extends behind the tab bar (56px) */
@@ -6962,6 +7005,12 @@
     <button id="panel-back-btn" class="panel-nav-btn" title="Back" disabled>&#8592;</button>
     <button id="panel-fwd-btn" class="panel-nav-btn" title="Forward" disabled>&#8594;</button>
   </span>
+  <!-- ADR-219: mobile-only toggle for the roll-down grand search drawer. -->
+  <button id="search-toggle" class="search-toggle-btn" type="button"
+          title="Search tracks" aria-label="Search tracks"
+          aria-controls="search-bar" aria-expanded="false">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-search"/></svg>
+  </button>
   <button id="help-btn" class="help-btn" title="About this project" aria-label="About this project">ⓘ</button>
 </div>
 

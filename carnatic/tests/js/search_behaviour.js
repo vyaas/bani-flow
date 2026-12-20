@@ -133,10 +133,17 @@ function loadSearch(opts) {
   opts = opts || {};
   const input = new FakeNode('input');
   const dropdown = new FakeNode('div');
+  const toggle = new FakeNode('button');
+  const body = new FakeNode('body');
+  const played = [];
+  const added = [];
+  let refits = 0;
   const doc = {
+    body,
     getElementById: id => {
       if (id === 'track-search-input') return input;
       if (id === 'track-search-dropdown') return dropdown;
+      if (id === 'search-toggle') return toggle;
       return null;
     },
     createElement: t => new FakeNode(t),
@@ -149,6 +156,11 @@ function loadSearch(opts) {
   };
   const sandbox = {
     document: doc,
+    MediaQueue: {
+      playContent: item => played.push(item),
+      addItem: item => added.push(item),
+    },
+    refitViewWindow: () => { refits++; },
     console,
     JSON,
     Map,
@@ -209,6 +221,12 @@ function loadSearch(opts) {
     sandbox,
     input,
     dropdown,
+    toggle,
+    body,
+    played,
+    added,
+    get refits() { return refits; },
+    openToggle() { toggle.listeners.click[0](); },
     run(q) {
       input.value = q;
       input.listeners.input[0]();
@@ -339,6 +357,46 @@ scenario('word-prefix-and-whole-name-narrowing-unchanged', () => {
   const out = s.run('tm krishna');
   assert.equal(out.length, 2, 'both perf and track match the musician phrase');
   assert.equal(s.run('atma').length, 0);
+});
+
+scenario('mobile-search-toggle-opens-and-closes-the-drawer', () => {
+  const s = loadSearch(baseData());
+  assert.equal(s.body.classList.contains('search-open'), false);
+  s.openToggle();
+  assert.ok(s.body.classList.contains('search-open'), 'toggle opens the drawer');
+  assert.equal(s.toggle.getAttribute('aria-expanded'), 'true');
+  assert.ok(s.refits > 0, 'opening publishes a view refit');
+  s.run('tyagaraja');
+  assert.equal(s.dropdown.style.display, 'block');
+  s.openToggle();
+  assert.equal(s.body.classList.contains('search-open'), false, 'second press closes');
+  assert.equal(s.toggle.getAttribute('aria-expanded'), 'false');
+  assert.equal(s.dropdown.style.display, 'none');
+  // A preserved query is recalled on re-open (focus + _reopen).
+  s.openToggle();
+  assert.ok(s.body.classList.contains('search-open'));
+  assert.equal(s.dropdown.style.display, 'block');
+});
+
+scenario('mobile-search-drawer-retracts-on-play-and-enqueue', () => {
+  const s = loadSearch(baseData());
+  s.openToggle();
+  s.run('tyagaraja');
+  const row = s.dropdown.children.find(r => !r._cls.has('track-result-empty'));
+  assert.ok(row, 'expected a result row');
+  // Play (row children: chips, play, enqueue) clears the query and retracts.
+  row.children[1].listeners.click[0]({ stopPropagation() {} });
+  assert.equal(s.played.length, 1);
+  assert.equal(s.input.value, '');
+  assert.equal(s.body.classList.contains('search-open'), false);
+
+  const s2 = loadSearch(baseData());
+  s2.openToggle();
+  s2.run('tyagaraja');
+  const row2 = s2.dropdown.children.find(r => !r._cls.has('track-result-empty'));
+  row2.children[2].listeners.click[0]({ stopPropagation() {} });
+  assert.equal(s2.added.length, 1);
+  assert.equal(s2.body.classList.contains('search-open'), false, 'enqueue retracts too');
 });
 
 let failed = 0;

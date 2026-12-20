@@ -682,6 +682,17 @@ and re-focusing/clicking the field recalls the same results (`_reopen`); play
 alone clears the field. The list must never stay open over the panel, wheel or
 graph it just revealed.
 
+**ADR-219 (mobile roll-down search):** on phones `#search-bar` is not permanent
+chrome. The header carries `#search-toggle` (`.search-toggle-btn`, shared
+`#icon-search` sprite, desktop-hidden); pressing it adds `body.search-open`,
+rolls the bar down via `translateY` (~0.22s) and focuses the input (recalling
+any preserved query through `_reopen`). `_dismiss` calls `_closeBar` so play,
+enqueue, chip follow-through, Escape and outside press draw it back out of view
+(the outside listener ignores `#search-toggle`). Collapsed mobile `--chrome-top`
+is the `52px` header band; `body.search-open` restores ADR-200's
+`calc(52px + var(--search-height) + 8px)` line so the Playlist Bar and drawers
+ride under the open field. `_openBar` / `_closeBar` request `refitViewWindow()`.
+
 **ADR-175 / ADR-195: the persistent Playlist Bar** is the thin band below the
 search bar (**ADR-185: ephemeral — `display:none` when the queue is empty, so
 the second band is reclaimed; it appears only with ≥ 1 item**):
@@ -921,6 +932,7 @@ searches retired; nav/add move into the content-filter command row), 200
 (mobile chrome line — drawers and the Playlist Bar ride the search bar's bottom
 edge; a drawer covers the bar; the canvas still clears a live bar), 205
 (compact search rows + scrollbar on inquiry), 207 (mobile docked video),
+219 (mobile roll-down search drawer + header magnifier),
 209 (split top chrome: info bar · video · play bar; player overlay buttons
 retired; Plyr seek full-width with a taller vertical volume rail, bottom-right
 fullscreen and top-right settings), 211 (wide desktop Playlist Editor modal,
@@ -1150,9 +1162,11 @@ above (the footer hairline turns accent); `#main` shrinks and the
 `#app-footer` ResizeObserver re-seats the docked player. `_syncDesktopShellInsets()`
 publishes `--view-bottom-inset` and `--app-footer-h` (toasts / `.pc-notice`
 clear it). Below 769px both wrappers are `display: contents`, so every mobile
-rule below is unchanged. **Mobile geometry (ADR-200):** the
-drawers are `position:fixed` with `top: var(--chrome-top)` — the search bar's
-bottom edge + 8px gap (`--search-height` derived, ≈ 92px). The full-width
+rule below is unchanged. **Mobile geometry (ADR-200 / ADR-219):** the
+drawers are `position:fixed` with `top: var(--chrome-top)` — collapsed, that is
+the 52px header band with the roll-down search drawer tucked away; while
+`body.search-open` it is the search bar's bottom edge + 8px gap
+(`--search-height` derived, ≈ 92px). The full-width
 Playlist Bar shares that line at `z-index: 210`, so an open drawer draws **over**
 the bar (ADR-175's "never occluded" guarantee is desktop-only). The canvas alone
 is pushed clear of a live bar: mobile `#main` `padding-top` is

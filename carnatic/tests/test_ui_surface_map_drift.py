@@ -42,8 +42,9 @@ CLAIMS: dict[str, list[str]] = {
         'wdp-swaras', 'wdp-swara', 'wdp-swara-part',
         # §5 media player
         'id="mp-copy-toast"',
-        # §5 media player — ADR-184 grand track search
+        # §5 media player — ADR-184 grand track search + ADR-219 mobile toggle
         'id="search-bar"', 'id="track-search-input"', 'id="track-search-dropdown"',
+        'id="search-toggle"',
         # §5 media player — ADR-175 persistent Playlist Bar + ADR-195 editor
         'id="playlist-bar"', 'id="pb-count"', 'id="pb-now-playing"',
         'id="pb-prev"', 'id="pb-next"', 'id="pb-play"', 'id="pb-stop"',
@@ -193,6 +194,9 @@ CLAIMS: dict[str, list[str]] = {
         # §5 — ADR-208 intent-ordered row chips + composer chip
         "function _intentOrder", "function _buildSearchRowChips",
         "function _buildComposerResultChip",
+        # §5 — ADR-219 mobile roll-down drawer toggle
+        "function _openBar", "function _closeBar",
+        "getElementById('search-toggle')",
     ],
     "radio.js": [
         # §5 — ADR-206 radio mode (queue half)

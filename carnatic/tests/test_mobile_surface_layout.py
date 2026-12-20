@@ -56,18 +56,26 @@ def test_mobile_drawers_ride_the_search_bar_chrome_line():
 
 
 def test_mobile_chrome_line_is_the_search_bar_bottom():
-    """ADR-200: --chrome-top is the search bar's bottom edge + gap, shared by
-    the Playlist Bar and both drawers; the canvas alone clears a live bar."""
+    """ADR-200 / ADR-219: mobile --chrome-top collapses to the header band
+    (52px) while the roll-down search drawer is closed, and expands to the
+    search bar's bottom edge + gap (ADR-200's original line) while it is open.
+    The Playlist Bar and both drawers share that line; the canvas alone clears
+    a live bar."""
     css = BASE.read_text(encoding="utf-8")
     block = re.search(
-        r"@media \(max-width: 768px\) \{\s*:root \{ --chrome-top: "
-        r"calc\(52px \+ var\(--search-height, 32px\) \+ 8px\); \}",
+        r"@media \(max-width: 768px\) \{\s*(?:/\*[\s\S]*?\*/\s*)?"
+        r":root \{ --chrome-top: 52px; \}",
         css,
     )
     assert block, (
-        "mobile --chrome-top must be the search bar's bottom edge + gap, not a "
-        "fixed band that also clears the ephemeral Playlist Bar"
+        "collapsed mobile --chrome-top must reclaim the old search row "
+        "(the 52px header band)"
     )
+    assert re.search(
+        r"body\.search-open\s*\{\s*--chrome-top:\s*"
+        r"calc\(52px \+ var\(--search-height, 32px\) \+ 8px\);",
+        css,
+    ), "opening the mobile search drawer must restore the ADR-200 chrome line"
     # The bar and the drawers share that line; the bar drops below the drawers.
     assert re.search(
         r"#playlist-bar \{[^}]*top: var\(--chrome-top\);[^}]*z-index: 210;",
