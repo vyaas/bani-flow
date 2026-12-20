@@ -4980,7 +4980,7 @@
     }
     /* Exclude circular icon buttons and inline tree toggles — they size themselves */
     /* .vp-btn excluded: same visual size as .filter-dropdown-btn (both are pill controls) */
-    button:not(.rec-play-btn):not(.mp-plus-btn):not(.tree-rec-toggle):not(.row-accordion-chevron):not(.filter-dropdown-btn):not(.filter-clear):not(.help-btn):not(.co-add-chip):not(.co-edit-chip):not(.panel-nav-btn):not(.vp-btn):not(.lineage-popup-btn):not(.section-play-btn):not(.section-enqueue-btn):not(.section-help-btn):not(.mp-playlist-info-btn):not(.mp-queue-play):not(.mp-concert-toggle):not(.track-result-play):not(.track-result-enqueue):not(.wdp-swara):not(.plyr__control) {
+    button:not(.rec-play-btn):not(.mp-plus-btn):not(.tree-rec-toggle):not(.row-accordion-chevron):not(.filter-dropdown-btn):not(.filter-clear):not(.help-btn):not(.palette-btn):not(.co-add-chip):not(.co-edit-chip):not(.panel-nav-btn):not(.vp-btn):not(.lineage-popup-btn):not(.section-play-btn):not(.section-enqueue-btn):not(.section-help-btn):not(.mp-playlist-info-btn):not(.mp-queue-play):not(.mp-concert-toggle):not(.track-result-play):not(.track-result-enqueue):not(.wdp-swara):not(.plyr__control) {
       min-height: 44px;
     }
     /* Global mela-wheel operator rail: now that the keys live in a docked
@@ -6711,12 +6711,6 @@
     border-color: var(--accent-select);
     box-shadow: inset 0 0 0 1px var(--accent-select);
   }
-  .palette-sheet-open {
-    display: none; width: 100%; align-items: center; justify-content: space-between;
-    margin-top: 8px; padding: 8px 10px; border: 1px solid var(--border-strong);
-    border-radius: 6px; background: var(--bg-input); color: var(--fg);
-    font: inherit; font-size: 0.76rem; cursor: pointer;
-  }
   .palette-sheet-scrim {
     position: fixed; inset: 0; z-index: 239; background: rgba(0, 0, 0, 0.5);
   }
@@ -6762,10 +6756,6 @@
   }
   .pc-panel { position: absolute; right: 0; top: 0; bottom: 0; width: 38%; border-left: 1px solid var(--border); }
   .pc-name { display: block; padding: 4px 6px; font-size: 0.68rem; background: var(--bg-panel); }
-  @media (max-width: 768px) {
-    #palette-btn { display: none; }
-    .palette-sheet-open { display: flex; }
-  }
 </style>
 <!-- INJECT_PLYR_CSS -->
 </head>

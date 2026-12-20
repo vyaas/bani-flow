@@ -1078,10 +1078,10 @@ radio.js never owns a second catalogue (`TrackIndex`, search.js) or a second que
   templates.** ADR-179/180/182 tokens live here. New `--canvas-fg`,
   `--on-select/-comp/-raga/-danger`, `--lecdem-*`, `--her-chip-*`.
 - Palette picker lives in `templates/palette_picker.js` (`window.PalettePicker`):
-  desktop dial `#palette-btn` in `#app-title-float` + `#palette-pop` popover
-  (hover/↑↓ preview, click/Enter commit, Esc/outside revert, Reset), mobile
-  `#palette-sheet` opened from the help dialog's Palette row, and the
-  Appearance strip mounted in `#palette-appearance` inside `#hd-body`.
+  dial `#palette-btn` in `#app-title-float` on all viewports — desktop opens
+  `#palette-pop` (hover/↑↓ preview, click/Enter commit, Esc/outside revert,
+  Reset); mobile opens `#palette-sheet`. The Appearance strip is mounted in
+  `#palette-appearance` inside `#hd-body`.
 - Panel widths `--left-panel-width` / `--right-panel-width` are **derived from
   data** in `html_generator.py` (ADR-128 D7).
 - Canvas node geometry (sizes/shapes) lives in Python `graph_builder.py`;

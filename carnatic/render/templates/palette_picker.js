@@ -18,6 +18,10 @@
   var sheetScrim = document.getElementById('palette-sheet-scrim');
   var appearanceEl = document.getElementById('palette-appearance');
 
+  function isMobileView() {
+    return window.matchMedia('(max-width: 768px)').matches;
+  }
+
   function allPalettes() {
     return THEME.palettes().filter(function (p) { return p.offered; });
   }
@@ -90,6 +94,10 @@
     else host.appendChild(dialBtn);
     dialBtn.addEventListener('click', function (e) {
       e.stopPropagation();
+      if (isMobileView()) {
+        if (sheetEl && !sheetEl.hidden) closeSheet(); else openSheet();
+        return;
+      }
       if (open) closePopover(true); else openPopover();
     });
   }
@@ -245,14 +253,6 @@
     desc.textContent = 'Palette, saved on this device. Colours keep their meaning in every palette: amber = composition, teal = raga, each era keeps its hue.';
     appearanceEl.appendChild(desc);
 
-    var openRow = document.createElement('button');
-    openRow.type = 'button';
-    openRow.id = 'palette-sheet-open';
-    openRow.className = 'palette-sheet-open';
-    openRow.innerHTML = '<span>Palette</span><span aria-hidden="true">▸</span>';
-    openRow.addEventListener('click', openSheet);
-    appearanceEl.appendChild(openRow);
-
     var strip = document.createElement('div');
     strip.className = 'palette-strip';
     grouped().forEach(function (g) {
@@ -392,6 +392,7 @@
     sheetEl.style.transform = '';
     sheetEl.hidden = false;
     if (sheetScrim) sheetScrim.hidden = false;
+    if (dialBtn) dialBtn.setAttribute('aria-expanded', 'true');
     var close = sheetEl.querySelector('.palette-sheet-close');
     if (close) close.focus();
   }
@@ -401,6 +402,7 @@
     sheetEl.hidden = true;
     sheetEl.style.transform = '';
     if (sheetScrim) sheetScrim.hidden = true;
+    if (dialBtn) dialBtn.setAttribute('aria-expanded', 'false');
   }
 
   function refreshAll() {
