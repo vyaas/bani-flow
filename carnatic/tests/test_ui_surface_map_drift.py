@@ -54,8 +54,8 @@ CLAIMS: dict[str, list[str]] = {
         # §5 — ADR-206 radio chrome (strip in the bay, mobile tab + sheet)
         'id="radio-strip"', 'id="radio-toggle"', 'id="radio-sheet"', 'id="tab-radio"',
         'radio-march-ring',
-        # §6.3 — ADR-216 palette picker mounts + mobile sheet
-        'id="palette-sheet"', 'id="palette-sheet-scrim"',
+        # §6.3 — ADR-216 palette picker hosted by the shared dialog
+        'id="help-dialog"', 'id="hd-body"',
         # §6.4 — ADR-217 desktop app shell (header / footer rows)
         'id="app-header"', 'id="app-footer"', '--shell-columns', '--view-bottom-inset',
     ],
@@ -224,9 +224,9 @@ CLAIMS: dict[str, list[str]] = {
         "function applyPanelContentFilter", "CONTENT_FILTER_ZONES",
     ],
     "palette_picker.js": [
-        # §6.3 — ADR-216 palette picker component
+        # §6.3 — ADR-216 palette picker component (shared help dialog)
         "window.PalettePicker", "applyPalette", "palette-btn",
-        "palette-sheet", "bani:palette",
+        "palette-dialog", "openHelpDialog", "closeHelpDialog", "bani:palette",
     ],
     "mobile.js": [
         # §6.4 — drawer state machine

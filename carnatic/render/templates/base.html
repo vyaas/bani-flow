@@ -5268,7 +5268,7 @@
       grid-template-rows: var(--shell-row-h);
       align-items: center;
       flex-shrink: 0;
-      position: relative; z-index: 751;   /* search dropdown + palette popover clear players (≤700) */
+      position: relative; z-index: 751;   /* search dropdown clears players (≤700) */
       background: var(--bg-panel);
       border-bottom: 1px solid var(--border);
     }
@@ -5296,10 +5296,6 @@
     #app-header .palette-btn {
       width: var(--search-height, 32px); height: var(--search-height, 32px);
     }
-    /* The popover is a body-level fixed layer: drop it below the header row and
-       above the docked players (≤700). */
-    .palette-pop { top: calc(var(--shell-row-h) + 4px); z-index: 760; }
-
     /* D4 — the three bays share the header and footer walls. */
     #left-sidebar,
     #right-sidebar { margin-top: 0; }
@@ -6881,30 +6877,19 @@
       var(--era-living_pillars) 0 87%, var(--era-contemporary) 0);
     box-shadow: 0 0 0 1.5px var(--border-strong);
   }
-  .palette-pop {
-    position: fixed; top: 46px; right: 14px; z-index: 95;
-    width: 310px; max-height: min(72vh, 480px); overflow: auto;
-    background: var(--bg-panel); color: var(--fg);
-    border: 1px solid var(--border-strong); border-radius: 8px;
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
-    padding: 8px 0 6px; font-size: 0.72rem;
+  .palette-dialog { line-height: 1.4; margin: -4px -6px; }
+  .palette-dialog-note {
+    padding: 0 6px 6px; font-size: 0.68rem; color: var(--fg-muted);
   }
-  .palette-pop[hidden] { display: none; }
-  .palette-pop h4 {
-    margin: 0; padding: 2px 12px 6px; font-size: 0.66rem;
-    letter-spacing: 0.08em; text-transform: uppercase;
-    color: var(--fg-muted); font-weight: 600;
-    display: flex; justify-content: space-between; gap: 8px;
-  }
-  .palette-pop h4 span:last-child { text-transform: none; letter-spacing: 0; font-weight: 500; }
+  .palette-dialog-list { display: flex; flex-direction: column; }
   .palette-group {
-    padding: 6px 12px 2px; font-size: 0.62rem; letter-spacing: 0.1em;
+    padding: 8px 6px 3px; font-size: 0.62rem; letter-spacing: 0.1em;
     text-transform: uppercase; color: var(--fg-muted);
   }
   .palette-opt {
-    display: flex; align-items: center; gap: 8px; padding: 5px 12px;
-    cursor: pointer; width: 100%; border: 0; background: transparent;
-    color: var(--fg); font: inherit; text-align: left;
+    display: flex; align-items: center; gap: 8px; padding: 6px;
+    cursor: pointer; width: 100%; border: 0; border-radius: 4px;
+    background: transparent; color: var(--fg); font: inherit; text-align: left;
   }
   .palette-opt:hover, .palette-opt.is-kb { background: var(--bg-hover); }
   .palette-opt[aria-selected="true"] { box-shadow: inset 3px 0 0 var(--accent-select); }
@@ -6916,8 +6901,8 @@
   }
   .palette-swatch i { display: block; width: 9px; height: 100%; }
   .palette-swatch i.dot { width: 6px; }
-  .palette-pop-foot {
-    border-top: 1px solid var(--border); margin-top: 6px; padding: 7px 12px 2px;
+  .palette-dialog-foot {
+    border-top: 1px solid var(--border); margin-top: 6px; padding: 8px 6px 0;
     color: var(--fg-muted); font-size: 0.64rem;
     display: flex; justify-content: space-between; align-items: center; gap: 8px;
   }
@@ -6925,51 +6910,6 @@
     background: transparent; border: 0; padding: 0; cursor: pointer;
     color: var(--accent-link); font: inherit; text-decoration: underline;
   }
-  .palette-sheet-scrim {
-    position: fixed; inset: 0; z-index: 239; background: rgba(0, 0, 0, 0.5);
-  }
-  .palette-sheet-scrim[hidden] { display: none; }
-  .palette-sheet {
-    position: fixed; left: 0; right: 0; bottom: 0; z-index: 240;
-    background: var(--bg-panel); color: var(--fg);
-    border-top: 1px solid var(--border-strong);
-    border-radius: 14px 14px 0 0;
-    box-shadow: 0 -6px 18px rgba(0, 0, 0, 0.4);
-    padding: 8px 12px 18px; max-height: 74vh; overflow: auto;
-    touch-action: pan-y;
-  }
-  .palette-sheet[hidden] { display: none; }
-  .palette-sheet-grab {
-    width: 36px; height: 4px; border-radius: 2px;
-    background: var(--border-strong); margin: 0 auto 8px;
-  }
-  .palette-sheet-head {
-    display: flex; align-items: center; justify-content: space-between; gap: 8px;
-    font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em;
-    text-transform: uppercase; color: var(--fg-sub);
-  }
-  .palette-sheet-head span { flex: 1; }
-  .palette-sheet-head small {
-    text-transform: none; letter-spacing: 0; font-weight: 500; color: var(--fg-muted);
-  }
-  .palette-sheet-close {
-    background: transparent; border: 1px solid var(--border-strong);
-    border-radius: 5px; color: var(--fg); cursor: pointer;
-    font-size: 0.9rem; line-height: 1; padding: 2px 7px;
-  }
-  .palette-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
-  .palette-card {
-    border: 1px solid var(--border); border-radius: 8px; overflow: hidden;
-    background: transparent; color: var(--fg); padding: 0; cursor: pointer;
-    text-align: left; font: inherit;
-  }
-  .palette-card[aria-current="true"] { border: 2px solid var(--accent-select); }
-  .pc-vis { height: 44px; position: relative; display: block; }
-  .pc-vis b {
-    position: absolute; width: 10px; height: 10px; border-radius: 50%; top: 17px;
-  }
-  .pc-panel { position: absolute; right: 0; top: 0; bottom: 0; width: 38%; border-left: 1px solid var(--border); }
-  .pc-name { display: block; padding: 4px 6px; font-size: 0.68rem; background: var(--bg-panel); }
 </style>
 <!-- INJECT_PLYR_CSS -->
 </head>
@@ -7325,10 +7265,6 @@
 
 <!-- ADR-206: mobile radio sheet (above the tab bar, below the drawers) -->
 <div id="radio-sheet" role="group" aria-label="Radio station"></div>
-
-<!-- ADR-216: mobile palette sheet (one sheet at a time, ADR-036) -->
-<div id="palette-sheet-scrim" class="palette-sheet-scrim" aria-hidden="true" hidden></div>
-<div id="palette-sheet" class="palette-sheet" role="dialog" aria-modal="true" aria-label="Palette" hidden></div>
 
 <!-- ADR-027: reflective metadata inspector overlay -->
 <div id="meta-inspector" style="display:none">

@@ -1079,7 +1079,7 @@ search.js         exposes window.TrackIndex (ADR-206)
 radio.js          ADR-206: window.Radio — needs TrackIndex, MediaQueue, melasForFacet
 roles.js → edit_form_spec.js → entry_forms.js  (needs graphData + wireDrag/topZ)
 patch_cart.js → chip_dblclick.js → empty_tutorials.js
-palette_picker.js  ADR-216: palette dial/help strip/mobile sheet — after theme.js, before mobile.js
+palette_picker.js  ADR-216: palette dial + shared-dialog picker — after theme.js, before mobile.js
 mobile.js
 permalink.js    LAST — restores state using every global above
 ```
@@ -1136,9 +1136,10 @@ radio.js never owns a second catalogue (`TrackIndex`, search.js) or a second que
   templates.** ADR-179/180/182 tokens live here. New `--canvas-fg`,
   `--on-select/-comp/-raga/-danger`, `--lecdem-*`, `--her-chip-*`.
 - Palette picker lives in `templates/palette_picker.js` (`window.PalettePicker`):
-  dial `#palette-btn` in `#app-title-float` on all viewports — desktop opens
-  `#palette-pop` (hover/↑↓ preview, click/Enter commit, Esc/outside revert,
-  Reset); mobile opens `#palette-sheet`.
+  dial `#palette-btn` in `#app-title-float` on all viewports opens the shared
+  modal dialog (`#help-dialog`, ADR-195) titled *Palette* with contents
+  `#palette-dialog`: static header `#hd-bar`, scrollable `#hd-body` palette list
+  (hover/↑↓ preview, click/Enter commit, Esc/scrim/✕ revert, Reset).
 - Panel widths `--left-panel-width` / `--right-panel-width` are **derived from
   data** in `html_generator.py` (ADR-128 D7).
 - Canvas node geometry (sizes/shapes) lives in Python `graph_builder.py`;
