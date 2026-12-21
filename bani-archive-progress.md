@@ -20,6 +20,8 @@ Branch: `adr/222-bani-archive`
 - 2026-12-21: Bani Flow itself now requires Python >=3.11 and depends on `yt-dlp[default]>=2026.12.12` + `yt-dlp-ejs`; rebuilt `.bani-flow` on Python 3.12, migrated from yt-dlp 2026.7.4. Full suite green: 713 tests; `bani-render` + `validate` green.
 - 2026-12-21: Root-caused the real-smoke failure: venv yt-dlp 2026.7.4 (Python 3.10 cannot install >=2026.12.12 from pip) + missing JS runtime; media-downloader succeeded because its flatpak auto-updated to yt-dlp 2026.12.12 with bundled deno. Added `js_runtimes` auto-detect + `--no-js-runtimes`, `toolchain_error` classification (stop run, no cooldown), docs; installed official yt-dlp 2026.12.12 standalone binary in `.bani-flow/bin/yt-dlp` (old pip script backed up as `yt-dlp.pip-2026.7.4`). Real smoke now archives `-9lPTaPWSYA` (19,111,846 bytes, MKV).
 
+- 2026-12-21: End-to-end POC passed: archived 10 videos (serial runs, 1.51 GB, all MKV), `verify --all` 10/10 verified, manifest exported, and offline playback confirmed via `bani-serve --offline` (HTTP Range 206, local `<video>` mounts and plays, logical `youtube:<id>` identity preserved, missing entry shows strict "Offline copy unavailable" with no iframe).
+
 ## Commands added
 
 - `bani-archive sync|status|plan|run|show|refs|verify|retry|export|prune|config`
@@ -28,5 +30,5 @@ Branch: `adr/222-bani-archive`
 ## Deferred / operator notes
 
 - Visible UI offline toggle: explicitly deferred by ADR-222 (page flag `?offline=1`).
-- Real-network smoke (`bani-archive run --limit 1`) requires operator run against YouTube; all tests use fake yt-dlp.
+- Real-network smoke passed 2026-12-21 (10 videos); remaining 714 targets await operated campaign runs. All unit tests still use fake yt-dlp.
 - Default archive root `<repo>/archive/` is gitignored and relocatable; stop runs/server before moving.

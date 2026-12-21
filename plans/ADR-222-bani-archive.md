@@ -1,6 +1,6 @@
 # ADR-222 — bani-archive: an offline video backup for every YouTube link
 
-**Status**: Accepted — design approved by user 2026-12-21 (implementation pending)
+**Status**: Implemented — real end-to-end smoke passed 2026-12-21 (10 videos archived, verified, played under `bani-serve --offline`)
 **Review decisions**: best-available video+audio quality; relocatable archive root;
 `bani-serve --offline` flag; strict offline mode (no YouTube fallback); all four
 inventory categories included; pacing/budgets as proposed.
