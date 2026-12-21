@@ -139,8 +139,17 @@ Illustrative keys; defaults documented in doc 02:
 ignored with a warning. Secrets live in operator-provided files/env, not
 committed; logs redact cookie/proxy values. `yt-dlp` path defaults to the venv
 entry point; version is recorded per run. `js_runtimes` defaults to `auto`
-(enables whichever of deno/node/bun is on PATH via `--js-runtimes`, because
-recent yt-dlp releases require a JS runtime for YouTube extraction). `ffmpeg`/`ffprobe` are resolved from
+(enables whichever of deno/node/bun is on PATH via `--no-js-runtimes
+--js-runtimes ...`, because recent yt-dlp releases require a JS runtime for
+YouTube extraction).
+
+**Toolchain note (important):** YouTube extraction changes quickly. yt-dlp
+stable `2026.12.12` requires Python >= 3.11, so a Python 3.10 venv cannot
+`pip install` it. Either use a Python 3.11+ venv or install the official
+standalone `yt-dlp_linux` release binary and point `config.json`'s
+`yt_dlp_path` at it (or replace the venv's `bin/yt-dlp`). Keep a JS runtime
+installed (`deno` or `node`); without one, extraction/download fails with a
+toolchain error that stops the run instead of tripping the IP-block cooldown. `ffmpeg`/`ffprobe` are resolved from
 PATH and reported as missing with a warning if unavailable.
 
 ---

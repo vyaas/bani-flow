@@ -423,7 +423,7 @@ def run_command(
                         summary["cooldown_until"] = until
                         print(f"    blocked ({err_class}); cooldown until {until}")
                         break
-                    if outcome == "storage":
+                    if outcome in ("storage", "toolchain"):
                         conn.execute(
                             "UPDATE videos SET status=?, last_error_class=?, last_error=?, "
                             "updated_at=? WHERE video_id=?",
@@ -446,9 +446,16 @@ def run_command(
                         )
                         conn.commit()
                         failed += 1
-                        exit_reason = "storage_error"
+                        if outcome == "storage":
+                            exit_reason = "storage_error"
+                            print("    storage error; stopping run")
+                        else:
+                            exit_reason = "toolchain_error"
+                            print(
+                                "    yt-dlp toolchain error (missing/outdated JS runtime or extractor); "
+                                "update yt-dlp / install deno or node, then rerun"
+                            )
                         exit_code = EXIT_ERROR
-                        print("    storage error; stopping run")
                         break
                     attempts = int(row["attempts"] or 0) + 1
                     if outcome == "transient":

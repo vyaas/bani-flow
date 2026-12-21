@@ -21,6 +21,21 @@ _CLASS_PATTERNS: list[tuple[str, str, tuple[str, ...]]] = [
         ),
     ),
     (
+        "toolchain_error",
+        "toolchain",
+        (
+            "no supported javascript runtime",
+            "challenge solving failed",
+            "signature solving failed",
+            "n challenge solving failed",
+            "javascript runtime",
+            "remote component challenge solver",
+            "unsupported version of python",
+            "only python versions 3.11",
+            "yt-dlp-ejs",
+        ),
+    ),
+    (
         "ip_blocked",
         "blocked",
         (

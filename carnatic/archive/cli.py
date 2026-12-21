@@ -22,6 +22,35 @@ def _split_categories(values: list[str] | None) -> list[str] | None:
     return out or None
 
 
+_VALUE_OPTIONS = {
+    "--video-id", "--entity", "--id", "--data-dir", "--limit",
+    "--category", "--profile",
+}
+_SHOW_FLAGS = {"--json", "-h", "--help"}
+
+
+def _normalize_argv(argv: list[str]) -> list[str]:
+    """Make YouTube IDs starting with '-' parse as values, not options."""
+    out: list[str] = []
+    i = 0
+    while i < len(argv):
+        tok = argv[i]
+        if tok in _VALUE_OPTIONS and i + 1 < len(argv) and argv[i + 1].startswith("-"):
+            out.append(f"{tok}={argv[i + 1]}")
+            i += 2
+            continue
+        out.append(tok)
+        i += 1
+    # `show <id>` positional: move flags first and use `--` before a dash ID.
+    if out and out[0] == "show":
+        rest = out[1:]
+        flags = [t for t in rest if t in _SHOW_FLAGS]
+        positional = [t for t in rest if t not in _SHOW_FLAGS]
+        if len(positional) == 1 and positional[0].startswith("-"):
+            out = ["show", *flags, "--", positional[0]]
+    return out
+
+
 def _extract_root(argv: list[str]) -> tuple[list[str], str | None]:
     root = None
     rest: list[str] = []
@@ -305,6 +334,7 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     argv, root = _extract_root(argv)
+    argv = _normalize_argv(argv)
     parser = build_parser()
     args = parser.parse_args(argv)
     args.root = root

@@ -216,3 +216,25 @@ def test_root_resolution_and_relocation(canonical: Path, tmp_path: Path, monkeyp
         assert "schema_version" in doc
     finally:
         conn.close()
+
+
+def test_cli_accepts_youtube_ids_starting_with_dash(tmp_path: Path, capsys):
+    from carnatic.archive import cli
+
+    data = tmp_path / "data"
+    data.mkdir()
+    vid = "-AAAAAAAAAA"
+    (data / "tanpura.json").write_text(
+        json.dumps([{"index": 1, "id": vid, "url": f"https://www.youtube.com/watch?v={vid}",
+                     "title": "Dash ID tanpura", "duration": 60}])
+    )
+    root = tmp_path / "archive"
+    assert cli.main(["--root", str(root), "sync", "--data-dir", str(data)]) == 0
+    capsys.readouterr()
+    assert cli.main(["--root", str(root), "show", vid]) == 0
+    out = capsys.readouterr().out
+    assert vid in out and "Dash ID tanpura" in out
+    assert cli.main(["--root", str(root), "refs", "--video-id", vid]) == 0
+    assert vid in capsys.readouterr().out
+    assert cli.main(["--root", str(root), "retry", "--id", vid]) == 0
+    assert "reset 1 video" in capsys.readouterr().out

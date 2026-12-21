@@ -73,7 +73,11 @@ def js_runtime_args(cfg: dict) -> list[str]:
         runtimes = [r.strip() for r in configured.split(",") if r.strip()]
     elif isinstance(configured, (list, tuple)):
         runtimes = [str(r).strip() for r in configured if str(r).strip()]
-    args: list[str] = []
+    if not runtimes:
+        return []
+    # Match media-downloader's deterministic setup: clear yt-dlp's built-in
+    # runtime list, then enable only the detected/configured runtime(s).
+    args = ["--no-js-runtimes"]
     for runtime in runtimes:
         args.extend(["--js-runtimes", runtime])
     return args

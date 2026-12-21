@@ -152,6 +152,7 @@ def test_default_selector_is_best_available_with_no_cap(env):
     assert fetcher.BEST_AVAILABLE_FORMAT == "bestvideo+bestaudio/best"
     cfg = dict(env["cfg"], js_runtimes="node,deno")
     argv_rt = fetcher.build_ytdlp_argv(cfg, str(env["fake"] / "yt-dlp"), "AAAAAAAAAAA", env["root"])
+    assert "--no-js-runtimes" in argv_rt
     assert "--js-runtimes" in argv_rt
     assert argv_rt[argv_rt.index("--js-runtimes") + 1] == "node"
     assert argv_rt.count("--js-runtimes") == 2
@@ -338,6 +339,12 @@ def test_error_classification_table():
         "No space left on device": ("storage", "storage"),
         "temporary failure in name resolution": ("transient", "transient"),
         "Unsupported URL": ("unavailable", "unavailable"),
+        "WARNING: [youtube] No supported JavaScript runtime could be found":
+            ("toolchain", "toolchain_error"),
+        "Signature solving failed: Some formats may be missing":
+            ("toolchain", "toolchain_error"),
+        "WARNING: [youtube] [jsc] Remote component challenge solver script (node) was skipped":
+            ("toolchain", "toolchain_error"),
     }
     for text, expected in cases.items():
         assert policy.classify_error(text, 1) == expected, text
