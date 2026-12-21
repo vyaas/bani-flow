@@ -1,7 +1,9 @@
 {
   "id": "vatapi_ganapathim",
   "title": "Vatapi Ganapathim",
-  "aliases": [],
+  "aliases": [
+    "Vathapi Ganapathim"
+  ],
   "composer_id": "muthuswami_dikshitar",
   "raga_id": "hamsadhwani",
   "tala": "adi",

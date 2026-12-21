@@ -1,7 +1,9 @@
 {
   "id": "merusamana",
   "title": "Merusamana",
-  "aliases": [],
+  "aliases": [
+    "meru-samaana"
+  ],
   "composer_id": "tyagaraja",
   "raga_id": "mayamalavagowla",
   "tala": "adi",

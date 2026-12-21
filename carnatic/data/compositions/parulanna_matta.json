@@ -1,7 +1,10 @@
 {
   "id": "parulanna_matta",
   "title": "Parulanna Matta",
-  "aliases": ["Parulanamata"],
+  "aliases": [
+    "Parulanamata",
+    "ParLenna Mata Nammavaddu Prananayaka"
+  ],
   "composer_id": "dharmapuri_subbaraya_iyer",
   "raga_id": "kapi",
   "tala": "rupakam",

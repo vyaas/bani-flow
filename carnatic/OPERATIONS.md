@@ -289,6 +289,24 @@ Additive field additions (new optional field on an existing item) do NOT bump th
 Only genuinely-open items live here. When an item is resolved, move it to
 `plans/open-questions-archive.md` rather than marking it in place.
 
+#### Narada Gana Sabha 1994 — Semmangudi / TN Krishnan editorial gaps (raised 2026-12-21, librarian)
+Recording `narada_gana_sabha_1994_semmangudi` (Semmangudi Srinivasa Iyer, TN
+Krishnan, Guruvayur Dorai; YouTube `8hLVd8gj8nU`, Events CMANA) added with new
+composition `sri_kanta_niyeda` and alias updates; duplicate composition
+`anandha_natam_aaduvar` merged into `ananda_natam_aduvar`. The upload
+description has performers only; the timestamped tracklist was supplied by the
+developer.
+- `[FLAG]` `Mangalam` at `01:33:00` is stored as `type: "mangalam"` with
+  composition/raga/tala `null`; identity not stated in source.
+- `[FLAG]` Source track `1:24:20 "one more song"` skipped at developer request.
+- `[FLAG]` Description-only performers Vaikom Gopalakrishnan (ghatam), Palai
+  Ramachandran (vocal support), and V Subramaniam (vocal support) omitted at
+  developer request; no musician nodes exist.
+- `[FLAG]` `divakara_tanujam` catalog tala `Eka` is not registered in
+  `talas.json`; performance carries `Eka`.
+- `[FLAG]` `sri_kanta_niyeda` language left unset (karnatik.com `c31414.shtml`
+  leaves Language blank).
+
 #### MD Ramanathan Adyar 1977 house concert — editorial gaps (raised 2026-12-18, librarian)
 Recording `adyar_1977_md_ramanathan` (MD Ramanathan, TN Krishnan, Umayalpuram
 Sivaraman; YouTube `6RxkiXGiIXs`, Sarasvathi Gaanam enhanced transfer) added with

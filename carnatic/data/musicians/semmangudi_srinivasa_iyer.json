@@ -1,7 +1,9 @@
 {
   "id": "semmangudi_srinivasa_iyer",
   "label": "Semmangudi Srinivasa Iyer",
-  "aliases": [],
+  "aliases": [
+    "Sri Semmangudi Srinivasa Iyer"
+  ],
   "sources": [
     {
       "url": "https://en.wikipedia.org/wiki/Semmangudi_Srinivasa_Iyer",
@@ -96,7 +98,7 @@
     {
       "url": "https://youtu.be/xO-aap9ta9U",
       "label": "anandha naTam aaDuvar · Poorvikalyani · rupakam",
-      "composition_id": "anandha_natam_aaduvar",
+      "composition_id": "ananda_natam_aduvar",
       "raga_id": "poorvikalyani",
       "tala": "rupakam",
       "performers": [

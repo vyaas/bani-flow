@@ -1,0 +1,145 @@
+{
+  "id": "narada_gana_sabha_1994_semmangudi",
+  "video_id": "8hLVd8gj8nU",
+  "url": "https://youtu.be/8hLVd8gj8nU",
+  "title": "Semmangudi Srinivasa Iyer & T N Krishnan — SangeethaSaagara Concert, Narada Gana Sabha, 1994 (CMANA)",
+  "short_title": "SangeethaSaagara 1994",
+  "date": "1994-08-20",
+  "venue": "Narada Gana Sabha, Chennai",
+  "occasion": "CMANA SangeethaSaagara Concert",
+  "sources": [
+    {
+      "url": "https://youtu.be/8hLVd8gj8nU",
+      "label": "YouTube — Events CMANA",
+      "type": "other"
+    }
+  ],
+  "sessions": [
+    {
+      "session_index": 1,
+      "performers": [
+        {
+          "musician_id": "semmangudi_srinivasa_iyer",
+          "role": "vocal"
+        },
+        {
+          "musician_id": "tn_krishnan",
+          "role": "violin"
+        },
+        {
+          "musician_id": "guruvayur_dorai",
+          "role": "mridangam"
+        }
+      ],
+      "performances": [
+        {
+          "performance_index": 1,
+          "timestamp": "00:00:01",
+          "offset_seconds": 1,
+          "composition_id": "vatapi_ganapathim",
+          "raga_id": "hamsadhwani",
+          "tala": "adi",
+          "composer_id": "muthuswami_dikshitar",
+          "display_title": "Vatapi Ganapathim"
+        },
+        {
+          "performance_index": 2,
+          "timestamp": "00:08:00",
+          "offset_seconds": 480,
+          "composition_id": "merusamana",
+          "raga_id": "mayamalavagowla",
+          "tala": "adi",
+          "composer_id": "tyagaraja",
+          "display_title": "Merusamana"
+        },
+        {
+          "performance_index": 3,
+          "timestamp": "00:20:22",
+          "offset_seconds": 1222,
+          "composition_id": "ananda_natam_aduvar",
+          "raga_id": "poorvikalyani",
+          "tala": "rupakam",
+          "composer_id": "neelakanta_sivan",
+          "display_title": "Ananda Natam Aduvar"
+        },
+        {
+          "performance_index": 4,
+          "timestamp": "00:30:17",
+          "offset_seconds": 1817,
+          "composition_id": "divakara_tanujam",
+          "raga_id": "yadukulakamboji",
+          "tala": "Eka",
+          "composer_id": "muthuswami_dikshitar",
+          "display_title": "Divakara Tanujam"
+        },
+        {
+          "performance_index": 5,
+          "timestamp": "00:44:10",
+          "offset_seconds": 2650,
+          "composition_id": "sri_kanta_niyeda",
+          "raga_id": "bhavapriya",
+          "tala": "deshadi",
+          "composer_id": "tyagaraja",
+          "display_title": "Sri Kanta Niyeda"
+        },
+        {
+          "performance_index": 6,
+          "timestamp": "00:48:00",
+          "offset_seconds": 2880,
+          "composition_id": "o_rangasayi",
+          "raga_id": "kambhoji",
+          "tala": "adi",
+          "composer_id": "tyagaraja",
+          "display_title": "O Rangasayi"
+        },
+        {
+          "performance_index": 7,
+          "timestamp": "01:11:50",
+          "offset_seconds": 4310,
+          "composition_id": null,
+          "raga_id": null,
+          "tala": null,
+          "composer_id": null,
+          "display_title": "Tani Avarthanam",
+          "notes": "Source gives 'Tani from 71:50' (interpreted as 01:11:50); percussion solo — Guruvayur Dorai (mridangam); follows O Rangasayi",
+          "type": "tani"
+        },
+        {
+          "performance_index": 8,
+          "timestamp": "01:16:45",
+          "offset_seconds": 4605,
+          "composition_id": "ayi_murali_mukunda",
+          "raga_id": "senchurutti",
+          "tala": null,
+          "composer_id": null,
+          "display_title": "Ayi Murali Mukunda (Slokam)",
+          "notes": "slokam; free rhythm",
+          "type": "sloka"
+        },
+        {
+          "performance_index": 9,
+          "timestamp": "01:20:50",
+          "offset_seconds": 4850,
+          "composition_id": "parulanna_matta",
+          "raga_id": "kapi",
+          "tala": "rupakam",
+          "composer_id": "dharmapuri_subbaraya_iyer",
+          "display_title": "Parulanna Matta (Javali)",
+          "notes": "Javali by Dharmapuri Subbaraya Iyer in Kapi, Rupakam tala"
+        },
+        {
+          "performance_index": 10,
+          "timestamp": "01:33:00",
+          "offset_seconds": 5580,
+          "composition_id": null,
+          "raga_id": null,
+          "tala": null,
+          "composer_id": null,
+          "display_title": "Mangalam",
+          "notes": "closing mangalam; identity not stated in source",
+          "type": "mangalam"
+        }
+      ]
+    }
+  ]
+}

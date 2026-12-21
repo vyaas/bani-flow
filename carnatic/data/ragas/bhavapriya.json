@@ -2,7 +2,9 @@
   "id": "bhavapriya",
   "name": "Bhavapriyā",
   "tradition": "carnatic",
-  "aliases": [],
+  "aliases": [
+    "bhaavapriyaa"
+  ],
   "melakarta": 44,
   "is_melakarta": true,
   "cakra": 8,

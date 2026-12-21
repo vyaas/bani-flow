@@ -1,7 +1,9 @@
 {
   "id": "guruvayur_dorai",
   "label": "Guruvayur Dorai",
-  "aliases": [],
+  "aliases": [
+    "Guruvayoor Durai"
+  ],
   "sources": [
     {
       "url": "https://en.wikipedia.org/wiki/Guruvayur_Dorai",
