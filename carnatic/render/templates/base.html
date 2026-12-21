@@ -6921,6 +6921,140 @@
     background: transparent; border: 0; padding: 0; cursor: pointer;
     color: var(--accent-link); font: inherit; text-decoration: underline;
   }
+
+  /* ══════════════════════════════════════════════════════════════════════════
+     ADR-221: mobile touch-target tiers (fat-finger pass)
+     ──────────────────────────────────────────────────────────────────────────
+     Tier A (--tap-min, 44px): playback-changing, destructive or leave-the-app
+     controls. Tier B (--tap-min-b, 36px): benign chrome; effective boxes must
+     not overlap. --tap-gutter: inert space between a chip strip and its action
+     column. An ::after extension can never exceed the pitch between
+     neighbours, so dense controls get real boxes and reset extensions; sparse
+     ones get a fixed-size hit area centred on the glyph. Last in the cascade
+     on purpose — it overrides the ADR-179/181/205 compact sizes on phones.
+     ══════════════════════════════════════════════════════════════════════════ */
+  :root {
+    --tap-min:    44px;
+    --tap-min-b:  36px;
+    --tap-gutter: 8px;
+  }
+  @media (max-width: 768px) {
+    /* D2 — option A: every playable row is a 44px pitch; ▶ and + are two
+       abutting 44×44 cells. --row-act-strip recomputes from these. */
+    :root {
+      --row-act-size: var(--tap-min);
+      --row-act-gap:  0px;
+    }
+    .rec-play-btn::after,
+    .mp-plus-btn::after,
+    .section-play-btn::after,
+    .section-enqueue-btn::after { inset: 0; }
+    .section-play-acts { gap: var(--row-act-gap); }
+    /* The action column carries the inert gutter on its leading edge. */
+    :is(#left-sidebar, #right-sidebar, #playlist-bar, #wheel-rec-panel) .trail-acts,
+    :is(#left-sidebar, #right-sidebar, #wheel-rec-panel) .tree-comp-acts,
+    :is(#left-sidebar, #right-sidebar) .section-hdr-right {
+      flex: 0 0 calc(var(--row-act-strip) + var(--tap-gutter));
+      width: calc(var(--row-act-strip) + var(--tap-gutter));
+      min-width: calc(var(--row-act-strip) + var(--tap-gutter));
+      padding-left: var(--tap-gutter);
+    }
+    /* The filter row's ▶ + cells reach 10px above the field; the margin keeps
+       them a gutter clear of the header chip row's popup. */
+    #trail-filter-row,
+    #rec-filter-row { gap: var(--tap-gutter); margin-top: 6px; }
+
+    /* D3 — search rows: same 44px cells; the background still plays. */
+    .track-result { gap: 0; padding: 0 0 0 8px; }
+    .track-result-chips { margin-right: var(--tap-gutter); }
+    .track-result-play,
+    .track-result-enqueue { width: var(--tap-min); height: var(--tap-min); }
+    .track-result-play::after,
+    .track-result-enqueue::after { inset: 0; }
+    /* Open results span the width; the wheel's edge rail would otherwise peek
+       out as an 8px sliver beside the + column. */
+    body:has(#track-search-input[aria-expanded="true"]) #wheel-nav-frame { visibility: hidden; }
+    .search-clear { position: relative; }
+    .search-clear::after {
+      content: ''; position: absolute; top: 50%; left: 50%;
+      width: var(--tap-min); height: var(--tap-min);
+      transform: translate(-50%, -50%);
+    }
+
+    /* D4/D6 — Playlist Bar: Stop moves to a long-press on Pause; the eight
+       remaining controls share the bar as gapless cells (44px at ≥384px,
+       ≈41px on a 360px phone). */
+    #playlist-bar { gap: 0; }
+    #playlist-bar .pb-transport { gap: 0; }
+    #playlist-bar .pb-btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-width: min(var(--tap-min), calc((100vw - 32px) / 8));
+      min-height: var(--tap-min);
+      padding: 0;
+    }
+    #pb-stop,
+    .mp-queue-stop { display: none !important; }
+    #pb-play,
+    .mp-queue-play {
+      -webkit-touch-callout: none;
+      -webkit-user-select: none; user-select: none;
+      touch-action: manipulation;
+    }
+
+    /* D6 — Playlist Editor row actions: gapless 44×44 cells; Remove sits
+       after the gutter. */
+    .mp-queue-actions { gap: 0; }
+    .mp-queue-play,
+    .mp-queue-op,
+    .mp-queue-remove {
+      width: var(--tap-min); height: var(--tap-min);
+      min-width: var(--tap-min); padding: 0;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .mp-queue-play::after { inset: 0; }
+    .mp-queue-remove { margin-left: var(--tap-gutter); }
+
+    /* Panel header: the external link leaves the app (tier A, 44px centred,
+       gutter from the popup); the lineage popup is tier B. */
+    .lineage-popup-btn {
+      position: relative;
+      min-width: var(--tap-min-b); justify-content: center;
+    }
+    .lineage-popup-btn::after {
+      content: ''; position: absolute; left: 0; right: 0; top: 50%;
+      height: var(--tap-min-b); transform: translateY(-50%);
+    }
+    .panel-hdr-ext-link { position: relative; margin-left: calc(var(--tap-gutter) + 2px); }
+    .panel-hdr-ext-link::after {
+      content: ''; position: absolute; top: 50%; left: 50%;
+      width: var(--tap-min); height: var(--tap-min);
+      transform: translate(-50%, -50%);
+    }
+
+    /* Header icon row (tier B): 36×44 hit cells centred on each glyph,
+       spaced so neighbouring cells abut without overlapping. */
+    #app-title-float { gap: 8px; }
+    #app-title-float .panel-nav-group { gap: 8px; }
+    #app-title-float .palette-btn { position: relative; margin: 0 2px; }
+    #app-title-float :is(.search-toggle-btn, .panel-nav-btn, .palette-btn, .help-btn)::after {
+      content: ''; position: absolute; inset: auto; top: 50%; left: 50%;
+      width: var(--tap-min-b); height: var(--tap-min);
+      transform: translate(-50%, -50%);
+    }
+
+    /* Graph toolbar (tier B): 36px-tall hit bands on the 24px pills. */
+    #layout-controls-float { gap: 12px 6px; }
+    #layout-controls-float .lc-row-layout { gap: 6px; }
+    .vp-btn { padding: 4px 9px; }
+    .filter-dropdown-btn { padding: 4px 8px; }
+    .vp-btn,
+    .filter-dropdown-btn { position: relative; }
+    .vp-btn::after,
+    .filter-dropdown-btn::after {
+      content: ''; position: absolute; left: 0; right: 0; top: 50%;
+      height: var(--tap-min-b); transform: translateY(-50%);
+    }
+  }
 </style>
 <!-- INJECT_PLYR_CSS -->
 </head>
