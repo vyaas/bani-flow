@@ -17,6 +17,7 @@ Branch: `adr/222-bani-archive`
 - 2026-12-21: P2/P3 runner + tests written; fake yt-dlp success/failure/ban/timeout, circuit breaker, verify/retry/prune, lock, backoff covered.
 - 2026-12-21: P4 server Range/HEAD/416/traversal tests + archive.js behavioural tests (local swap, strict no-fallback, failed memo, identity preserved); UIMAP §5/§6.1/§6.2/R6 + drift test updated.
 - 2026-12-21: Render gate green (`bani-render`, `cli.py validate`), full suite green: 712 tests.
+- 2026-12-21: Fixed yt-dlp JS runtime auto-detection (`--js-runtimes node`) after real smoke showed the "No supported JavaScript runtime" warning; config key `js_runtimes` added (`auto` by default). Real-network smoke from this host still gets YouTube HTTP 403 on googlevideo download — circuit breaker tripped correctly; operator needs cookies/proxy or a YouTube-permitted network.
 
 ## Commands added
 

@@ -850,6 +850,7 @@ def _probe_metadata(cfg: dict, root: Path, video_id: str) -> dict[str, Any]:
     argv = [
         binary,
         "--ignore-config",
+        *fetcher.js_runtime_args(cfg),
         "--no-playlist",
         "--skip-download",
         "--dump-single-json",

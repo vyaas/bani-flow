@@ -57,6 +57,28 @@ def ytdlp_version(cfg: dict) -> str | None:
     return None
 
 
+def js_runtime_args(cfg: dict) -> list[str]:
+    """--js-runtimes flags for yt-dlp YouTube challenge solving.
+
+    yt-dlp only enables deno by default; node/bun must be requested explicitly.
+    "auto" enables whichever of deno/node/bun is on PATH.
+    """
+    configured = cfg.get("js_runtimes", "auto")
+    runtimes: list[str] = []
+    if configured in (None, "", "auto"):
+        for name in ("deno", "node", "bun"):
+            if shutil.which(name):
+                runtimes.append(name)
+    elif isinstance(configured, str):
+        runtimes = [r.strip() for r in configured.split(",") if r.strip()]
+    elif isinstance(configured, (list, tuple)):
+        runtimes = [str(r).strip() for r in configured if str(r).strip()]
+    args: list[str] = []
+    for runtime in runtimes:
+        args.extend(["--js-runtimes", runtime])
+    return args
+
+
 def build_ytdlp_argv(cfg: dict, binary: str, video_id: str, root: Path) -> list[str]:
     profile = cfg.get("profile") or "best-available"
     selector = PROFILES.get(profile)
@@ -67,6 +89,7 @@ def build_ytdlp_argv(cfg: dict, binary: str, video_id: str, root: Path) -> list[
     argv = [
         binary,
         "--ignore-config",
+        *js_runtime_args(cfg),
         "--no-playlist",
         "--newline",
         "--no-overwrites",

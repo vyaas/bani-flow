@@ -128,14 +128,19 @@ Illustrative keys; defaults documented in doc 02:
   "cookies_file": null,
   "cookies_from_browser": null,
   "proxy": null,
-  "limit_rate": null
+  "limit_rate": null,
+  "yt_dlp_path": null,
+  "ffprobe_path": null,
+  "js_runtimes": "auto"
 }
 ```
 
 `concurrency` is fixed at 1 in code; setting anything else is rejected or
 ignored with a warning. Secrets live in operator-provided files/env, not
 committed; logs redact cookie/proxy values. `yt-dlp` path defaults to the venv
-entry point; version is recorded per run. `ffmpeg`/`ffprobe` are resolved from
+entry point; version is recorded per run. `js_runtimes` defaults to `auto`
+(enables whichever of deno/node/bun is on PATH via `--js-runtimes`, because
+recent yt-dlp releases require a JS runtime for YouTube extraction). `ffmpeg`/`ffprobe` are resolved from
 PATH and reported as missing with a warning if unavailable.
 
 ---

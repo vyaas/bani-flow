@@ -32,6 +32,10 @@ DEFAULT_CONFIG: dict = {
     # Operator-configurable binary paths (tests point yt_dlp_path at a fake).
     "yt_dlp_path": None,
     "ffprobe_path": None,
+    # yt-dlp 2025+ needs a JS runtime to solve YouTube challenges. "auto"
+    # enables whichever of deno/node/bun is installed; operator may override
+    # with a string or list of runtime names/paths.
+    "js_runtimes": "auto",
     "keep_run_logs": 20,
 }
 
