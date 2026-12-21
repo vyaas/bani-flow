@@ -776,6 +776,23 @@ the video surface. `_buildQueueRowChips` appends the composition's
 composed track's identity rail reads performer · raga · composition · composer
 and the composer chip opens the composer's other works.
 
+**ADR-222: offline archive source swap.** `templates/archive.js` owns
+`window.Archive` (initialised on load, reads `?offline=1` set by
+`bani-serve --offline`, fetches `/archive/manifest.json` once with
+`cache:no-store`). `media_player.js` `mountPlayer()` is the single choke point:
+in offline mode it calls `Archive.resolvePlayback(media)` and mounts a local
+HTML5 `video` source (`provider:'video'`, url `/archive/media/...`) when a
+verified entry exists, adds the non-flow `.archive-badge` ("offline copy"), and
+otherwise (or on local `error` event, memoised via `Archive.markFailed`) shows
+the `.archive-unavailable` notice and returns null — **strict mode never mounts
+a YouTube source**. The logical MediaRef / `mediaKey()` stay `youtube:<id>`, so
+queue identity, radio, search, playlists, permalinks, chapters, `startSeconds`,
+and copy/share/watch links are unchanged (share/copy still point at YouTube).
+The HTML5 `<video>` has a real volume API, so `#pb-volume` stays enabled
+(`_syncVolumeControls` already keys off `controller.getVolume()`). Native
+`<video>` fallback exists if Plyr is absent; raw-iframe fallback uses the
+resolved playback source only.
+
 **ADR-209: Plyr-only controls — bottom play/seek row, bottom-right volume stack.**
 The retired ADR-194 operator rail (`.mp-player-ops`) and window controls
 (`.mp-player-controls`) are replaced by the Playlist Bar operators above. The
@@ -1086,6 +1103,7 @@ data_js           injected consts: elements, ragas, compositions, recordings,
 plyr.min.js       vendored; defines window.Plyr
 graph_view.js     defines cy (loads before data consumers? no — after data_js)
 media_providers.js  parseMediaUrl / mediaKey / resolveMedia
+archive.js        ADR-222: window.Archive offline resolver (after providers, before player)
 panel_components.js  MUST precede media_player.js + bani_flow.js (ADR-128)
 media_player.js
 timeline_view.js
@@ -1116,9 +1134,15 @@ permalink.js    LAST — restores state using every global above
    §3 tap / §4 click ── Radio.onGraphNode / onWheelFacet ──► radio.js station
    radio.js ── Radio.tuneIn → MediaQueue.addItems(meta.radio) ──► §5 queue
    §5 _refreshQueuePanels ── Radio.onQueueChange ──► needle (§4), halo (§3), keep tuned
+   §5 mountPlayer ── Archive.resolvePlayback (offline only) ──► /archive/manifest.json
 ```
 radio.js never owns a second catalogue (`TrackIndex`, search.js) or a second queue
 (`MediaQueue`); the views reach it only through guarded `window.Radio && …` hooks.
+`Archive` likewise only supplies a playback source at `mountPlayer()`; it never
+owns a queue, catalogue, or changed media identity. `carnatic/serve.py` serves
+`/archive/manifest.json` (no-store) and Range-capable `/archive/media/...` from
+the relocatable archive root (`--archive-dir` / `$BANI_ARCHIVE_HOME` /
+`<repo>/archive`).
 
 ### 6.3 Theme & look-and-feel (single sources, ADR-028 + ADR-216)
 
@@ -1307,6 +1331,23 @@ with `registerQueueItem` so they enqueue like everything else.
    recipe (`r.f`) then round-trips for free.
 5. Gate: `bani-render` → `pytest carnatic/tests/` (`test_radio.py`,
    `test_queue_permalink.py`, `test_ui_surface_map_drift.py`).
+
+### R6 — "Offline archive playback / server routes" (ADR-222)
+
+1. `carnatic/archive/` owns syncing, SQLite catalog, fetching, verification, and
+   `manifest.json`; `bani-archive run` regenerates the manifest (no `bani-render`
+   needed after a download).
+2. `archive.js` reads `?offline=1` and fetches `/archive/manifest.json` once;
+   `Archive.resolvePlayback()` maps `youtube:<id>` → local `video` MediaRef but
+   never mutates logical media or `mediaKey`.
+3. `mountPlayer()` is the only mount choke point: swap `playback` source there,
+   show `.archive-unavailable` and return null when strict offline has no entry
+   or playback fails (no YouTube fallback), keep `media` for identity/links.
+4. `serve.py` implements `/archive/manifest.json` no-store + `/archive/media/...`
+   Range 200/206/416/HEAD with path-traversal protection; root is relocatable
+   via `--archive-dir`/`$BANI_ARCHIVE_HOME`.
+5. Gate: `bani-render`, `pytest carnatic/tests/` (`test_archive_*`,
+   `test_ui_surface_map_drift.py`), server Range/traversal tests.
 
 ### R4 — "Change the look and feel"
 

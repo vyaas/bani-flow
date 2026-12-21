@@ -186,6 +186,11 @@ CLAIMS: dict[str, list[str]] = {
         # §5 — provider registry (ADR-154)
         "parseMediaUrl", "mediaKey", "embedSource",
     ],
+    "archive.js": [
+        # §5 — ADR-222 offline playback resolver (after providers, before player)
+        "window.Archive", "resolvePlayback:", "entryFor:",
+        "isOffline:", "showUnavailable:", "markFailed:",
+    ],
     "search.js": [
         # §5 — ADR-184 grand track search (index over performances + youtube[])
         "function _getIndex", "function _entryFromPerf", "function _entryFromTrack",

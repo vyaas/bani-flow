@@ -72,6 +72,13 @@
   // ── restoreStateFromHash ─────────────────────────────────────────────────
   // Decodes and replays the permalink. Called once on page load.
   async function restoreStateFromHash() {
+    // ADR-222: in offline mode wait for the archive manifest resolve (or fail)
+    // before mounting playback, otherwise strict mode would reject a valid
+    // archived permalink simply because the fetch is still in flight.
+    if (window.Archive && window.Archive.isOffline && window.Archive.isOffline() &&
+        window.Archive._ready) {
+      try { await window.Archive._ready; } catch (e) {}
+    }
     var state = await decodePermalinkHash(window.location.hash);
     if (!state) return;
 
