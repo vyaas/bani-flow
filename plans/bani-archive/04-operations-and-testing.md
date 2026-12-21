@@ -143,13 +143,14 @@ entry point; version is recorded per run. `js_runtimes` defaults to `auto`
 --js-runtimes ...`, because recent yt-dlp releases require a JS runtime for
 YouTube extraction).
 
-**Toolchain note (important):** YouTube extraction changes quickly. yt-dlp
-stable `2026.12.12` requires Python >= 3.11, so a Python 3.10 venv cannot
-`pip install` it. Either use a Python 3.11+ venv or install the official
-standalone `yt-dlp_linux` release binary and point `config.json`'s
-`yt_dlp_path` at it (or replace the venv's `bin/yt-dlp`). Keep a JS runtime
-installed (`deno` or `node`); without one, extraction/download fails with a
-toolchain error that stops the run instead of tripping the IP-block cooldown. `ffmpeg`/`ffprobe` are resolved from
+**Toolchain note (important):** YouTube extraction changes quickly. Bani Flow
+now requires Python >= 3.11 and depends on `yt-dlp[default]>=2026.12.12`
+(which includes `yt-dlp-ejs` for JS challenge parsing), so a normal
+`pip install -e .` gives a working extractor. Keep a JS runtime installed
+(`deno` or `node`; `js_runtimes: "auto"` detects either) — without one,
+extraction/download fails with a toolchain error that stops the run instead
+of tripping the IP-block cooldown. Operators may still override
+`yt_dlp_path` for a standalone release binary. `ffmpeg`/`ffprobe` are resolved from
 PATH and reported as missing with a warning if unavailable.
 
 ---

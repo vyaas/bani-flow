@@ -96,7 +96,7 @@ pytest
 
 ## Code style
 
-- Python: formatted with `ruff` (line length 100, target Python 3.10).
+- Python: formatted with `ruff` (line length 100, target Python 3.11).
 - JSON: 2-space indent, `ensure_ascii=False` (non-ASCII names are preserved as-is).
 - Commit messages: imperative mood, present tense (`Add Lalgudi Jayaraman node`,
   not `Added` or `Adding`).
