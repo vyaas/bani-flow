@@ -178,6 +178,9 @@ category label);
 groups (`.trail-acts`, `.tree-comp-acts`) reserve a fixed two-slot column and
 section headers (`.section-hdr-right`) two; play/enqueue badges share
 `--row-act-size`, and row labels are single-line horizontal-scroll surfaces.
+**ADR-221 (mobile):** `--row-act-size` = `--tap-min` (44px) and
+`--row-act-gap` = 0, so ▶ / + are two abutting 44×44 cells (playable rows are a
+44px pitch) behind an inert `--tap-gutter` (8px) on the column's leading edge.
 **ADR-180:** every row is a fixed-height ribbon — the composer chip is inlined
 on the composition line, multi-recording lists are always visible, and the
 perf/bracket fold chevrons are retired. **ADR-199:** panel category
@@ -598,7 +601,13 @@ verbatim: YouTube sprite (`_ICON_PLAYER_WATCH`), copy (`_ICON_PLAYER_COPY`), and
 is a play/pause toggle (`❚❚` while the current item sounds, `▶` otherwise,
 `_pbPlayPauseCurrent`) and `#pb-stop` is a dedicated, non-toggling stop; the
 current row carries the same toggle plus an `mp-queue-stop` button (styled by
-the bar's `.pb-btn`, so both stops read identically). **ADR-209:** the player's own overlay controls (chevron, close, external-play,
+the bar's `.pb-btn`, so both stops read identically). **ADR-221 (mobile):**
+both Stop buttons are hidden; a touch/pen hold (≥550ms) on `#pb-play` or the
+current row's `.mp-queue-play` stops (`_bindLongPressStop` → `_pbStopCurrent`,
+"Stopped" toast; the trailing click is swallowed by `_consumeLongPress()`), and
+their titles end "· hold to stop". Bar buttons are gapless cells
+`min(44px, (100vw − 32px) / 8)` wide; editor row actions are 44×44 with Remove
+after the gutter. **ADR-209:** the player's own overlay controls (chevron, close, external-play,
 copy, permalink) are **retired** — all of them live on the Playlist Bar
 (`#pb-video-toggle`, `#pb-stop`, `#pb-watch`, `#pb-copy`, `#pb-share`).
 **ADR-195:** the bar is
@@ -659,8 +668,8 @@ the results narrow to that name (`_getIndex`, `_entryFromPerf`,
 `_entryFromTrack`). Each result row (`.track-result`) is the shared chip strip +
 **play** (`MediaQueue.playContent`) + **enqueue** (`MediaQueue.addItem`).
 **ADR-205:** a row is a compact single line — the play/enqueue pair is icon-
-sized (excluded from the mobile 44px touch floor, with an off-layout hit
-expansion) — and the strip's horizontal scrollbar stays invisible until the
+sized on desktop (**ADR-221:** 44×44 cells on mobile, a 44px row pitch; the row
+background still plays) — and the strip's horizontal scrollbar stays invisible until the
 pointer is over it or it is being thumbed (`.is-scrolling`, set by
 `search.js`).
 **ADR-208:** the row's chip order follows the query intent, classified from
@@ -834,7 +843,10 @@ registry: `parseMediaUrl`, `mediaKey`, `embedSource`, `resolveMedia` — ADR-154
 - **`MediaQueue`** (`window.MediaQueue`): `{items, index, active, currentKey,
   panelOpen, playlistId}` (ADR-164: source-playlist id for share-by-reference,
   dropped on any queue edit; `_pendingSeek` = one-shot permalink restore seek);
-  `start(items, startIndex, opts)` (also `window.startMediaQueue`),
+  `start(items, startIndex, opts)` (also `window.startMediaQueue`, which
+  **ADR-221** wraps with a "Queue replaced · Undo" toast via
+  `snapshot()`/`restore()` when a live, different queue is replaced; editor
+  Remove goes through `_removeQueueItemWithUndo(i)`),
   `advance`, `jumpTo`/`previous`/`next`, `removeAt(i)`, `move(from,to)`
   (recomputes `index` from `currentKey` — the reorder precedent), `isCurrent`,
   `setPanelOpen`. **Invariant:** items' `media` must be MediaRef-normalised

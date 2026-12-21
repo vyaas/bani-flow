@@ -2342,7 +2342,37 @@ const MediaQueue = {
 };
 window.MediaQueue = MediaQueue;
 window.Playlist = MediaQueue;   // ADR-175: the Current Playlist (alias — one model)
-window.startMediaQueue = function(items, startIndex, opts) { MediaQueue.start(items, startIndex, opts); };
+// ADR-221 D5: every user-initiated queue replacement (section ▶, concert
+// "Play from here", playlist play) offers Undo when it discarded a live,
+// non-empty queue. Restoring retargets to the old current item (from its
+// start — playback position is not kept).
+window.startMediaQueue = function(items, startIndex, opts) {
+  const prev = (MediaQueue.active && MediaQueue.items.length) ? MediaQueue.snapshot() : null;
+  const keysOf = list => list.map(it => (it && it.media) ? mediaKey(it.media) + '@' + (it.startSeconds || 0) : '').join('|');
+  const before = prev ? keysOf(prev.items) : '';
+  MediaQueue.start(items, startIndex, opts);
+  // start() switches in place when the list is unchanged — nothing to undo.
+  if (prev && MediaQueue.active && keysOf(MediaQueue.items) !== before) {
+    showCopyLinkToast('Queue replaced', {
+      action: { label: 'Undo', onClick: () => MediaQueue.restore(prev) },
+    });
+  }
+};
+
+// ADR-221 D5: Remove in the Playlist Editor is undoable. If the removal emptied
+// the queue (it was the last item), Undo restarts the queue from the snapshot.
+function _removeQueueItemWithUndo(i) {
+  const snap = MediaQueue.snapshot();
+  MediaQueue.removeAt(i);
+  showCopyLinkToast('Removed', {
+    action: { label: 'Undo', onClick: () => {
+      if (MediaQueue.active) { MediaQueue.restore(snap); return; }
+      if (!snap.items.length) return;
+      MediaQueue.start(snap.items, Math.max(0, snap.index),
+        snap.playlistId ? { playlistId: snap.playlistId } : undefined);
+    } },
+  });
+}
 
 // ── ADR-165: row registry + harvest primitive ─────────────────────────────────
 // Visibility-channel invariant (§3): filters express exclusion EXCLUSIVELY via
@@ -3057,15 +3087,18 @@ function _renderQueuePanel(panel) {
     const playBtn = document.createElement('button');
     playBtn.type = 'button';
     playBtn.className = 'mp-queue-play mp-toggle-btn';
-    playBtn.title = isCurrentPlaying ? 'Pause' : (isCurrent ? 'Resume' : 'Play');
+    playBtn.title = (isCurrentPlaying ? 'Pause' : (isCurrent ? 'Resume' : 'Play'))
+      + (isCurrent ? _holdToStopSuffix() : '');
     playBtn.setAttribute('aria-label', playBtn.title);
     playBtn.setAttribute('aria-pressed', isCurrentPlaying ? 'true' : 'false');
     playBtn.textContent = isCurrentPlaying ? '\u275a\u275a' : '\u25b6';   // ❚❚ / ▶
     playBtn.addEventListener('click', e => {
       e.stopPropagation();
+      if (_consumeLongPress()) return;
       if (isCurrent) _pbPlayPauseCurrent();
       else MediaQueue.jumpTo(i);
     });
+    if (isCurrent) _bindLongPressStop(playBtn);   // ADR-221 D4
     actions.appendChild(playBtn);
     // ADR-188: stop is its own control for the current item (stop ≠ pause — it
     // tears the controller down). It is always ■, never a play/stop toggle.
@@ -3120,7 +3153,7 @@ function _renderQueuePanel(panel) {
     rm.type = 'button'; rm.className = 'mp-queue-remove';
     rm.title = 'Remove from queue'; rm.setAttribute('aria-label', 'Remove from queue');
     rm.textContent = '✕';
-    rm.addEventListener('click', e => { e.stopPropagation(); MediaQueue.removeAt(i); });
+    rm.addEventListener('click', e => { e.stopPropagation(); _removeQueueItemWithUndo(i); });
     actions.appendChild(rm);
 
     // ADR-218: the parent-concert disclosure is a compact third row beneath the
@@ -3342,6 +3375,55 @@ function _pbStopCurrent() {
   MediaQueue.activeChapter = null;   // ADR-176: no sounding chapter when stopped
   refreshPlayingIndicators();
   _refreshQueuePanels();
+}
+
+// ADR-221 D4: on phones Stop is a long-press on the play/pause toggle (the
+// dedicated Stop buttons are hidden so they cannot be hit instead of Next or
+// Pause). Touch/pen only — a held mouse button keeps its ordinary click. The
+// click that follows a fired long-press is consumed by _consumeLongPress so it
+// cannot restart playback. The flag is document-wide because stopping
+// re-renders the editor rows: the trailing click can land on the replacement
+// button, not the one that was held. Any new press clears it.
+const _LONG_PRESS_MS = 550;
+const _LONG_PRESS_SLOP_PX = 10;
+const _isPhoneViewport = () => window.matchMedia('(max-width: 768px)').matches;
+let _lpSwallowClick = false;
+document.addEventListener('pointerdown', () => { _lpSwallowClick = false; }, true);
+
+function _holdToStopSuffix() {
+  return (_isPhoneViewport() && MediaQueue.currentKey) ? ' · hold to stop' : '';
+}
+
+function _bindLongPressStop(btn) {
+  if (!btn || btn.dataset.lpStop) return;
+  btn.dataset.lpStop = '1';
+  let timer = null, x0 = 0, y0 = 0;
+  const cancel = () => { if (timer) { clearTimeout(timer); timer = null; } };
+  btn.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'mouse') return;
+    cancel();
+    x0 = e.clientX; y0 = e.clientY;
+    timer = setTimeout(() => {
+      timer = null;
+      if (!MediaQueue.currentKey) return;
+      _lpSwallowClick = true;
+      if (navigator.vibrate) { try { navigator.vibrate(15); } catch (_) { /* unsupported */ } }
+      _pbStopCurrent();
+      showCopyLinkToast('Stopped');
+    }, _LONG_PRESS_MS);
+  });
+  btn.addEventListener('pointermove', e => {
+    if (timer && Math.hypot(e.clientX - x0, e.clientY - y0) > _LONG_PRESS_SLOP_PX) cancel();
+  });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => btn.addEventListener(t, cancel));
+  btn.addEventListener('contextmenu', e => { if (timer || _lpSwallowClick) e.preventDefault(); });
+}
+
+// True (once) when the click being handled is the tail of a fired long-press.
+function _consumeLongPress() {
+  if (!_lpSwallowClick) return false;
+  _lpSwallowClick = false;
+  return true;
 }
 
 function _pbExpandPlayer() {
@@ -3569,7 +3651,7 @@ function _renderPlaylistBar() {
     const playing = _isCurrentPlaying();
     play.innerHTML = playing ? '&#10074;&#10074;' : '&#9654;';   // ❚❚ / ▶
     play.setAttribute('aria-pressed', playing ? 'true' : 'false');
-    play.title = playing ? 'Pause' : 'Play / resume';
+    play.title = (playing ? 'Pause' : 'Play / resume') + _holdToStopSuffix();
     play.setAttribute('aria-label', play.title);
     play.disabled = !has;
   }
@@ -3613,7 +3695,10 @@ function _initPlaylistBar() {
   if (prev) prev.addEventListener('click', () => MediaQueue.previous());
   if (next) next.addEventListener('click', () => MediaQueue.next());
   if (stop) stop.addEventListener('click', _pbStopCurrent);
-  if (play) play.addEventListener('click', _pbPlayPauseCurrent);
+  if (play) {
+    play.addEventListener('click', () => { if (!_consumeLongPress()) _pbPlayPauseCurrent(); });
+    _bindLongPressStop(play);
+  }
   if (copyBtn) copyBtn.addEventListener('click', _pbCopyLink);
   if (shareBtn) shareBtn.addEventListener('click', _pbShareLink);
   if (watchBtn) watchBtn.addEventListener('click', _pbWatchOnYouTube);
