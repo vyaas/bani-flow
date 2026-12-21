@@ -5483,20 +5483,22 @@
     /* ADR-042: stop above the tab bar so drawer never goes behind it */
     /* ADR-075: full-height, covers header; hard bottom border. On mobile the
        header band is inactive while a panel is open, so the drawer spans it. */
+    /* Full-width on mobile so trail/recording rows have the whole viewport;
+       the always-on-top bottom tab bar toggles the panel closed. */
     #left-sidebar {
       position: fixed;
       top: 0;  /* covers the header band; the scrim dims what remains beside it */
       left: 0;
       bottom: calc(56px + env(safe-area-inset-bottom, 0px));
       z-index: 220;  /* ADR-075: above header (~auto) and scrims (199); tab-bar is 230 */
-      width: min(85vw, 320px);
+      width: 100%;
       transform: translateX(-100%);
       transition: transform 0.25s ease;
       box-shadow: 4px 0 16px rgba(0,0,0,0.3);
-      border-right: 2px solid var(--border-strong);
+      border-right: none;
       border-top: 2px solid var(--border-strong);
       border-bottom: 2px solid var(--border-strong);  /* ADR-075: hard termination */
-      border-radius: 14px 14px 0 0;  /* ADR-075: curved top marks the panel edge */
+      border-radius: 0;  /* full-width sheet — no inset edge corners */
       overflow-y: auto;
       scroll-padding-bottom: 8px;  /* ADR-075: keyboard scroll lands above edge */
     }
@@ -5528,14 +5530,14 @@
       right: 0;
       bottom: calc(56px + env(safe-area-inset-bottom, 0px));
       left: auto;
-      width: min(85vw, 320px);
+      width: 100%;
       height: auto;
       min-height: unset;
       z-index: 220;  /* ADR-075: above header (~auto) and scrims (199); tab-bar is 230 */
-      border-left: 2px solid var(--border-strong);
+      border-left: none;
       border-top: 2px solid var(--border-strong);
       border-bottom: 2px solid var(--border-strong);  /* ADR-075: hard termination */
-      border-radius: 14px 14px 0 0;  /* ADR-075: curved top marks the panel edge */
+      border-radius: 0;  /* full-width sheet — no inset edge corners */
       box-shadow: -4px 0 16px rgba(0,0,0,0.3);
       transform: translateX(100%);
       transition: transform 0.25s ease;
