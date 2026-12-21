@@ -60,3 +60,6 @@ raga_definition.png
 workflow_desktop.png
 carnatic/reports/reduced_graph.json
 carnatic/reports/reduced_graph.json
+
+# bani-archive media/catalog (ADR-222) — local, never committed
+/archive/

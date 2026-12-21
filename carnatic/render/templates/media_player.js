@@ -1551,8 +1551,28 @@ function _updateActiveSegment(instance, sec) {
 // Non-controllable providers (soundcloud/gdrive) and any environment lacking
 // Plyr fall back to the pre-existing raw iframe (ADR-155 §4).
 function mountPlayer(videoWrap, media, startSeconds, markerPoints) {
-  const src = (typeof embedSource === 'function') ? embedSource(media) : null;
-  const usePlyr = !!(media && media.controllable && typeof Plyr !== 'undefined' && src);
+  // ADR-222 D7: offline mode is a playback-source swap at this single choke
+  // point. Identity (`media`, `mediaKey`) stays the logical YouTube ref; strict
+  // mode never falls back to YouTube when the local entry is absent/failed.
+  let playback = media;
+  if (typeof window !== 'undefined' && window.Archive && Archive.isOffline &&
+      Archive.isOffline()) {
+    playback = Archive.resolvePlayback(media);
+    if (!playback) {
+      if (Archive.showUnavailable) Archive.showUnavailable(videoWrap, media);
+      return null;
+    }
+    if (Archive.showBadge) Archive.showBadge(videoWrap);
+  }
+  const logicalMedia = media;
+  const notePlaybackError = () => {
+    if (window.Archive && Archive.markFailed) Archive.markFailed(logicalMedia);
+    if (window.Archive && Archive.showUnavailable) {
+      Archive.showUnavailable(videoWrap, logicalMedia, 'local archive file could not be played');
+    }
+  };
+  const src = (typeof embedSource === 'function') ? embedSource(playback) : null;
+  const usePlyr = !!(playback && playback.controllable && typeof Plyr !== 'undefined' && src);
   const points = Array.isArray(markerPoints) ? markerPoints : [];
 
   if (usePlyr) {
@@ -1560,21 +1580,29 @@ function mountPlayer(videoWrap, media, startSeconds, markerPoints) {
     // empty div: embeds use a <div data-plyr-provider data-plyr-embed-id>;
     // direct files use a real <audio>/<video> with a <source>.
     let target;
-    if (media.provider === 'youtube' || media.provider === 'vimeo') {
+    if (playback.provider === 'youtube' || playback.provider === 'vimeo') {
       target = document.createElement('div');
-      target.setAttribute('data-plyr-provider', media.provider);
-      target.setAttribute('data-plyr-embed-id', media.provider_id);
+      target.setAttribute('data-plyr-provider', playback.provider);
+      target.setAttribute('data-plyr-embed-id', playback.provider_id);
     } else {
-      target = document.createElement(media.provider === 'audio' ? 'audio' : 'video');
+      target = document.createElement(playback.provider === 'audio' ? 'audio' : 'video');
       target.setAttribute('controls', '');
       target.setAttribute('playsinline', '');
       const s = document.createElement('source');
-      s.src = media.url;
+      s.src = playback.url;
       target.appendChild(s);
     }
     videoWrap.classList.add('mp-has-plyr');   // let Plyr own its 16:9 sizing
     videoWrap.appendChild(target);
-    const isEmbed = (media.provider === 'youtube' || media.provider === 'vimeo');
+    const isEmbed = (playback.provider === 'youtube' || playback.provider === 'vimeo');
+    if (!isEmbed) {
+      try { target.addEventListener('error', notePlaybackError); } catch (e) {}
+      try {
+        if (target.firstChild && target.firstChild.addEventListener) {
+          target.firstChild.addEventListener('error', notePlaybackError);
+        }
+      } catch (e) {}
+    }
     const player = new Plyr(target, {
       controls: ['play-large', 'play', 'progress', 'current-time', 'mute', 'volume', 'settings', 'fullscreen'],
       loadSprite: false,                  // sprite is inlined in the document (ADR-155 M1)
@@ -1603,6 +1631,7 @@ function mountPlayer(videoWrap, media, startSeconds, markerPoints) {
     // ADR-175: apply the user's persisted volume to every new player so the
     // level survives queue advances. Autoplay still starts muted (AUDIT-015).
     try { player.volume = _volumeLevel; } catch (e) {}
+    if (!isEmbed) { try { player.on('error', notePlaybackError); } catch (e) {} }
     if (startSeconds && startSeconds > 0) {
       player.once('ready', () => { try { player.currentTime = startSeconds; } catch (e) {} });
     }
@@ -1692,10 +1721,62 @@ function mountPlayer(videoWrap, media, startSeconds, markerPoints) {
     };
   }
 
+  // Fallback for direct files when Plyr is unavailable: native HTML5 element.
+  // In offline mode this is the archive source; never an iframe/YouTube mount.
+  if (playback.provider === 'audio' || playback.provider === 'video') {
+    const el = document.createElement(playback.provider === 'audio' ? 'audio' : 'video');
+    el.setAttribute('controls', '');
+    el.setAttribute('playsinline', '');
+    el.src = playback.url;
+    try { if (typeof _volumeLevel === 'number') el.volume = _volumeLevel; } catch (e) {}
+    if (startSeconds && startSeconds > 0) {
+      el.addEventListener('loadedmetadata', () => { try { el.currentTime = startSeconds; } catch (e) {} });
+    }
+    el.addEventListener('error', notePlaybackError);
+    videoWrap.appendChild(el);
+    const timeCbs = [], endedCbs = [];
+    el.addEventListener('timeupdate', () => {
+      const sec = Math.floor(el.currentTime || 0);
+      timeCbs.forEach(cb => { try { cb(sec); } catch (e) {} });
+    });
+    el.addEventListener('ended', () => {
+      endedCbs.forEach(cb => { try { cb(); } catch (e) {} });
+    });
+    return {
+      kind: 'native',
+      plyr: null,
+      iframe: null,
+      seek(sec) { try { el.currentTime = sec || 0; if (el.play) el.play(); } catch (e) {} },
+      play() { try { if (el.play) el.play(); } catch (e) {} },
+      pause() { try { if (el.pause) el.pause(); } catch (e) {} },
+      isPaused() { return !!el.paused; },
+      getVolume() { return typeof el.volume === 'number' ? el.volume : null; },
+      setVolume(v) {
+        const vol = Math.max(0, Math.min(1, Number(v)));
+        if (!isFinite(vol)) return;
+        try { el.volume = vol; if (vol > 0) el.muted = false; } catch (e) {}
+      },
+      nudge(delta) {
+        try {
+          const dur = el.duration || 0;
+          let next = (el.currentTime || 0) + delta;
+          if (next < 0) next = 0;
+          if (dur && next > dur) next = dur;
+          el.currentTime = next;
+          return next;
+        } catch (e) { return null; }
+      },
+      seekStep() {},
+      destroy() { try { if (el.pause) el.pause(); if (el.remove) el.remove(); } catch (e) {} },
+      onTime(cb) { timeCbs.push(cb); },
+      onEnded(cb) { endedCbs.push(cb); },
+    };
+  }
+
   // Fallback: raw iframe (non-controllable provider, or Plyr unavailable).
   const iframe = document.createElement('iframe');
   iframe.className = 'mp-iframe';
-  iframe.src = embedUrl(media, startSeconds);
+  iframe.src = embedUrl(playback, startSeconds);
   iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope';
   iframe.allowFullscreen = true;
   videoWrap.appendChild(iframe);
@@ -1703,7 +1784,7 @@ function mountPlayer(videoWrap, media, startSeconds, markerPoints) {
     kind: 'iframe',
     plyr: null,
     iframe,
-    seek(sec) { iframe.src = embedUrl(media, sec > 0 ? sec : undefined); },
+    seek(sec) { iframe.src = embedUrl(playback, sec > 0 ? sec : undefined); },
     // ADR-155 §4: uncontrollable providers cannot be played/paused programmatically.
     play() {}, pause() {}, isPaused() { return false; },
     // ADR-158 / ADR-155 §4: uncontrollable providers can neither read nor write
@@ -1833,6 +1914,17 @@ document.addEventListener('keydown', e => {
   e.preventDefault();
 });
 
+// ADR-222: a mount that could not resolve a playback source (strict offline
+// missing entry) still keeps a no-op controller so queue identity/UI stay sane.
+function _unavailableController() {
+  return {
+    kind: 'unavailable', plyr: null, iframe: null,
+    seek() {}, play() {}, pause() {}, isPaused() { return false; },
+    getVolume() { return null; }, setVolume() {}, nudge() { return null; },
+    seekStep() {}, destroy() {}, onTime() {}, onEnded() {},
+  };
+}
+
 function createPlayer(media, trackLabel, artistName, startSeconds, concertTitle, tracks, meta) {
   const mkey = mediaKey(media);          // ADR-154: provider-qualified registry key
   const hasTracks = Array.isArray(tracks) && tracks.length > 0;
@@ -1854,7 +1946,8 @@ function createPlayer(media, trackLabel, artistName, startSeconds, concertTitle,
   // ADR-155: connect the player to the DOM BEFORE mounting Plyr — the YouTube
   // IFrame API needs the target element attached to initialise.
   document.getElementById('main').appendChild(el);
-  const controller = mountPlayer(videoWrap, media, startSeconds, markerPointsFromTracks(tracks));
+  const controller = mountPlayer(videoWrap, media, startSeconds, markerPointsFromTracks(tracks))
+    || _unavailableController();
 
   const fullMeta = Object.assign({ artistName: artistName || null }, meta || {});
 
@@ -6226,7 +6319,8 @@ function _openMobilePlayer(mediaArg, trackLabel, artistName, startSeconds, conce
   // 16:9 ratio, so let the shared .mp-video-wrap / .mp-has-plyr rules own it.
   mp.videoWrap.style.paddingTop = '';
   mp.videoWrap.style.height = '';
-  const controller = mountPlayer(mp.videoWrap, media, startSeconds, markerPointsFromTracks(mp.tracks));
+  const controller = mountPlayer(mp.videoWrap, media, startSeconds, markerPointsFromTracks(mp.tracks))
+    || _unavailableController();
   mp.controller = controller;
   mp.iframe = controller.iframe;   // null when Plyr-backed
   // Live playhead so share/copy capture the real position (AUDIT-014 F-04).

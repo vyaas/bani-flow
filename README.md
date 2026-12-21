@@ -5,7 +5,7 @@
 **Navigate the Carnatic classical music landscape** — lineages, timelines, ragas, and recordings, all woven together in a single browser page. No server. No database. No framework.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/)
+[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/)
 
 ---
 

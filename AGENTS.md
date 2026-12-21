@@ -34,6 +34,7 @@ Invoke directly (`/skill:bani-librarian`), or with the `$` sigil
 | `/skill:bani-librarian` | 📚 Data curation | Adding/editing musicians, recordings, ragas, compositions, edges |
 | `/skill:bani-librarian-vaak` | 🎼 Vaak import | Importing a Vaak Foundation YouTube concert — read-only preview, duplicate/close-match review, approval-gated recording import |
 | `/skill:bani-librarian-misc` | 🎼 Loose concert import | Importing a non-Vaak, loosely-structured concert YouTube upload (free-prose tracklist / varied performer formats) — same read-only preview and approval gate |
+| `/skill:bani-archive` | 🗄️ Video archiving | Syncing inventory, planning/running bounded downloads, verifying/recovering the SQLite catalog and media, manifest export, offline playback checks, and archive troubleshooting (ADR-222) |
 | `/skill:bani-coder` | 🎵 Toolchain | Writing/fixing `.py` `.js` `.html` `.css` `.sh` |
 | `/skill:bani-tester` | 🧪 Regression guard | Writing/running pytest, render-gate integration tests |
 | `/skill:bani-flow-panel` | 🎛️ Bani-flow panel | Changing the left panel/listening trail, its subject chips, filters, rows, playlists, or lecdem strip — map: `carnatic/render/UIMAP.md` §1 |

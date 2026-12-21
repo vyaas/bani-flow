@@ -353,6 +353,7 @@ def render_html(
     if _svg_start > 0:
         plyr_sprite = plyr_sprite[_svg_start:]
     media_providers  = _load("media_providers.js")  # ADR-154: provider registry (before player + entry forms)
+    archive_js       = _load("archive.js")          # ADR-222: offline playback source resolver (before player)
     panel_components = _load("panel_components.js")  # ADR-128: must precede media_player + bani_flow
     media_player     = _load("media_player.js")
     # ADR-131 R3: sruti_bar.js retired — drone tonic now lives as a permanent
@@ -442,6 +443,7 @@ def render_html(
         plyr_js,           # ← ADR-155: defines window.Plyr (before media_player uses it)
         graph_view,
         media_providers,   # ← ADR-154: parseMediaUrl/mediaKey/embedSource globals
+        archive_js,        # ← ADR-222: window.Archive offline resolver (before player)
         panel_components,  # ← ADR-128: shared panel constructors (before media_player/bani_flow)
         media_player,
         timeline,
