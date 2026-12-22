@@ -44,6 +44,7 @@ CLAIMS: dict[str, list[str]] = {
         'id="mp-copy-toast"',
         # §5 media player — ADR-184 grand track search + ADR-223 close
         'id="search-bar"', 'id="track-search-input"', 'id="track-search-dropdown"',
+        'id="icon-filter"',
         'id="search-close"', 'has-history', 'panel-nav-label',
         # §5 media player — ADR-175 persistent Playlist Bar + ADR-195 editor
         'id="playlist-bar"', 'id="pb-count"', 'id="pb-now-playing"',

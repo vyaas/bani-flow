@@ -689,14 +689,10 @@
   }
   .node-shape-icon svg { display: block; }
 
-  /* ── panel content filter inputs (#rec-filter / #trail-filter, ADR-178) ── */
-  #rec-filter,
-  #trail-filter {
-    width: 100%; background: var(--bg-input); color: var(--fg-dim);
-    border: 1px solid var(--border-strong); padding: 4px 8px;
-    font-family: inherit; font-size: 0.72rem; border-radius: 2px;
-    margin-top: 6px; display: none; box-sizing: border-box;
-  }
+  /* ── panel content filter rows (#rec-filter / #trail-filter, ADR-178) ────
+     Both inputs share the grand-search shell (.search-field.filter-field) so
+     the field reads as the same affordance at panel reach, with a funnel in
+     place of the magnifier. */
   /* ADR-198 / ADR-202: the filter row is a pure content-filter affordance,
      present only once a subject is loaded. Its transport pair shares the right
      edge of the section rows below. */
@@ -723,9 +719,9 @@
     overflow-y: hidden;
   }
   /* Empty panels keep the add control, hide the filter and transport pair. */
-  #bani-flow-panel.panel-empty #trail-filter,
+  #bani-flow-panel.panel-empty #trail-filter-row .filter-field,
   #bani-flow-panel.panel-empty #trail-play-acts,
-  #musician-panel.panel-empty #rec-filter,
+  #musician-panel.panel-empty #rec-filter-row .filter-field,
   #musician-panel.panel-empty #rec-play-acts { display: none; }
   /* With no subject loaded, the bani chip row keeps only its add anchor (on
      mobile the add is hidden too, so the row collapses and the empty-panel
@@ -733,12 +729,6 @@
   #bani-flow-panel.panel-empty #bani-subject-name-row > :not(.panel-add-btn),
   #bani-flow-panel.panel-empty #bani-notes-row,
   #bani-flow-panel.panel-empty #bani-subject-sub { display: none; }
-  #rec-filter, #trail-filter { flex: 1; min-width: 0; width: auto; margin-top: 0; display: block; }
-  #rec-filter:focus,
-  #trail-filter:focus { outline: none; border-color: var(--accent); }
-  #rec-filter::placeholder,
-  #trail-filter::placeholder { color: var(--fg-muted); font-style: italic; }
-
   /* ── unified recordings panel ── */
   #recordings-panel { display: none; padding-bottom: 0; border-bottom: none; }
   #recordings-list { list-style: none; margin-top: 4px; }
@@ -2320,12 +2310,12 @@
     text-overflow: ellipsis;
   }
 
-  /* ── ADR-190 / ADR-198: the grand search field ───────────────────────────
-     The grand track search (#search-bar) is now the app's only search bar;
-     the retired panel searches used the same shell. It keeps the shared
-     surface contract: a raised field (bg0 over the bg_h panel/canvas), a
-     hairline frame, a leading magnifier that carries the focus colour, and
-     an accent ring on focus-within. */
+  /* ── ADR-190 / ADR-198: the shared field shell ───────────────────────────
+     The grand track search (#search-bar) is the app's only search bar; the
+     two panel content filters reuse the same shell with a funnel glyph in
+     place of the magnifier. It keeps the shared surface contract: a raised
+     field (bg0 over the bg_h panel/canvas), a hairline frame, a leading
+     glyph that carries the focus colour, and an accent ring on focus-within. */
   .search-field {
     position: relative;
     display: flex; align-items: center; gap: 7px;
@@ -2371,6 +2361,24 @@
   }
   .search-clear:hover { color: var(--fg); background: var(--bg-active); }
   .search-clear:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
+  /* Panel content filters wear the search field's special look: accent frame,
+     raised input surface, and a solid accent glyph cap (now a funnel). Only
+     reach and type scale differ — the field shares its row with transport. */
+  .search-field.filter-field {
+    flex: 1; min-width: 0; width: auto; margin-top: 0;
+    padding-left: 0; gap: 8px;
+    border-color: var(--accent);
+    background: var(--bg-input);
+  }
+  .filter-field .search-glyph {
+    align-self: stretch; width: 30px; height: auto;
+    background: var(--accent); color: var(--on-comp);
+    border-radius: calc(var(--search-radius, 8px) - 1px) 0 0 calc(var(--search-radius, 8px) - 1px);
+    pointer-events: auto; cursor: text;
+  }
+  .filter-field .search-glyph svg { width: 15px; height: 15px; }
+  .filter-field .search-input { font-size: 0.78rem; }
+  .filter-field .search-input::placeholder { color: var(--fg-sub); }
 
   .search-dropdown {
     position: absolute; top: calc(100% + 4px); left: 0;
@@ -5053,7 +5061,7 @@
     }
     /* Exclude circular icon buttons and inline tree toggles — they size themselves */
     /* .vp-btn excluded: same visual size as .filter-dropdown-btn (both are pill controls) */
-    button:not(.rec-play-btn):not(.mp-plus-btn):not(.tree-rec-toggle):not(.row-accordion-chevron):not(.filter-dropdown-btn):not(.filter-clear):not(.help-btn):not(.palette-btn):not(.co-add-chip):not(.co-edit-chip):not(.panel-nav-btn):not(.vp-btn):not(.lineage-popup-btn):not(.section-play-btn):not(.section-enqueue-btn):not(.section-help-btn):not(.mp-playlist-info-btn):not(.mp-queue-play):not(.mp-concert-toggle):not(.track-result-play):not(.track-result-enqueue):not(.wdp-swara):not(.plyr__control) {
+    button:not(.rec-play-btn):not(.mp-plus-btn):not(.tree-rec-toggle):not(.row-accordion-chevron):not(.filter-dropdown-btn):not(.filter-clear):not(.search-clear):not(.help-btn):not(.palette-btn):not(.co-add-chip):not(.co-edit-chip):not(.panel-nav-btn):not(.vp-btn):not(.lineage-popup-btn):not(.section-play-btn):not(.section-enqueue-btn):not(.section-help-btn):not(.mp-playlist-info-btn):not(.mp-queue-play):not(.mp-concert-toggle):not(.track-result-play):not(.track-result-enqueue):not(.wdp-swara):not(.plyr__control) {
       min-height: 44px;
     }
     /* Global mela-wheel operator rail: now that the keys live in a docked
@@ -5473,6 +5481,7 @@
     }
     /* iOS Safari zooms the page when a focused input is below 16px. */
     #search-bar .search-input { font-size: 16px; text-overflow: ellipsis; }
+    .filter-field .search-input { font-size: 16px; }
     #search-bar .search-clear { display: none; }   /* #search-close clears */
     #track-search-dropdown { top: 52px; left: 8px; right: 8px; width: auto; }
     body.search-open #view-selector-float,
@@ -7127,6 +7136,10 @@
     <circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.3"/>
     <path d="M15.4 15.4 21 21" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/>
   </symbol>
+  <!-- Panel content filter glyph: a funnel matching the magnifier's stroke. -->
+  <symbol id="icon-filter" viewBox="0 0 24 24">
+    <path d="M3.5 5h17l-6.5 8v5.5l-4 2V13L3.5 5z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>
+  </symbol>
   <symbol id="icon-tanpura" viewBox="0 0 24 24">
     <!-- Filled tanpura silhouette: pear-shaped gourd body with a decorative
          rim + sound slot, tapered neck, and 4 tuning pegs (2 right / 2 left,
@@ -7240,8 +7253,12 @@
         </div>
         <!-- ADR-202: the filter row is content-only; the add lives on the chip row. -->
         <div id="trail-filter-row">
-          <input id="trail-filter" type="text" placeholder="Filter content&#8230;"
-                 autocomplete="off" spellcheck="false" />
+          <div class="search-field filter-field">
+            <label class="search-glyph" for="trail-filter" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#icon-filter"/></svg></label>
+            <input id="trail-filter" class="search-input" type="text" placeholder="Filter content&#8230;"
+                   autocomplete="off" spellcheck="false" />
+            <button type="button" class="search-clear" aria-label="Clear filter">&#10005;</button>
+          </div>
           <span id="trail-play-acts" class="section-play-acts">
             <button id="trail-play-all-btn" class="section-play-btn" title="Play all visible">&#x25b6;</button>
             <button id="trail-enqueue-btn" class="section-enqueue-btn" title="Add visible to queue" aria-label="Add visible to queue">+</button>
@@ -7353,8 +7370,12 @@
       </div>
       <!-- ADR-202: the filter row is content-only; the add lives on the chip row. -->
       <div id="rec-filter-row">
-        <input id="rec-filter" type="text" placeholder="Filter content&#8230;"
-               autocomplete="off" spellcheck="false" />
+        <div class="search-field filter-field">
+          <label class="search-glyph" for="rec-filter" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#icon-filter"/></svg></label>
+          <input id="rec-filter" class="search-input" type="text" placeholder="Filter content&#8230;"
+                 autocomplete="off" spellcheck="false" />
+          <button type="button" class="search-clear" aria-label="Clear filter">&#10005;</button>
+        </div>
         <span id="rec-play-acts" class="section-play-acts">
           <button id="rec-play-all-btn" class="section-play-btn" title="Play all visible">&#x25b6;</button>
           <button id="rec-enqueue-btn" class="section-enqueue-btn" title="Add visible to queue" aria-label="Add visible to queue">+</button>
