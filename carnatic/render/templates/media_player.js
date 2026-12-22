@@ -1639,6 +1639,15 @@ function mountPlayer(videoWrap, media, startSeconds, markerPoints) {
     // mute so the user hears sound on first open with no clicks. `once` so a
     // later deliberate mute by the user is never undone.
     player.once('playing', () => { try { player.muted = false; } catch (e) {} });
+    // Play/pause can be driven from autoplay, Plyr chrome, tap zones and
+    // keyboard as well as the Playlist Bar. Keep the bar/editor play-pause
+    // glyphs in step with the real controller state (ADR-188).
+    const _notifyPlaybackState = () => {
+      if (typeof _syncPlaybackState === 'function') _syncPlaybackState();
+    };
+    ['play', 'playing', 'pause'].forEach(evt => {
+      try { player.on(evt, _notifyPlaybackState); } catch (e) {}
+    });
 
     // ── ADR-158: relative-seek primitive + accumulating session ───────────────
     // nudge() is the single Strong Centre both the tap layer and the keyboard
@@ -1741,6 +1750,12 @@ function mountPlayer(videoWrap, media, startSeconds, markerPoints) {
     });
     el.addEventListener('ended', () => {
       endedCbs.forEach(cb => { try { cb(); } catch (e) {} });
+    });
+    const _notifyPlaybackState = () => {
+      if (typeof _syncPlaybackState === 'function') _syncPlaybackState();
+    };
+    ['play', 'playing', 'pause'].forEach(evt => {
+      el.addEventListener(evt, _notifyPlaybackState);
     });
     return {
       kind: 'native',
@@ -3180,11 +3195,8 @@ function _renderQueuePanel(panel) {
     const playBtn = document.createElement('button');
     playBtn.type = 'button';
     playBtn.className = 'mp-queue-play mp-toggle-btn';
-    playBtn.title = (isCurrentPlaying ? 'Pause' : (isCurrent ? 'Resume' : 'Play'))
-      + (isCurrent ? _holdToStopSuffix() : '');
-    playBtn.setAttribute('aria-label', playBtn.title);
-    playBtn.setAttribute('aria-pressed', isCurrentPlaying ? 'true' : 'false');
-    playBtn.textContent = isCurrentPlaying ? '\u275a\u275a' : '\u25b6';   // ❚❚ / ▶
+    _applyPlayPauseButton(playBtn, isCurrentPlaying,
+      isCurrent ? 'Resume' : 'Play', isCurrent ? _holdToStopSuffix() : '');
     playBtn.addEventListener('click', e => {
       e.stopPropagation();
       if (_consumeLongPress()) return;
@@ -3558,6 +3570,31 @@ function _isCurrentPlaying() {
   return false;
 }
 
+// ADR-188: render the play/pause glyph on any toggle button. `pausedTitle` is
+// what the button says while paused (bar: "Play / resume", current row:
+// "Resume", non-current row: "Play"); the mobile hold-to-stop hint is appended
+// unless an explicit suffix is supplied.
+function _applyPlayPauseButton(btn, playing, pausedTitle, suffix) {
+  if (!btn) return;
+  btn.innerHTML = playing ? '&#10074;&#10074;' : '&#9654;';   // ❚❚ / ▶
+  btn.setAttribute('aria-pressed', playing ? 'true' : 'false');
+  btn.title = (playing ? 'Pause' : pausedTitle)
+    + (suffix != null ? suffix : _holdToStopSuffix());
+  btn.setAttribute('aria-label', btn.title);
+}
+
+// Playback state can change outside the Playlist Bar (autoplay when a track
+// opens, Plyr's own controls, tap zones, keyboard). Controller play/pause
+// events call this so the bar and current queue row stay in sync without
+// rebuilding the editor (which would reset its scroll position).
+function _syncPlaybackState() {
+  const playing = _isCurrentPlaying();
+  const bar = document.getElementById('playlist-bar');
+  if (bar) _applyPlayPauseButton(bar.querySelector('#pb-play'), playing, 'Play / resume');
+  const rowPlay = document.querySelector('#hd-body .mp-queue-current .mp-queue-play');
+  if (rowPlay) _applyPlayPauseButton(rowPlay, playing, 'Resume');
+}
+
 function _toggleVideoVisibility() {
   const inst = _currentPlayerInst();
   if (!inst || !inst.el) return;
@@ -3741,11 +3778,7 @@ function _renderPlaylistBar() {
   if (play) {
     // ADR-188: play is a play/pause toggle — ❚❚ while the current item sounds,
     // ▶ otherwise. Pressing it flips to the other glyph.
-    const playing = _isCurrentPlaying();
-    play.innerHTML = playing ? '&#10074;&#10074;' : '&#9654;';   // ❚❚ / ▶
-    play.setAttribute('aria-pressed', playing ? 'true' : 'false');
-    play.title = (playing ? 'Pause' : 'Play / resume') + _holdToStopSuffix();
-    play.setAttribute('aria-label', play.title);
+    _applyPlayPauseButton(play, _isCurrentPlaying(), 'Play / resume');
     play.disabled = !has;
   }
   // Keep the split chrome (info bar · video · play bar) in step with the bar

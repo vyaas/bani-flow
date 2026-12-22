@@ -601,7 +601,10 @@ verbatim: YouTube sprite (`_ICON_PLAYER_WATCH`), copy (`_ICON_PLAYER_COPY`), and
 is a play/pause toggle (`❚❚` while the current item sounds, `▶` otherwise,
 `_pbPlayPauseCurrent`) and `#pb-stop` is a dedicated, non-toggling stop; the
 current row carries the same toggle plus an `mp-queue-stop` button (styled by
-the bar's `.pb-btn`, so both stops read identically). **ADR-221 (mobile):**
+the bar's `.pb-btn`, so both stops read identically). `_applyPlayPauseButton()`
+renders the glyph/aria/title for every toggle; controller `play` / `playing` /
+`pause` events call `_syncPlaybackState()` so autoplay and Plyr's own controls
+(not only the bar button) keep `#pb-play` and the current editor row in sync. **ADR-221 (mobile):**
 both Stop buttons are hidden; a touch/pen hold (≥550ms) on `#pb-play` or the
 current row's `.mp-queue-play` stops (`_bindLongPressStop` → `_pbStopCurrent`,
 "Stopped" toast; the trailing click is swallowed by `_consumeLongPress()`), and
@@ -884,7 +887,8 @@ registry: `parseMediaUrl`, `mediaKey`, `embedSource`, `resolveMedia` — ADR-154
   `#playlist-bar`),
   `_pbPlayPauseCurrent()` / `_pbStopCurrent()` / `_pbExpandPlayer()` (control
   handlers; ADR-188 makes the bar transport a play/pause toggle + a dedicated
-  stop). Content play routes through `Playlist.playContent` (alias of
+  stop; `_syncPlaybackState()` mirrors live controller play/pause events onto
+  the bar and current row). Content play routes through `Playlist.playContent` (alias of
   `MediaQueue`), so `openOrFocusPlayer` is the window primitive again.
 - **ADR-186 video toggle:** `_currentPlayerInst()` / `_videoVisible()` /
   `_toggleVideoVisibility()` (bar `#pb-video-toggle`, current row

@@ -156,6 +156,7 @@ CLAIMS: dict[str, list[str]] = {
         "function _togglePlaylistEditor",
         "function _syncPlaylistStack", "function _playlistInfoRect",
         "function _pbSetPaused", "function _isCurrentPlaying",
+        "function _applyPlayPauseButton", "function _syncPlaybackState",
         "function _pbCopyLink", "function _pbShareLink", "function _pbWatchOnYouTube",
         # §5 — ADR-186 film-strip video toggle + ADR-204 whole-bar toggle
         "function _currentPlayerInst", "function _videoVisible",
