@@ -45,10 +45,12 @@ trail, "her trail".
 anchor is the add (`#bani-add-btn`, single-click raga-or-composition picker,
 ADR-202; hidden on mobile, where editing is blocked).
 Below it the content filter row `#trail-filter-row` = `#trail-filter` (placeholder
-"Filter content…", ADR-178) + play/enqueue pair. The filter/transport hide when
-empty (`.panel-empty`), the add remains on the chip row (desktop only). The
-panel search is retired — the grand track search (§5, ADR-184) is the lookup
-surface. The old BANI FLOW title banner is also retired.
+"Filter content…", ADR-178) wrapped in the shared `.search-field.filter-field`
+shell — accent frame, `#icon-filter` funnel glyph cap, `.search-clear` ✕ —
+plus the play/enqueue pair. The filter/transport hide when empty
+(`.panel-empty`), the add remains on the chip row (desktop only). The panel
+search is retired — the grand track search (§5, ADR-184) is the lookup surface.
+The old BANI FLOW title banner is also retired.
 Scroll zone `#bani-scroll`: `#bani-tutorial`, `#bani-playlists`,
 `#bani-lecdem-strip`, `#listening-trail`. Mobile controls only (ADR-203): the
 `#left-panel-toggle` / `#desktop-left-handle` toggles are retired on desktop
@@ -131,10 +133,12 @@ header: `#node-info` → `#node-header` → `#node-name`, `#node-shape-icon`,
 (`#panel-add-btn`, single-click add-musician form, ADR-202; hidden on mobile,
 where editing is blocked). Below it the content
 filter row `#rec-filter-row` = `#rec-filter` (placeholder "Filter content…",
-ADR-178) + `#rec-play-all-btn`, `#rec-enqueue-btn`. Filter/transport hide when a
-node is not selected (`.panel-empty`), the add remains on the chip row (desktop
-only). The panel search is retired — the grand track search (§5, ADR-184) is
-the lookup surface. The old MUSICIAN title banner is also retired.
+ADR-178) wrapped in the shared `.search-field.filter-field` shell — accent
+frame, `#icon-filter` funnel glyph cap, `.search-clear` ✕ — plus
+`#rec-play-all-btn`, `#rec-enqueue-btn`. Filter/transport hide when a node is
+not selected (`.panel-empty`), the add remains on the chip row (desktop only).
+The panel search is retired — the grand track search (§5, ADR-184) is the
+lookup surface. The old MUSICIAN title banner is also retired.
 Scroll zone `#right-scroll` → `#recordings-panel` →
 `#recordings-list`; `#edge-info` (selected-edge readout); `#musician-tutorial`.
 Mobile controls only (ADR-203): `#right-panel-toggle` / `#desktop-right-handle`
@@ -650,7 +654,7 @@ resize). z-order: players `≤700`, `#playlist-bar` `750`, modals
 The `.mp-tracklist-toggle` (burger) is retired — the Playlist Bar editor owns
 list navigation.
 
-**ADR-190 / ADR-198: the search field is ONE component, one scope.**
+**ADR-190 / ADR-198: the search field is ONE component, one shell.**
 `#search-bar` is now the app's only search surface (the panel searches were
 retired in ADR-198). It keeps the `.search-field` contract: raised
 `--search-bg` surface, `--search-border` hairline, `--search-radius` (8px),
@@ -659,8 +663,11 @@ the shared `#icon-search` sprite glyph (`.search-glyph`, accent on focus), and
 a `.search-clear` ✕ revealed by `:has(.search-input:not(:placeholder-shown))`
 (delegated handler at the end of `search.js`). The inner `.search-input` is
 borderless and transparent — the shell is the field. `#search-bar` overrides
-only reach (fixed placement, drop shadow, taller dropdown). A new search
-surface must adopt the same three parts.
+only reach (fixed placement, drop shadow, taller dropdown). The two panel
+content filters reuse the same shell as `.search-field.filter-field` (accent
+frame, solid accent glyph cap holding the `#icon-filter` funnel, shared
+`.search-clear`); only the glyph and the panel-reach type scale differ. A new
+search surface must adopt the same three parts.
 
 **ADR-184: the grand track search.** `#search-bar` occupies the old top slot
 (mobile `52px` / `112px`; **ADR-217 desktop:** the centre cell of the in-flow
@@ -696,10 +703,12 @@ search `751`, dropdown `10` inside it). ADR-190: the dropdown anchors to the
 chrome. It dismisses on every commit — **play**, **enqueue**, any **chip**
 follow-through, and any press outside `#search-bar` (`_dismiss` / `_close`;
 the outside listener is capture-phase so it fires even when the pressed element
-calls `preventDefault()` on mousedown to hold focus). Dismissal keeps the query
-and re-focusing/clicking the field recalls the same results (`_reopen`); play
-alone clears the field. The list must never stay open over the panel, wheel or
-graph it just revealed.
+calls `preventDefault()` on mousedown to hold focus). Committing a result
+(play, enqueue, Enter, or a chip follow-through) clears the field before
+dismissing, so navigating away leaves no leftover query; only an outside press
+keeps the query and re-focusing/clicking the field recalls the same results
+(`_reopen`). The list must never stay open over the panel, wheel or graph it
+just revealed.
 
 **ADR-223 (search-first header):** `#search-bar` wears an accent frame and a
 solid accent cap (`.search-glyph`, a `<label>`, inked `--on-comp`) on every
@@ -710,7 +719,8 @@ the row and `#search-close` (`.search-close`) appears; results open from the
 header's bottom edge. `_openBar` / `_closeBar` never touch `--chrome-top`, so
 the view behind does not move. `_dismiss` calls `_closeBar`, so play, enqueue,
 chip follow-through, Escape and outside press all return the field to rest
-(query kept except after play, Escape and `#search-close`). `_syncPrompt` swaps
+(query kept only after an outside press; cleared after any result commit,
+Escape and `#search-close`). `_syncPrompt` swaps
 the short resting placeholder for a fuller one. The input is 16px on phones
 (iOS zooms below that). Palette dial and info ring are both 24px outside.
 

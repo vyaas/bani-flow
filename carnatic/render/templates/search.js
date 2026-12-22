@@ -538,8 +538,9 @@ function normText(s) {
   // ADR-184: the result list is an ephemeral overlay. `_dismiss` hides it and
   // drops focus (mobile keyboard down) but KEEPS the query, so re-focusing the
   // field recalls the same results. ADR-223: on phones it also returns the
-  // field to its resting place in the header row. Play clears outright (below); enqueue and
-  // chip follow-through only dismiss.
+  // field to its resting place in the header row. Every result-row commit
+  // (play, enqueue, Enter, chip follow-through) clears the field outright
+  // before dismissing; only an outside press still preserves the query.
   function _dismiss() {
     _close();
     input.blur();
@@ -645,6 +646,7 @@ function normText(s) {
       enq.addEventListener('click', e => {
         e.stopPropagation();
         MediaQueue.addItem(item);
+        input.value = '';
         _dismiss();
       });
       row.appendChild(enq);
@@ -667,9 +669,9 @@ function normText(s) {
     _render(q);
   });
 
-  // Recall: once dismissed, re-focusing or clicking the field restores the
-  // same results (the query is preserved by _dismiss). Play clears the field,
-  // so it does not return.
+  // Recall: once dismissed by an outside press, re-focusing or clicking the
+  // field restores the same results (the query is preserved by _dismiss).
+  // Committing a result clears the field, so it does not return.
   function _reopen() {
     const q = input.value.trim();
     if (!q || dropdown.style.display !== 'none') return;
@@ -731,10 +733,12 @@ function normText(s) {
 
   // A result chip navigates away from search and stops propagation, so the
   // row's own handler never sees it. Capture on the dropdown runs first and
-  // dismisses the list before the chip opens its panel — the revealed panel,
-  // wheel or graph is never occluded by a stale result list.
+  // clears + dismisses the list before the chip opens its panel — the revealed
+  // panel, wheel or graph is never occluded by a stale result list, and no
+  // leftover query remains in the field after navigating away.
   dropdown.addEventListener('click', e => {
     if (e.target.closest('.raga-chip, .comp-chip, .musician-chip, .composer-chip, .yt-label-chip')) {
+      input.value = '';
       _dismiss();
     }
   }, true);

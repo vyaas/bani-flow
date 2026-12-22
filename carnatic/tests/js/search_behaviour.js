@@ -403,7 +403,23 @@ scenario('phone-search-retracts-on-play-and-enqueue', () => {
   const row2 = s2.dropdown.children.find(r => !r._cls.has('track-result-empty'));
   row2.children[2].listeners.click[0]({ stopPropagation() {} });
   assert.equal(s2.added.length, 1);
+  assert.equal(s2.input.value, '', 'enqueue clears the query too');
   assert.equal(s2.body.classList.contains('search-open'), false, 'enqueue retracts too');
+});
+
+scenario('phone-search-clears-the-query-on-result-chip-navigation', () => {
+  const s = loadSearch(baseData());
+  s.focus();
+  s.run('tyagaraja');
+  assert.ok(s.dropdown.listeners.click && s.dropdown.listeners.click[0]);
+  // Result chips stop propagation; the capture handler on the dropdown fires
+  // first, clears the field, then dismisses before the chip opens its panel.
+  s.dropdown.listeners.click[0]({
+    target: { closest: sel => sel.indexOf('.raga-chip') >= 0 ? {} : null },
+  });
+  assert.equal(s.input.value, '', 'chip follow-through must clear the query');
+  assert.equal(s.dropdown.style.display, 'none');
+  assert.equal(s.body.classList.contains('search-open'), false);
 });
 
 let failed = 0;

@@ -107,7 +107,7 @@ def test_mobile_search_fills_the_header_row_and_retracts_on_commit():
     assert "input.addEventListener('focus', () => { _openBar(); _reopen(); });" in src
     assert "document.body.classList.add('search-open')" in src
     assert "document.body.classList.remove('search-open')" in src
-    assert re.search(r"MediaQueue\.addItem\(item\);\s*_dismiss\(\)", src)
+    assert re.search(r"MediaQueue\.addItem\(item\);\s*input\.value = '';\s*_dismiss\(\)", src)
     assert re.search(r"MediaQueue\.playContent\(item\);\s*input\.value = '';\s*_dismiss\(\)", src)
     assert "closest('#search-close')" in src, "the outside-press listener must spare the close button"
     assert re.search(r"#search-bar \.search-input \{ font-size: 16px;", css), (
@@ -240,22 +240,24 @@ def test_grand_results_are_ephemeral():
     * play / enqueue / chip click each dismiss the overlay (`_dismiss`);
     * a press outside `#search-bar` dismisses even when the pressed element
       calls `preventDefault()` on mousedown to hold focus (capture phase);
-    * the query is preserved, so re-focusing recalls the same results.
+    * committing a result clears the query; an outside press preserves it so
+      re-focusing recalls the same results.
     """
     src = _search()
     assert "function _dismiss" in src
     assert "function _reopen" in src
-    # Enqueue dismisses (play already did); _dismiss is invoked from a handler.
-    assert re.search(r"MediaQueue\.addItem\(item\);\s*_dismiss\(\)", src)
+    # Enqueue clears + dismisses (play already does); _dismiss is invoked from a handler.
+    assert re.search(r"MediaQueue\.addItem\(item\);\s*input\.value = '';\s*_dismiss\(\)", src)
     # Outside press: capture-phase mousedown, filtered by the search shell.
     assert re.search(
         r"document\.addEventListener\('mousedown', e => \{[\s\S]*?"
         r"closest\('#search-bar'\)[\s\S]*?\}, true\)",
         src,
     )
-    # Result chips stop propagation, so their dismissal is captured too.
+    # Result chips stop propagation, so their clear+dismissal is captured too.
     assert re.search(
-        r"dropdown\.addEventListener\('click',[\s\S]*?\.musician-chip[\s\S]*?\}, true\)",
+        r"dropdown\.addEventListener\('click',[\s\S]*?\.musician-chip[\s\S]*?"
+        r"input\.value = '';[\s\S]*?_dismiss\(\)[\s\S]*?\}, true\)",
         src,
     )
 
@@ -280,7 +282,8 @@ def test_rendered_graph_contains_the_new_surface():
 
 
 def test_grand_search_owns_the_shared_search_shell():
-    """ADR-198 retired both panel searches; the grand bar keeps the shell."""
+    """ADR-198 retired both panel searches; the grand bar keeps the shell and
+    the two panel content filters reuse it with a funnel glyph."""
     css = _base()
     for needle in (
         ".search-field {", ".search-field:focus-within", ".search-glyph",
@@ -289,16 +292,23 @@ def test_grand_search_owns_the_shared_search_shell():
     ):
         assert needle in css, f"shared search-field contract missing {needle!r}"
     assert 'id="search-bar" class="search-field"' in css
-    assert css.count('class="search-field"') == 1, "grand search only"
-    assert css.count('class="search-glyph"') == 1
-    assert css.count('class="search-clear"') == 1
+    assert css.count('class="search-field filter-field"') == 2, (
+        "both panel content filters must reuse the search-field shell"
+    )
+    assert css.count('class="search-glyph"') == 3
+    assert css.count('class="search-clear"') == 3
     for retired in (
         "bani-search-wrap", "musician-search-wrap",
         "bani-search-input", "musician-search-input",
     ):
         assert retired not in css, f"retired panel search still present: {retired}"
-    # One glyph; the OS-dependent emoji placeholder is retired.
-    assert 'id="icon-search"' in css
+    # Two glyphs: the magnifier for the grand bar, a funnel for the filters.
+    assert 'id="icon-search"' in css and 'id="icon-filter"' in css
+    assert css.count('href="#icon-filter"') == 2
+    assert re.search(
+        r"\.filter-field \.search-glyph\s*\{[^}]*background: var\(--accent\)",
+        css, re.DOTALL,
+    ), "panel filters must carry the search bar's accent glyph cap"
     assert "&#128269;" not in css
     # The inner input is no longer a bordered box — the shell is the field.
     field = re.search(r"\.search-input\s*\{([^}]*)\}", css, re.DOTALL).group(1)
