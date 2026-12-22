@@ -1,6 +1,6 @@
 # ADR-219 — Mobile roll-down grand search
 
-**Status**: Accepted (user directive 2026-12-20)
+**Status**: Superseded by ADR-223 (was Accepted, user directive 2026-12-20)
 **Date**: 2026-12-20
 **Author**: pi (`bani-search` skill)
 **Depends on**: ADR-184 (grand track search), ADR-190 (shared search-field

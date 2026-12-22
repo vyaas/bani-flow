@@ -238,6 +238,16 @@
     }
   }
 
+  // ADR-223 D4: the header stays above an open drawer on phones, so its view
+  // buttons are live there. Choosing a view means seeing it: close the drawer.
+  document.querySelectorAll('#view-selector .view-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      if (panelState !== 'IDLE' && window.matchMedia('(max-width: 768px)').matches) {
+        setPanelState('IDLE');
+      }
+    });
+  });
+
   // ADR-041: drawer close buttons removed — tab bar toggle + scrim dismiss
 
   // ── Event wiring ─────────────────────────────────────────────────────────

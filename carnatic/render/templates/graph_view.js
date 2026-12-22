@@ -976,8 +976,45 @@ window.PanelNav = (function () {
   function update() {
     var b = document.getElementById('panel-back-btn');
     var f = document.getElementById('panel-fwd-btn');
-    if (b) b.disabled = back.length === 0;
-    if (f) f.disabled  = forward.length === 0;
+    _name(b, 'Back', back[back.length - 1]);
+    _name(f, 'Forward', forward[0]);
+    // ADR-223 D3: phones draw the pair as a strip that exists only with a
+    // history. Its arrival moves the chrome line, so the mobile player stack
+    // and the view window must re-measure — once, on the change.
+    var has = back.length > 0 || forward.length > 0;
+    if (document.body.classList.contains('has-history') !== has) {
+      document.body.classList.toggle('has-history', has);
+      if (window.matchMedia('(max-width: 768px)').matches &&
+          typeof _syncPlaylistStack === 'function') _syncPlaylistStack();
+    }
+  }
+  // The name a history entry goes by on screen; '' when it has none (a bare
+  // performance or video entry).
+  function _label(it) {
+    if (!it) return '';
+    if (it.kind === 'node') {
+      var n = typeof resolveNode === 'function' ? resolveNode(it.id) : null;
+      return (n && n.data('label')) || '';
+    }
+    if (it.type === 'raga') {
+      var r = ragas.find(function (x) { return x.id === it.id; });
+      return r ? r.name : '';
+    }
+    if (it.type === 'comp') {
+      var c = compositions.find(function (x) { return x.id === it.id; });
+      return c ? c.title : '';
+    }
+    return '';
+  }
+  function _name(btn, verb, target) {
+    if (!btn) return;
+    btn.disabled = !target;
+    var label = _label(target);
+    var full = label ? verb + ' to ' + label : verb;
+    btn.title = full;
+    btn.setAttribute('aria-label', full);
+    var el = btn.querySelector('.panel-nav-label');
+    if (el) el.textContent = label || verb;
   }
   // Record a completed navigation to `item`. The previously-current item, if
   // any and different, becomes the back target and invalidates forward.

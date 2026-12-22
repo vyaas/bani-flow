@@ -107,6 +107,13 @@ _HIT_JS = r"""
     // Only fully on-screen, unclipped targets: skip rows scrolled to an edge.
     const probe = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
     if (!probe || !(probe === el || el.contains(probe))) continue;
+    let cut = false;
+    for (let p = el.parentElement; p && !cut; p = p.parentElement) {
+      if (!/auto|scroll/.test(getComputedStyle(p).overflowY) || p.scrollHeight <= p.clientHeight) continue;
+      const pr = p.getBoundingClientRect(), top = pr.top + p.clientTop;
+      cut = r.top < top || r.bottom > top + p.clientHeight;
+    }
+    if (cut) continue;
     let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, n = 0;
     for (let y = Math.max(0, r.top - PAD); y <= Math.min(innerHeight - 1, r.bottom + PAD); y += STEP)
       for (let x = Math.max(0, r.left - PAD); x <= Math.min(innerWidth - 1, r.right + PAD); x += STEP) {
@@ -200,7 +207,7 @@ def test_panel_row_actions_are_tier_a(browser, width, height):
 def test_search_row_actions_are_tier_a(browser, width, height):
     ctx, pg = _page(browser, width, height)
     try:
-        pg.locator(".search-toggle-btn").tap()
+        pg.locator("#track-search-input").tap()
         pg.wait_for_timeout(400)
         pg.locator("#track-search-input").fill("kalyani")
         pg.wait_for_timeout(900)
@@ -236,9 +243,18 @@ def test_header_icons_keep_tier_b_after_neighbours(browser):
     up as a shrunken region (the old palette button measured 20×24)."""
     ctx, pg = _page(browser, 360, 780)
     try:
-        sels = ["#search-toggle", "#app-title-float .panel-nav-btn", "#palette-btn", "#help-btn"]
-        hits = [h for s in sels for h in _hits(pg, s)]
-        _assert_min(hits, TAP_MIN_B, "header icons")
+        # ADR-223: the history pills are drawn only once they lead somewhere.
+        for raga in ("kapi", "reetigowla", "mukhari"):
+            pg.evaluate("r => triggerBaniSearch('raga', r)", raga)
+            pg.wait_for_timeout(300)
+        pg.evaluate("panelBack()")
+        pg.wait_for_timeout(500)
+        for sel in ("#view-selector .view-btn", "#search-bar", "#palette-btn", "#help-btn",
+                    "#panel-back-btn", "#panel-fwd-btn"):
+            _assert_min(_hits(pg, sel), TAP_MIN_B, f"header {sel}")
+        pg.locator("#track-search-input").tap()
+        pg.wait_for_timeout(300)
+        _assert_min(_hits(pg, "#search-close"), TAP_MIN_B, "header #search-close")
     finally:
         ctx.close()
 

@@ -132,8 +132,9 @@ function track(overrides) {
 function loadSearch(opts) {
   opts = opts || {};
   const input = new FakeNode('input');
+  input.placeholder = 'Search musicians, ragas, compositions, recordings';
   const dropdown = new FakeNode('div');
-  const toggle = new FakeNode('button');
+  const close = new FakeNode('button');
   const body = new FakeNode('body');
   const played = [];
   const added = [];
@@ -143,7 +144,7 @@ function loadSearch(opts) {
     getElementById: id => {
       if (id === 'track-search-input') return input;
       if (id === 'track-search-dropdown') return dropdown;
-      if (id === 'search-toggle') return toggle;
+      if (id === 'search-close') return close;
       return null;
     },
     createElement: t => new FakeNode(t),
@@ -161,6 +162,7 @@ function loadSearch(opts) {
       addItem: item => added.push(item),
     },
     refitViewWindow: () => { refits++; },
+    matchMedia: () => ({ matches: opts.phone !== false }),
     console,
     JSON,
     Map,
@@ -221,12 +223,13 @@ function loadSearch(opts) {
     sandbox,
     input,
     dropdown,
-    toggle,
+    close,
     body,
     played,
     added,
     get refits() { return refits; },
-    openToggle() { toggle.listeners.click[0](); },
+    focus() { input.listeners.focus[0](); },
+    pressClose() { close.listeners.click[0](); },
     run(q) {
       input.value = q;
       input.listeners.input[0]();
@@ -359,28 +362,32 @@ scenario('word-prefix-and-whole-name-narrowing-unchanged', () => {
   assert.equal(s.run('atma').length, 0);
 });
 
-scenario('mobile-search-toggle-opens-and-closes-the-drawer', () => {
+scenario('phone-search-fills-the-row-on-focus-and-close-clears', () => {
   const s = loadSearch(baseData());
-  assert.equal(s.body.classList.contains('search-open'), false);
-  s.openToggle();
-  assert.ok(s.body.classList.contains('search-open'), 'toggle opens the drawer');
-  assert.equal(s.toggle.getAttribute('aria-expanded'), 'true');
-  assert.ok(s.refits > 0, 'opening publishes a view refit');
+  assert.equal(s.input.placeholder, 'Search');
+  s.focus();
+  assert.ok(s.body.classList.contains('search-open'), 'focus fills the header row');
+  assert.notEqual(s.input.placeholder, 'Search', 'the open field says what is searchable');
+  assert.equal(s.refits, 0, 'opening search must not move the view');
   s.run('tyagaraja');
   assert.equal(s.dropdown.style.display, 'block');
-  s.openToggle();
-  assert.equal(s.body.classList.contains('search-open'), false, 'second press closes');
-  assert.equal(s.toggle.getAttribute('aria-expanded'), 'false');
+  s.pressClose();
+  assert.equal(s.body.classList.contains('search-open'), false);
   assert.equal(s.dropdown.style.display, 'none');
-  // A preserved query is recalled on re-open (focus + _reopen).
-  s.openToggle();
-  assert.ok(s.body.classList.contains('search-open'));
-  assert.equal(s.dropdown.style.display, 'block');
+  assert.equal(s.input.value, '');
+  assert.equal(s.input.placeholder, 'Search');
 });
 
-scenario('mobile-search-drawer-retracts-on-play-and-enqueue', () => {
+scenario('desktop-search-never-enters-the-phone-state', () => {
+  const s = loadSearch(Object.assign(baseData(), { phone: false }));
+  s.focus();
+  assert.equal(s.body.classList.contains('search-open'), false);
+  assert.match(s.input.placeholder, /^Search musicians/);
+});
+
+scenario('phone-search-retracts-on-play-and-enqueue', () => {
   const s = loadSearch(baseData());
-  s.openToggle();
+  s.focus();
   s.run('tyagaraja');
   const row = s.dropdown.children.find(r => !r._cls.has('track-result-empty'));
   assert.ok(row, 'expected a result row');
@@ -391,7 +398,7 @@ scenario('mobile-search-drawer-retracts-on-play-and-enqueue', () => {
   assert.equal(s.body.classList.contains('search-open'), false);
 
   const s2 = loadSearch(baseData());
-  s2.openToggle();
+  s2.focus();
   s2.run('tyagaraja');
   const row2 = s2.dropdown.children.find(r => !r._cls.has('track-result-empty'));
   row2.children[2].listeners.click[0]({ stopPropagation() {} });

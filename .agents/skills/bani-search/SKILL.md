@@ -100,12 +100,11 @@ bar; the panel searches were retired in ADR-198.
   `.search-clear` (`:has(.search-input:not(:placeholder-shown))`). Never
   hardcode hex or px; a new search surface would reuse these same three parts
   (shell + glyph + clear).
-- **Layout.** Desktop `top:12px`, placeholder/stacking above `#playlist-bar`
-  (z 750 vs search 751); clamps to open sidebars via
-  `body:has(#left-sidebar.drawer-open)` / `body:has(#right-sidebar.drawer-open)`
-  (ADR-176 non-overlap). Mobile `top:52px`; its bottom edge + gap defines
-  `--chrome-top`, which the drawers and Playlist Bar ride (ADR-200). Dropdown
-  scrolls and sits above players.
+- **Layout (ADR-217 / ADR-223).** Desktop: the centre cell of `#app-header`.
+  Phones: a permanent field in the 52px `#app-header` row; focus
+  (`body.search-open`) makes it fill the row and shows `#search-close`. Opening
+  search must never change `--chrome-top`. The accent frame and solid cap are
+  what make search the loudest header control — give no other one accent fill.
 - **Compact rows (ADR-205).** `play`/`enqueue` stay 22px with an off-layout
   `::after { inset: -3px }` hit expansion and are excluded from the mobile 44px
   touch floor so a row doesn't balloon; the chips' horizontal scrollbar stays
