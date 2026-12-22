@@ -71,58 +71,47 @@ def test_both_bands_are_desktop_shell_cells():
     assert re.search(r"#app-footer #playlist-bar\s*\{[^}]*grid-area: player", css)
 
 
-def test_mobile_search_bar_is_the_chrome_line():
-    """ADR-219 (amends ADR-200): the mobile search bar is a roll-down drawer.
-    Collapsed, --chrome-top is just the 52px header band (the old search row
-    is reclaimed); opening it via #search-toggle restores the bar's bottom
-    edge + gap so the Playlist Bar and drawers ride below the field."""
+def test_mobile_chrome_line_is_the_header_plus_history():
+    """ADR-223 (supersedes ADR-219): the field lives in the 52px header row, so
+    the chrome line is the header, plus the 36px strip once a history exists.
+    Opening search must not move it."""
     css = _base()
-    block = re.search(
-        r"@media \(max-width: 768px\) \{\s*(?:/\*[\s\S]*?\*/\s*)?"
-        r":root \{ --chrome-top: 52px; \}",
-        css,
-    )
-    assert block, "collapsed mobile --chrome-top must reclaim the search row"
     assert re.search(
-        r"body\.search-open\s*\{\s*--chrome-top:\s*"
-        r"calc\(52px \+ var\(--search-height, 32px\) \+ 8px\);",
-        css,
-    ), "open search must restore the chrome line below the field"
-    assert re.search(r"#search-bar\s*\{\s*top: 52px;[^}]*translateY\(calc\(-100% - 52px\)\)", css, re.DOTALL), (
-        "the mobile bar rolls up out of view"
+        r":root \{ --chrome-top: 52px; \}\s*body\.has-history \{ --chrome-top: 88px; \}", css
     )
-    assert re.search(r"body\.search-open #search-bar\s*\{[^}]*translateY\(0\)", css, re.DOTALL)
+    assert not re.search(r"body\.search-open\s*\{[^}]*--chrome-top", css), (
+        "opening search must not move the view behind it"
+    )
     assert re.search(
         r"#playlist-bar\s*\{[^}]*top: var\(--chrome-top\)", css, re.DOTALL
-    ), "the mobile bar must ride the chrome line, not a fixed 112px"
+    ), "the mobile bar must ride the chrome line, not a fixed offset"
 
 
-def test_mobile_search_toggle_lives_in_the_header_and_retracts_on_commit():
-    """ADR-219: #search-toggle (the header magnifier) opens the roll-down bar;
-    commit actions (play / enqueue / chip / outside press / Escape) draw it
-    back out via _dismiss; the toggle itself is ignored by the outside-press
-    listener so its own click can toggle cleanly."""
+def test_search_is_the_only_accent_filled_header_control():
+    """ADR-223 D1: accent frame + solid cap on every viewport; the cap is a
+    label, so pressing it focuses the field."""
     css = _base()
-    assert 'id="search-toggle"' in css
-    header = css[css.index('<div id="app-title-float">'):css.index('id="help-btn"')]
-    assert 'id="search-toggle"' in header
-    assert re.search(r"\.search-toggle-btn\s*\{[^}]*display: none", css)
-    assert ".search-toggle-btn { display: inline-flex; }" in css
-    assert r":not(.search-toggle-btn)" in css, "compact toggle stays off the 44px floor"
-    # The mobile header cluster tightens so the last button fits a 360px phone.
-    assert re.search(r"#app-title-float \{[^}]*gap: 4px", css)
-    assert re.search(r"@media \(max-width: 360px\) \{\s*"
-                     r"#view-selector-float \.view-btn \{[^}]*padding: 0 4px", css)
-    src = _search()
-    assert "function _openBar" in src and "function _closeBar" in src
+    cap = re.search(r"#search-bar \.search-glyph \{([^}]*)\}", css).group(1)
+    assert "background: var(--accent)" in cap and "color: var(--on-comp)" in cap
+    assert '<label class="search-glyph" for="track-search-input"' in css
+    active = re.search(r"#view-selector-float \.view-btn\.active \{\s*color: var\(--fg\);([^}]*)\}", css)
+    assert active and "var(--accent)" not in active.group(1)
+
+
+def test_mobile_search_fills_the_header_row_and_retracts_on_commit():
+    """ADR-223 D2: focus opens; play / enqueue / chip / outside press / Escape /
+    the close button all return the field to rest through _dismiss."""
+    css, src = _base(), _search()
+    assert "search-toggle" not in css + src, "the ADR-219 magnifier toggle is retired"
+    assert 'id="search-close"' in css
+    assert "input.addEventListener('focus', () => { _openBar(); _reopen(); });" in src
     assert "document.body.classList.add('search-open')" in src
     assert "document.body.classList.remove('search-open')" in src
     assert re.search(r"MediaQueue\.addItem\(item\);\s*_dismiss\(\)", src)
     assert re.search(r"MediaQueue\.playContent\(item\);\s*input\.value = '';\s*_dismiss\(\)", src)
-    assert "closest('#search-toggle')" in src
-    assert re.search(
-        r"toggle\.addEventListener\('click'[\s\S]*?document\.body\.classList\.contains\('search-open'\)",
-        src,
+    assert "closest('#search-close')" in src, "the outside-press listener must spare the close button"
+    assert re.search(r"#search-bar \.search-input \{ font-size: 16px;", css), (
+        "below 16px iOS Safari zooms the page on focus"
     )
 
 
@@ -280,7 +269,7 @@ def test_rendered_graph_contains_the_new_surface():
     html = GRAPH_HTML.read_text(encoding="utf-8")
     for needle in (
         'id="search-bar"', 'id="track-search-input"', 'id="track-search-dropdown"',
-        'id="search-toggle"', 'id="pb-now-playing"', "function _syncPlaylistStack",
+        'id="search-close"', 'id="pb-now-playing"', "function _syncPlaylistStack",
         "function _getIndex", "function _entryFromTrack",
         "function _intentOrder", "function _buildSearchRowChips",
     ):
@@ -340,9 +329,11 @@ def test_nav_in_top_chrome_and_add_anchors_the_chip_row():
     chrome = css[css.index('id="app-title-float"'):css.index('id="help-btn"')]
     for needle in ('id="panel-back-btn"', 'id="panel-fwd-btn"'):
         assert needle in chrome
-    # ADR-219: the mobile search toggle leads the history pair.
-    assert chrome.index('id="search-toggle"') < chrome.index('id="panel-back-btn"') \
-        < chrome.index('id="panel-fwd-btn"')
+    assert chrome.index('id="panel-back-btn"') < chrome.index('id="panel-fwd-btn"')
+    # ADR-223: visual order is DOM order — views, search, then the cluster.
+    header = css[css.index('<header id="app-header">'):css.index('</header>')]
+    assert header.index('id="view-selector"') < header.index('id="search-bar"') \
+        < header.index('id="app-title-float"')
     # Each chip row carries its add as the last child; neither carries nav.
     left_chip = css[css.index('id="bani-subject-name-row"'):css.index('id="trail-filter-row"')]
     right_chip = css[css.index('id="node-header-chip-row"'):css.index('id="rec-filter-row"')]

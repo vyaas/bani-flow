@@ -567,6 +567,9 @@
     margin-left: auto;
   }
   .panel-nav-btn::after { content: ''; position: absolute; inset: -8px; }
+  .panel-nav-btn svg { display: block; width: 18px; height: 18px; flex-shrink: 0; }
+  /* ADR-223 D3: the destination's name; drawn on phones, tooltip on desktop. */
+  .panel-nav-label { display: none; }
   .panel-nav-btn:disabled {
     opacity: 0.25;
     cursor: default;
@@ -2323,22 +2326,6 @@
      surface contract: a raised field (bg0 over the bg_h panel/canvas), a
      hairline frame, a leading magnifier that carries the focus colour, and
      an accent ring on focus-within. */
-  /* ADR-219: on mobile the bar is a roll-down drawer; the header carries the
-     magnifier affordance. Desktop keeps the permanent inline bar and hides
-     this toggle. */
-  .search-toggle-btn {
-    display: none;
-    align-items: center; justify-content: center;
-    width: var(--search-height, 32px); height: var(--search-height, 32px);
-    padding: 0; background: none; border: none;
-    color: var(--fg-muted); cursor: pointer;
-    position: relative; flex-shrink: 0;
-    transition: color 0.15s;
-  }
-  .search-toggle-btn svg { display: block; width: 15px; height: 15px; }
-  .search-toggle-btn:hover,
-  .search-toggle-btn[aria-expanded="true"] { color: var(--accent); }
-  .search-toggle-btn::after { content: ''; position: absolute; inset: -6px; }
   .search-field {
     position: relative;
     display: flex; align-items: center; gap: 7px;
@@ -3620,7 +3607,30 @@
        wider result pane. */
     box-shadow: 0 4px 18px rgba(0,0,0,0.4);
     pointer-events: auto;
+    /* ADR-223 D1: search is the entry point to the archive — an accent frame
+       and a solid accent cap. No other header control has a solid accent fill. */
+    padding-left: 0; gap: 9px;
+    border-color: var(--accent);
+    /* Not --search-bg: that is the canvas tone, which some palettes (Rocker)
+       set to black under dark panel ink. */
+    background: var(--bg-input);
   }
+  #search-bar .search-glyph {
+    align-self: stretch; width: 38px; height: auto;
+    background: var(--accent); color: var(--on-comp);
+    border-radius: calc(var(--search-radius, 8px) - 1px) 0 0 calc(var(--search-radius, 8px) - 1px);
+    pointer-events: auto; cursor: text;
+  }
+  #search-bar .search-glyph svg { width: 19px; height: 19px; }
+  #search-bar .search-input { font-size: 0.9rem; }
+  #search-bar .search-input::placeholder { color: var(--fg-sub); }
+  /* ADR-223 D2: closes the full-row search on phones. */
+  .search-close {
+    display: none; align-items: center; justify-content: center;
+    padding: 0; background: none; border: none;
+    color: var(--fg-sub); cursor: pointer; flex-shrink: 0;
+  }
+  .search-close svg { display: block; width: 22px; height: 22px; }
   #track-search-dropdown {
     max-height: min(60vh, 420px);
     z-index: 10;
@@ -3907,32 +3917,16 @@
     }
   }
 
-  /* Mobile (ADR-200): the search bar's bottom edge is the chrome line. Band 1
-     keeps the view selector + help button; band 2 is the grand search; the
-     Playlist Bar and both drawers share the line just under the search (8px
-     gap). The bar is no longer reserved a full band above the panels — a
-     drawer starts on the same line and is layered above it, so an open panel
-     draws over the bar (ADR-175's "nothing occludes the bar" guarantee is now
-     desktop-only). Only the canvas is pushed clear of the bar, via #main's
+  /* Mobile (ADR-200 / ADR-223): the header band (plus the history strip, once
+     there is one) is the chrome line. The Playlist Bar and both drawers share
+     it; a drawer is layered above the bar and covers it, but never covers the
+     header. Only the canvas is pushed clear of the bar, via #main's
      padding-top below. */
   @media (max-width: 768px) {
-    /* ADR-219: the search bar is a roll-down drawer on mobile. Collapsed, the
-       chrome line is just the header band (52px), reclaiming the old search
-       row; opening the drawer restores the line below the field (ADR-200). */
+    /* ADR-223: the header band is the chrome line. A history adds its named
+       strip. Opening search changes neither, so nothing behind it moves. */
     :root { --chrome-top: 52px; }
-    body.search-open { --chrome-top: calc(52px + var(--search-height, 32px) + 8px); }
-    .search-toggle-btn { display: inline-flex; }
-    #search-bar {
-      top: 52px; left: 8px; right: 8px; width: auto;
-      transform: translateY(calc(-100% - 52px));
-      opacity: 0; visibility: hidden; pointer-events: none;
-      transition: transform 0.22s ease, opacity 0.18s ease, visibility 0s linear 0.22s;
-    }
-    body.search-open #search-bar {
-      transform: translateY(0);
-      opacity: 1; visibility: visible; pointer-events: auto;
-      transition: transform 0.22s ease, opacity 0.18s ease, visibility 0s;
-    }
+    body.has-history { --chrome-top: 88px; }
     #playlist-bar {
       top: var(--chrome-top); left: 8px; right: 8px; transform: none;
       width: auto;
@@ -4130,27 +4124,24 @@
      (sectors with `data-ring="sruti"`). Click toggles the drone for that
      pitch. No CSS is needed here; the SVG paths are styled inline. */
 
-  /* ── ADR-045 / ADR-129 D1: floating info button ──
-     A bare ⓘ (no box, border or fill); the 32px hit area matches the adjacent
-     panel-nav buttons. Sized against those ←/→ glyphs — a circled ⓘ reads
-     optically smaller than an arrow at the same font-size, so it is scaled up. */
+  /* ── ADR-045 / ADR-129 D1 / ADR-223 D5: header info button ──
+     No box, border or fill. The drawn ring is 24px outside with a 1.6px
+     stroke, the same as .palette-dial, so the two read as one size. */
   .help-btn {
     background: none;
     border: none;
-    color: var(--fg-muted);
+    color: var(--fg-sub);
     width: var(--search-height, 32px);
     height: var(--search-height, 32px);
     padding: 0;
-    font-size: calc(var(--info-icon-size) * 1.4);
-    font-weight: 400;
     cursor: pointer;
-    line-height: normal;
     flex-shrink: 0;
     display: inline-flex; align-items: center; justify-content: center;
     position: relative;
     transition: color 0.15s;
     margin-right: 0;
   }
+  .help-btn svg { display: block; width: 24px; height: 24px; }
   .help-btn:hover { color: var(--accent); }
   .help-btn::after { content: ''; position: absolute; inset: -8px; }
 
@@ -5062,7 +5053,7 @@
     }
     /* Exclude circular icon buttons and inline tree toggles — they size themselves */
     /* .vp-btn excluded: same visual size as .filter-dropdown-btn (both are pill controls) */
-    button:not(.rec-play-btn):not(.mp-plus-btn):not(.tree-rec-toggle):not(.row-accordion-chevron):not(.filter-dropdown-btn):not(.filter-clear):not(.help-btn):not(.palette-btn):not(.search-toggle-btn):not(.co-add-chip):not(.co-edit-chip):not(.panel-nav-btn):not(.vp-btn):not(.lineage-popup-btn):not(.section-play-btn):not(.section-enqueue-btn):not(.section-help-btn):not(.mp-playlist-info-btn):not(.mp-queue-play):not(.mp-concert-toggle):not(.track-result-play):not(.track-result-enqueue):not(.wdp-swara):not(.plyr__control) {
+    button:not(.rec-play-btn):not(.mp-plus-btn):not(.tree-rec-toggle):not(.row-accordion-chevron):not(.filter-dropdown-btn):not(.filter-clear):not(.help-btn):not(.palette-btn):not(.co-add-chip):not(.co-edit-chip):not(.panel-nav-btn):not(.vp-btn):not(.lineage-popup-btn):not(.section-play-btn):not(.section-enqueue-btn):not(.section-help-btn):not(.mp-playlist-info-btn):not(.mp-queue-play):not(.mp-concert-toggle):not(.track-result-play):not(.track-result-enqueue):not(.wdp-swara):not(.plyr__control) {
       min-height: 44px;
     }
     /* Global mela-wheel operator rail: now that the keys live in a docked
@@ -5443,23 +5434,76 @@
   /* ── Phase 1: Responsive layout — left drawer + bottom sheet (ADR-034) ── */
   @media (max-width: 768px) {
 
-    /* ADR-129: no <header> on mobile — floating clusters inherit fixed positioning.
-       The view selector and help button float on the first band. */
-    #view-selector-float { top: 8px; left: 8px; }
-    #view-selector-float .view-btn { min-height: 36px; padding: 0 7px; font-size: 0.72rem; }
-    /* ADR-219: the header magnifier is the last control the top row can hold —
-       tighten the right cluster's gaps and box sizes so it fits 360px phones
-       without colliding with the view selector. Hit areas keep their off-layout
-       expansion (panel-nav / help / search are 44px touch targets). */
-    #app-title-float { top: 8px; right: 10px; gap: 4px; }
-    #app-title-float .panel-nav-group { gap: 2px; }
-    #app-title-float .panel-nav-btn,
-    #app-title-float .help-btn,
-    .search-toggle-btn { width: 28px; height: 28px; }
-    #app-title-float .palette-btn { width: 24px; height: 24px; }
-    .search-toggle-btn::after { inset: -8px; }
-    @media (max-width: 360px) {
-      #view-selector-float .view-btn { padding: 0 4px; font-size: 0.64rem; }
+    /* ── ADR-223: the mobile header ─────────────────────────────────────
+       One fixed row: view selector, search, palette, info, all centred on
+       26px. It sits above the drawers (220) and below the tab bar (230), so
+       search and history stay reachable while a panel is open. */
+    #app-header {
+      display: flex; align-items: center;
+      position: fixed; top: 0; left: 0; right: 0;
+      box-sizing: border-box; height: 52px; padding: 0 6px 0 8px;
+      z-index: 221;
+      background: var(--bg-panel);
+    }
+    /* Static children: the results and the history strip resolve against the
+       header itself, so both span the phone's width. */
+    #view-selector-float, #app-title-float, #search-bar { position: static; }
+    #view-selector-float .view-selector {
+      height: 40px; box-sizing: border-box;
+      border: 1px solid var(--border-strong); border-radius: 8px;
+    }
+    /* min-content breaks "Mela-Janya" / "Guru-Shishya" at the hyphen, which is
+       what makes room for the search field. */
+    #view-selector-float .view-btn {
+      min-height: 0; height: 100%; padding: 0 8px;
+      font-size: 0.72rem; font-weight: 600; line-height: 1.12;
+      text-align: left; text-shadow: none; white-space: normal;
+      color: var(--fg-sub);
+    }
+    #view-selector-float .view-label-full { display: block; width: min-content; }
+    /* Neutral, not accent: accent fill in this row belongs to search. */
+    #view-selector-float .view-btn.active {
+      color: var(--fg);
+      background: color-mix(in srgb, var(--fg) 17%, transparent);
+    }
+
+    #search-bar {
+      flex: 1 1 0; min-width: 0; width: auto; height: 40px;
+      margin: 0 4px 0 8px; box-shadow: none;
+    }
+    /* iOS Safari zooms the page when a focused input is below 16px. */
+    #search-bar .search-input { font-size: 16px; text-overflow: ellipsis; }
+    #search-bar .search-clear { display: none; }   /* #search-close clears */
+    #track-search-dropdown { top: 52px; left: 8px; right: 8px; width: auto; }
+    body.search-open #view-selector-float,
+    body.search-open #app-title-float .palette-btn,
+    body.search-open #app-title-float .help-btn { display: none; }
+    body.search-open #search-bar { margin-left: 0; }
+    body.search-open .search-close { display: inline-flex; width: 40px; height: 44px; }
+
+    #app-title-float { gap: 0; }
+    #app-title-float .palette-btn,
+    #app-title-float .help-btn { width: 36px; height: 36px; }
+
+    /* D3 — the history strip: named pills, drawn only where they lead. */
+    #app-title-float .panel-nav-group {
+      display: none;
+      position: absolute; top: 52px; left: 0; right: 0;
+      box-sizing: border-box; height: 36px; padding: 0 8px;
+      justify-content: space-between; gap: 8px;
+      background: var(--bg-panel);
+    }
+    body.has-history #app-title-float .panel-nav-group { display: flex; }
+    #app-title-float .panel-nav-btn {
+      width: auto; min-width: 44px; max-width: calc(50% - 4px); flex-shrink: 1;
+      height: 30px; padding: 0 11px 0 5px; gap: 3px;
+      border-radius: 15px; font-size: 0.82rem;
+    }
+    #app-title-float #panel-fwd-btn { padding: 0 5px 0 11px; }
+    #app-title-float .panel-nav-btn:disabled { visibility: hidden; }
+    .panel-nav-label {
+      display: block; min-width: 0;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     }
 
     /* ── Main layout: canvas occupies full viewport width ── */
@@ -5481,16 +5525,15 @@
 
     /* ── Left sidebar → fixed left drawer ── */
     /* ADR-042: stop above the tab bar so drawer never goes behind it */
-    /* ADR-075: full-height, covers header; hard bottom border. On mobile the
-       header band is inactive while a panel is open, so the drawer spans it. */
+    /* ADR-075: hard bottom border. ADR-223: starts under the header. */
     /* Full-width on mobile so trail/recording rows have the whole viewport;
        the always-on-top bottom tab bar toggles the panel closed. */
     #left-sidebar {
       position: fixed;
-      top: 0;  /* covers the header band; the scrim dims what remains beside it */
+      top: var(--chrome-top);  /* ADR-223 D4: the header stays above an open panel */
       left: 0;
       bottom: calc(56px + env(safe-area-inset-bottom, 0px));
-      z-index: 220;  /* ADR-075: above header (~auto) and scrims (199); tab-bar is 230 */
+      z-index: 220;  /* above scrims (199); header is 221, tab-bar is 230 */
       width: 100%;
       transform: translateX(-100%);
       transition: transform 0.25s ease;
@@ -5522,18 +5565,17 @@
 
     /* ── ADR-039: Right sidebar → right drawer (replaces bottom sheet) ── */
     /* ADR-042: stop above the tab bar so drawer never goes behind it */
-    /* ADR-075: full-height, covers header; hard bottom border. On mobile the
-       header band is inactive while a panel is open, so the drawer spans it. */
+    /* ADR-075: hard bottom border. ADR-223: starts under the header. */
     #right-sidebar {
       position: fixed;
-      top: 0;  /* covers the header band; the scrim dims what remains beside it */
+      top: var(--chrome-top);  /* ADR-223 D4: the header stays above an open panel */
       right: 0;
       bottom: calc(56px + env(safe-area-inset-bottom, 0px));
       left: auto;
       width: 100%;
       height: auto;
       min-height: unset;
-      z-index: 220;  /* ADR-075: above header (~auto) and scrims (199); tab-bar is 230 */
+      z-index: 220;  /* above scrims (199); header is 221, tab-bar is 230 */
       border-left: none;
       border-top: 2px solid var(--border-strong);
       border-bottom: 2px solid var(--border-strong);  /* ADR-075: hard termination */
@@ -5546,14 +5588,6 @@
     }
     #right-sidebar.drawer-open {
       transform: translateX(0);
-    }
-
-    /* ADR-219: while the roll-down search drawer is open the header band is
-       active again, so the panels start below the open search field (the chrome
-       line) instead of covering it. */
-    body.search-open #left-sidebar,
-    body.search-open #right-sidebar {
-      top: var(--chrome-top);
     }
 
     /* ── ADR-039: hide bottom-sheet elements (handle, peek label) ── */
@@ -6901,12 +6935,12 @@
     border-color: var(--border-strong);
   }
   .palette-dial {
-    width: 18px; height: 18px; border-radius: 50%; display: block;
+    width: 20.8px; height: 20.8px; border-radius: 50%; display: block;
     background: conic-gradient(
       var(--bg-deep) 0 25%, var(--bg-panel) 0 50%,
       var(--era-trinity) 0 62%, var(--era-golden_age) 0 75%,
       var(--era-living_pillars) 0 87%, var(--era-contemporary) 0);
-    box-shadow: 0 0 0 1.5px var(--border-strong);
+    box-shadow: 0 0 0 1.6px var(--fg-sub);   /* ADR-223 D5: matches .help-btn */
   }
   .palette-dialog { line-height: 1.4; margin: -4px -6px; }
   .palette-dialog-note {
@@ -7051,16 +7085,15 @@
       transform: translate(-50%, -50%);
     }
 
-    /* Header icon row (tier B): 36×44 hit cells centred on each glyph,
-       spaced so neighbouring cells abut without overlapping. */
-    #app-title-float { gap: 8px; }
-    #app-title-float .panel-nav-group { gap: 8px; }
-    #app-title-float .palette-btn { position: relative; margin: 0 2px; }
-    #app-title-float :is(.search-toggle-btn, .panel-nav-btn, .palette-btn, .help-btn)::after {
+    /* Header icons (tier B): 36×44 hit cells centred on each glyph. The
+       history pills fill their 36px strip (ADR-223). */
+    #app-title-float .palette-btn { position: relative; }
+    #app-title-float :is(.palette-btn, .help-btn)::after {
       content: ''; position: absolute; inset: auto; top: 50%; left: 50%;
       width: var(--tap-min-b); height: var(--tap-min);
       transform: translate(-50%, -50%);
     }
+    #app-title-float .panel-nav-btn::after { inset: -4px 0; }
 
     /* Graph toolbar (tier B): 36px-tall hit bands on the 24px pills. */
     #layout-controls-float { gap: 12px 6px; }
@@ -7091,8 +7124,8 @@
   <!-- ADR-190 / ADR-198: the grand track search's magnifier. The panel
        searches are retired, so this is the app's single search glyph. -->
   <symbol id="icon-search" viewBox="0 0 24 24">
-    <circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/>
-    <path d="M15.4 15.4 21 21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+    <circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.3"/>
+    <path d="M15.4 15.4 21 21" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/>
   </symbol>
   <symbol id="icon-tanpura" viewBox="0 0 24 24">
     <!-- Filled tanpura silhouette: pear-shaped gourd body with a decorative
@@ -7120,30 +7153,11 @@
   <!-- INJECT_INSTRUMENT_SPRITE -->
 </svg>
 
-<!-- ADR-217 D1: desktop header row — view selector · grand search · history /
-     palette / help, aligned to the three bays. display:contents on mobile, so
-     the children keep their ADR-129/ADR-200 fixed placement there. -->
+<!-- ADR-217 D1 / ADR-223: the app header — view selector, grand search, then
+     history / palette / info. Desktop: a grid row aligned to the three bays.
+     Mobile: one fixed row that stays above open drawers, with the history pair
+     drawn as a named strip beneath it. -->
 <header id="app-header">
-<!-- ADR-129 D1: Floating help button (top-right) — no backing bar -->
-<!-- ADR-201: the single unified panel history pair lives to the left of help. -->
-<div id="app-title-float">
-  <!-- ADR-219: mobile-only toggle for the roll-down grand search drawer. -->
-  <button id="search-toggle" class="search-toggle-btn" type="button"
-          title="Search tracks" aria-label="Search tracks"
-          aria-controls="search-bar" aria-expanded="false">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-search"/></svg>
-  </button>
-  <span class="panel-nav-group" role="group" aria-label="Panel history">
-    <button id="panel-back-btn" class="panel-nav-btn" title="Back" disabled>&#8592;</button>
-    <button id="panel-fwd-btn" class="panel-nav-btn" title="Forward" disabled>&#8594;</button>
-  </span>
-  <button id="help-btn" class="help-btn" title="About this project" aria-label="About this project">ⓘ</button>
-</div>
-
-<!-- ADR-169: sruti seed button + modal pitch picker (replaces ADR-131 R3 permanent pie).
-     Seed SVG rendered inside #wheel-viewport; overlay below is the app-level modal. -->
-
-<!-- ADR-129 D1: Floating view selector (top-left) — no backing bar -->
 <div id="view-selector-float">
   <div class="view-selector" id="view-selector">
     <button class="view-btn active" id="view-btn-raga"
@@ -7161,7 +7175,7 @@
      live in search.js; results are built from perfToPerf (one row per
      performance). -->
 <div id="search-bar" class="search-field" aria-label="Search all tracks">
-  <span class="search-glyph" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#icon-search"/></svg></span>
+  <label class="search-glyph" for="track-search-input" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#icon-search"/></svg></label>
   <input id="track-search-input" class="search-input track-search-input" type="text"
          placeholder="Search musicians, ragas, compositions, recordings"
          autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false"
@@ -7169,6 +7183,23 @@
   <button type="button" class="search-clear" aria-label="Clear search">&#10005;</button>
   <div id="track-search-dropdown" class="search-dropdown track-search-dropdown" style="display:none"></div>
 </div>
+<!-- ADR-223 D2: mobile only, while search fills the header row. -->
+<button id="search-close" class="search-close" type="button" title="Close search" aria-label="Close search">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+</button>
+
+<!-- ADR-201: the single unified panel history pair lives to the left of help.
+     PanelNav.update (graph_view.js) names each destination. -->
+<div id="app-title-float">
+  <span class="panel-nav-group" role="group" aria-label="Panel history">
+    <button id="panel-back-btn" class="panel-nav-btn" title="Back" aria-label="Back" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5 7.5 12l7 7"/></svg><span class="panel-nav-label"></span></button>
+    <button id="panel-fwd-btn" class="panel-nav-btn" title="Forward" aria-label="Forward" disabled><span class="panel-nav-label"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 5l7 7-7 7"/></svg></button>
+  </span>
+  <button id="help-btn" class="help-btn" title="About this project" aria-label="About this project"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="11.2"/><path d="M12 11v6"/><path d="M12 7.2v.1" stroke-width="2.4"/></svg></button>
+</div>
+
+<!-- ADR-169: sruti seed button + modal pitch picker (replaces ADR-131 R3 permanent pie).
+     Seed SVG rendered inside #wheel-viewport; overlay below is the app-level modal. -->
 </header>
 
 <div id="graph-absent-toast"></div>

@@ -156,7 +156,10 @@ owns the recordings body. A "musician panel" task usually touches both.
   `buildPlaylistsSection` (context-scoped, ADR-189) / `_buildLecdemBracket`.
 - `window.clearMusicianPanel()` — reset (also hides `#recordings-panel`).
 - `panelBack()` / `panelForward()` — thin wrappers over `window.PanelNav`
-  (ADR-201); the single top-right chrome pair binds to them.
+  (ADR-201); the single top-right chrome pair binds to them. **ADR-223:**
+  `PanelNav.update()` names each destination (`.panel-nav-label`, tooltip,
+  `aria-label`) and toggles `body.has-history`, which on phones draws the pair
+  as a 36px strip under the header; a side with no target is hidden.
   `window.getCurrentPanelNode()`.
 - `gurusOf(nodeId)` / `shishyasOf(nodeId)` / `_makeLineageChip(d)` —
   lineage chips; `_setupLineagePopupBtn` → `#lineage-popup`.
@@ -698,16 +701,18 @@ and re-focusing/clicking the field recalls the same results (`_reopen`); play
 alone clears the field. The list must never stay open over the panel, wheel or
 graph it just revealed.
 
-**ADR-219 (mobile roll-down search):** on phones `#search-bar` is not permanent
-chrome. The header carries `#search-toggle` (`.search-toggle-btn`, shared
-`#icon-search` sprite, desktop-hidden); pressing it adds `body.search-open`,
-rolls the bar down via `translateY` (~0.22s) and focuses the input (recalling
-any preserved query through `_reopen`). `_dismiss` calls `_closeBar` so play,
-enqueue, chip follow-through, Escape and outside press draw it back out of view
-(the outside listener ignores `#search-toggle`). Collapsed mobile `--chrome-top`
-is the `52px` header band; `body.search-open` restores ADR-200's
-`calc(52px + var(--search-height) + 8px)` line so the Playlist Bar and drawers
-ride under the open field. `_openBar` / `_closeBar` request `refitViewWindow()`.
+**ADR-223 (search-first header):** `#search-bar` wears an accent frame and a
+solid accent cap (`.search-glyph`, a `<label>`, inked `--on-comp`) on every
+viewport; solid accent fill in the header belongs to search alone. On phones the
+field sits permanently in the 52px `#app-header` row. Focus adds
+`body.search-open`: the view selector, palette and info hide, the field fills
+the row and `#search-close` (`.search-close`) appears; results open from the
+header's bottom edge. `_openBar` / `_closeBar` never touch `--chrome-top`, so
+the view behind does not move. `_dismiss` calls `_closeBar`, so play, enqueue,
+chip follow-through, Escape and outside press all return the field to rest
+(query kept except after play, Escape and `#search-close`). `_syncPrompt` swaps
+the short resting placeholder for a fuller one. The input is 16px on phones
+(iOS zooms below that). Palette dial and info ring are both 24px outside.
 
 **ADR-175 / ADR-195: the persistent Playlist Bar** is the thin band below the
 search bar (**ADR-185: ephemeral — `display:none` when the queue is empty, so
@@ -1209,12 +1214,12 @@ pill stays in the `radio` cell and `.radio-body` takes a full-width `rbody` row
 above (the footer hairline turns accent); `#main` shrinks and the
 `#app-footer` ResizeObserver re-seats the docked player. `_syncDesktopShellInsets()`
 publishes `--view-bottom-inset` and `--app-footer-h` (toasts / `.pc-notice`
-clear it). Below 769px both wrappers are `display: contents`, so every mobile
-rule below is unchanged. **Mobile geometry (ADR-075 / ADR-200 / ADR-219):** the
-drawers are `position:fixed` with `top: 0`, spanning the inactive 52px header
-band so the panel reaches the viewport top; while `body.search-open` the header
-is active (roll-down search field + 8px gap, `--search-height` derived, ≈ 92px)
-and the drawers drop to `top: var(--chrome-top)` below it. The full-width
+clear it). Below 769px `#app-footer` is `display: contents`. **Mobile geometry
+(ADR-200 / ADR-223):** `#app-header` is a fixed 52px flex row at `z-index: 221`,
+above the drawers (220) and below the tab bar (230). `--chrome-top` is 52px, or
+88px under `body.has-history`; the drawers are `position:fixed` from that line,
+so search and history stay reachable while a panel is open. A view button
+pressed over an open drawer closes it (`mobile.js`). The full-width
 Playlist Bar still rides that line at `z-index: 210`, so an open drawer draws
 **over** the bar (ADR-175's "never occluded" guarantee is desktop-only). The canvas alone
 is pushed clear of a live bar: mobile `#main` `padding-top` is

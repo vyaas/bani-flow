@@ -14,7 +14,7 @@ function normText(s) {
 (function() {
   const input    = document.getElementById('track-search-input');
   const dropdown = document.getElementById('track-search-dropdown');
-  const toggle   = document.getElementById('search-toggle');
+  const closeBtn = document.getElementById('search-close');
   if (!input || !dropdown) return;
 
   let _index = null;
@@ -507,29 +507,38 @@ function normText(s) {
     _activeIdx = -1;
   }
 
-  // ADR-219: on mobile the bar itself is a roll-down drawer toggled from the
-  // header. The body class drives both the slide and `--chrome-top`, so the
-  // closed bar reclaims its row and the open bar pushes chrome below it.
+  // ADR-223 D2: on phones the field shares the header row at rest and fills it
+  // while in use. The body class does the layout; `--chrome-top` is untouched,
+  // so opening search never moves the view behind it.
+  const PROMPT_FULL = input.placeholder;
+  function _isPhone() {
+    return typeof window !== 'undefined' && typeof window.matchMedia === 'function' &&
+      window.matchMedia('(max-width: 768px)').matches;
+  }
+  function _syncPrompt() {
+    if (!_isPhone()) { input.placeholder = PROMPT_FULL; return; }
+    input.placeholder = document.body.classList.contains('search-open')
+      ? 'Musician, raga or composition' : 'Search';
+  }
   function _openBar() {
-    if (document.body) document.body.classList.add('search-open');
-    if (toggle) toggle.setAttribute('aria-expanded', 'true');
-    if (typeof window !== 'undefined' && typeof window.refitViewWindow === 'function') {
-      window.refitViewWindow();
-    }
+    if (!_isPhone()) return;
+    document.body.classList.add('search-open');
+    _syncPrompt();
   }
   function _closeBar() {
     if (!document.body || !document.body.classList.contains('search-open')) return;
     document.body.classList.remove('search-open');
-    if (toggle) toggle.setAttribute('aria-expanded', 'false');
-    if (typeof window !== 'undefined' && typeof window.refitViewWindow === 'function') {
-      window.refitViewWindow();
-    }
+    _syncPrompt();
+  }
+  _syncPrompt();
+  if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+    window.addEventListener('resize', _syncPrompt);
   }
 
   // ADR-184: the result list is an ephemeral overlay. `_dismiss` hides it and
   // drops focus (mobile keyboard down) but KEEPS the query, so re-focusing the
-  // field recalls the same results. ADR-219: on mobile it also draws the bar
-  // back out of view after a commit. Play clears outright (below); enqueue and
+  // field recalls the same results. ADR-223: on phones it also returns the
+  // field to its resting place in the header row. Play clears outright (below); enqueue and
   // chip follow-through only dismiss.
   function _dismiss() {
     _close();
@@ -666,7 +675,7 @@ function normText(s) {
     if (!q || dropdown.style.display !== 'none') return;
     if (q === _lastQuery) _open(); else _render(q);
   }
-  input.addEventListener('focus', _reopen);
+  input.addEventListener('focus', () => { _openBar(); _reopen(); });
   input.addEventListener('click', _reopen);
 
   input.addEventListener('keydown', e => {
@@ -690,7 +699,11 @@ function normText(s) {
   });
 
   input.addEventListener('blur', () => {
-    setTimeout(() => { if (dropdown.style.display !== 'none') _close(); }, 150);
+    setTimeout(() => {
+      if (document.activeElement === input) return;   // refocused via the cap
+      if (dropdown.style.display !== 'none') _close();
+      _closeBar();
+    }, 150);
   });
 
   // Any press outside the search field dismisses the list. Capture phase, so
@@ -702,24 +715,17 @@ function normText(s) {
     const barOpen = !!(document.body && document.body.classList.contains('search-open'));
     if (!dropdownOpen && !barOpen) return;
     if (e.target.closest('#search-bar')) return;
-    if (e.target.closest('#search-toggle')) return;
+    if (e.target.closest('#search-close')) return;
     _dismiss();
   }, true);
 
-  // ADR-219: the mobile header magnifier opens the roll-down search bar and
-  // focuses the field (recalling any preserved query); a second press draws it
-  // back out of view. The outside-press listener ignores the toggle so its
-  // mousedown cannot close the bar just before the click reopens it.
-  if (toggle) {
-    toggle.addEventListener('click', () => {
-      const isOpen = !!(document.body && document.body.classList.contains('search-open'));
-      if (isOpen) {
-        _dismiss();
-      } else {
-        _openBar();
-        input.focus();
-        _reopen();
-      }
+  // ADR-223 D2: ✕ ends the search outright, like Escape. Holding focus through
+  // mousedown keeps the blur timer from collapsing the row under the finger.
+  if (closeBtn) {
+    closeBtn.addEventListener('mousedown', e => e.preventDefault());
+    closeBtn.addEventListener('click', () => {
+      input.value = '';
+      _dismiss();
     });
   }
 

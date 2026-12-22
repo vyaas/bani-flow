@@ -40,20 +40,19 @@ PERMALINK = TEMPLATES / "permalink.js"
 GRAPH = TEMPLATES / "graph_view.js"
 
 
-def test_mobile_drawers_span_the_header_band_and_clear_an_open_search():
-    """Mobile panels cover the inactive header band (top: 0) so their height
-    reaches the viewport top; while body.search-open the roll-down search is
-    active, so the drawers drop to the chrome line below it."""
+def test_mobile_drawers_start_below_the_persistent_header():
+    """ADR-223 D4 (amends ADR-075): drawers start at the chrome line and the
+    header is layered above them, so search and history stay reachable."""
     css = BASE.read_text(encoding="utf-8")
     for sel in ("#left-sidebar", "#right-sidebar"):
         blocks = re.findall(re.escape(sel) + r"\s*\{(.*?)\}", css, re.DOTALL)
         assert blocks, f"{sel} rule missing"
         mobile = [
             b for b in blocks
-            if "position: fixed" in b and re.search(r"(?:^|;)\s*top:\s*0;", b)
+            if "position: fixed" in b and re.search(r"(?:^|;)\s*top:\s*var\(--chrome-top\);", b)
         ]
         assert mobile, (
-            f"{sel} must span the mobile header band (top: 0)"
+            f"{sel} must start at the mobile chrome line"
         )
         assert all("bottom: calc(56px" in b for b in mobile), (
             f"{sel} must still stop above the mobile tab bar"
@@ -64,35 +63,20 @@ def test_mobile_drawers_span_the_header_band_and_clear_an_open_search():
         assert all("border-radius: 0;" in b for b in mobile), (
             f"{sel} must drop the inset radius now that it is a full-width sheet"
         )
-    assert re.search(
-        r"body\.search-open #left-sidebar,\s*"
-        r"body\.search-open #right-sidebar\s*\{\s*"
-        r"top:\s*var\(--chrome-top\);",
-        css,
-    ), "an open roll-down search must push the drawers to the chrome line"
+    header = re.search(r"#app-header \{\s*display: flex;([^}]*)\}", css).group(1)
+    assert "position: fixed" in header and "z-index: 221" in header, (
+        "the mobile header must sit above the drawers (220)"
+    )
 
 
-def test_mobile_chrome_line_is_the_search_bar_bottom():
-    """ADR-200 / ADR-219: mobile --chrome-top collapses to the header band
-    (52px) while the roll-down search drawer is closed, and expands to the
-    search bar's bottom edge + gap (ADR-200's original line) while it is open.
-    The Playlist Bar and both drawers share that line; the canvas alone clears
-    a live bar."""
+def test_mobile_chrome_line_is_shared():
+    """ADR-200 / ADR-223: mobile --chrome-top is the header band, plus the
+    history strip once there is one. The Playlist Bar and both drawers share
+    that line; the canvas alone clears a live bar."""
     css = BASE.read_text(encoding="utf-8")
-    block = re.search(
-        r"@media \(max-width: 768px\) \{\s*(?:/\*[\s\S]*?\*/\s*)?"
-        r":root \{ --chrome-top: 52px; \}",
-        css,
-    )
-    assert block, (
-        "collapsed mobile --chrome-top must reclaim the old search row "
-        "(the 52px header band)"
-    )
     assert re.search(
-        r"body\.search-open\s*\{\s*--chrome-top:\s*"
-        r"calc\(52px \+ var\(--search-height, 32px\) \+ 8px\);",
-        css,
-    ), "opening the mobile search drawer must restore the ADR-200 chrome line"
+        r":root \{ --chrome-top: 52px; \}\s*body\.has-history \{ --chrome-top: 88px; \}", css
+    )
     # The bar and the drawers share that line; the bar drops below the drawers.
     assert re.search(
         r"#playlist-bar \{[^}]*top: var\(--chrome-top\);[^}]*z-index: 210;",
