@@ -1436,7 +1436,12 @@ function _openWheelDetailPanel(raga) {
   wdpBody.id = 'wdp-body';
   panel.appendChild(wdpBody);
   // Keep the companion composition card glued to its chip while the list scrolls.
-  wdpBody.addEventListener('scroll', _positionCompPanel, { passive: true });
+  // The radio box flow tracks the selected chip too, even when the composition
+  // card is closed (where _positionCompPanel returns early).
+  wdpBody.addEventListener('scroll', () => {
+    _positionCompPanel();
+    _refreshRadioWheelBoxFlow();
+  }, { passive: true });
 
   // ADR-192: janyas only — compositions live in the child composition panel,
   // opened by clicking a raga chip. The raga panel stays shallow (mela \u2192 janyas).
@@ -1525,7 +1530,12 @@ function _openCompPanel(raga, activeCompId) {
   body.className = 'wdp-body';
   comp.appendChild(body);
   // ADR-193: the recordings leaf tracks the selected pair row while the card scrolls.
-  body.addEventListener('scroll', _positionRecPanel, { passive: true });
+  // Refresh the radio box flow directly: _positionRecPanel returns early when the
+  // leaf is closed, but the active row boundary still must follow the scroll.
+  body.addEventListener('scroll', () => {
+    _positionRecPanel();
+    _refreshRadioWheelBoxFlow();
+  }, { passive: true });
 
   if (comps.length > 0) {
     _wdpRenderCompRows(body, comps, raga.id, activeCompId || null);

@@ -167,6 +167,16 @@ def test_wheel_flow_bounds_the_selected_wdp_boxes_and_chips() -> None:
         fn = fn[:fn.index("\n}") + 2]
         assert "_refreshRadioWheelBoxFlow" in fn or "renderRadioWheelBoxFlow" in fn, (
             f"{hook} must keep the box flow in step with the DOM")
+    # WDP list scrolls must rebuild the wire even when the child panel/leaf is
+    # closed (the positioning helpers return early in that case).
+    scroll_handlers = wheel.count("addEventListener('scroll', () => {")
+    assert scroll_handlers >= 2, "detail + composition WDP bodies must wire scroll handlers"
+    for marker in ("wdpBody.addEventListener('scroll', () => {",
+                   "body.addEventListener('scroll', () => {"):
+        scope = wheel[wheel.index(marker):]
+        scope = scope[:scope.index("}, { passive: true });") + 22]
+        assert "_refreshRadioWheelBoxFlow()" in scope, (
+            f"{marker.split('.')[0]} scroll must re-anchor the radio box flow")
     flow = wheel[wheel.index("window.renderRadioWheelFlow = function"):]
     assert "window.renderRadioWheelBoxFlow()" in flow or "window.renderRadioWheelBoxFlow();" in wheel
     assert 'id="wheel-radio-flow"' in html
